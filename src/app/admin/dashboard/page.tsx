@@ -1,1 +1,5 @@
-import {redirect} from 'next/navigation';import {activeRole} from '@/lib/auth-server';import LogoutButton from '@/app/logout-button';export const dynamic='force-dynamic';export default async function Page(){let role=null;try{role=await activeRole('admin')}catch{}if(!role)redirect('/admin/login');return <main style={{padding:40}}><h1>Super Admin Dashboard</h1><p>Welcome, {role.profile.full_name}. Complete dashboard UI is scheduled for Phase 4.</p><LogoutButton/></main>}
+import {redirect} from 'next/navigation';
+import {activeRole} from '@/lib/auth-server';
+import AdminDashboard from '@/components/dashboard/admin-dashboard';
+export const dynamic='force-dynamic';
+export default async function Page(){let role=null;try{role=await activeRole('admin')}catch{}if(!role)redirect('/admin/login');return <AdminDashboard name={role.profile.full_name}/>}
