@@ -1,0 +1,21 @@
+PHASE 3 ADDITIONS ONLY
+src/lib/auth-server.ts
+src/lib/auth-security.ts
+src/proxy.ts
+src/app/auth-form.tsx
+src/app/auth-styles.css
+src/app/admin/login/page.tsx
+src/app/organizer/login/page.tsx
+src/app/admin/dashboard/page.tsx
+src/app/organizer/dashboard/page.tsx
+src/app/logout-button.tsx
+src/app/forgot-password/page.tsx
+src/app/reset-password/page.tsx
+src/app/auth/callback/route.ts
+src/app/api/auth/login/route.ts
+src/app/api/auth/logout/route.ts
+src/app/api/auth/reset/route.ts
+src/app/api/auth/update-password/route.ts
+supabase/migrations/202612090004_phase3_auth.sql
+PHASE3_SETUP.md
+INSTALL_SAFE_PHASE3.ps1

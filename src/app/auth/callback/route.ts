@@ -1,0 +1,2 @@
+import {NextRequest,NextResponse} from 'next/server';import {sessionDb} from '@/lib/auth-server';
+export async function GET(req:NextRequest){const code=req.nextUrl.searchParams.get('code');if(code){try{const db=await sessionDb();const {error}=await db.auth.exchangeCodeForSession(code);if(!error)return NextResponse.redirect(new URL('/reset-password',req.url))}catch{}}return NextResponse.redirect(new URL('/forgot-password?error=expired',req.url))}
