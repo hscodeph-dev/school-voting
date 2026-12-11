@@ -1,0 +1,61 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import type { Metadata } from 'next';
+import { currentStudentSession, eligibleProfile, serviceDb } from '@/lib/student-verification';
+import Stepper from '../_components/stepper';
+import IdentityActions from '../_components/identity-actions';
+import '../_components/student-flow.css';
+
+export const dynamic = 'force-dynamic';
+export const metadata: Metadata = { title: 'Confirm Identity | School Voting', robots: { index: false, follow: false } };
+
+export default async function Page() {
+  let session = null, profile = null, electionTitle = '';
+  try {
+    const db = serviceDb();
+    session = await currentStudentSession(db);
+    if (session) {
+      profile = await eligibleProfile(db, session);
+      const { data } = await db.from('elections').select('title').eq('id', session.electionId).maybeSingle();
+      electionTitle = data?.title ?? '';
+    }
+  } catch { /* handled below */ }
+  // No valid verified session (or no longer eligible): nothing about any student is shown.
+  if (!session || !profile) redirect('/student/verify');
+
+  return (
+    <main className="svf-page">
+      <section className="svf-card">
+        <p className="svf-brand">🎓 School Voting</p>
+        <p className="svf-tag">Your School. Your Voice. Our Future.</p>
+        <Stepper step={3} />
+        {session.confirmed ? (
+          <>
+            <h1>Identity Confirmed</h1>
+            <p className="svf-info" role="status">
+              Thank you, {profile.fullName}. Your identity for <strong>{electionTitle || 'this election'}</strong> is confirmed.
+              Online voting is not enabled in this development preview yet, so no ballot can be cast.
+            </p>
+          </>
+        ) : (
+          <>
+            <h1>Identity Successfully Verified</h1>
+            <table className="svf-details">
+              <tbody>
+                <tr><th>Election</th><td>{electionTitle || '—'}</td></tr>
+                <tr><th>Student ID</th><td>{profile.studentCode}</td></tr>
+                <tr><th>Full Name</th><td>{profile.fullName}</td></tr>
+                <tr><th>Grade</th><td>{profile.grade || '—'}</td></tr>
+                <tr><th>Section</th><td>{profile.section || '—'}</td></tr>
+                <tr><th>Eligibility Status</th><td><span className="svf-badge">Eligible to vote</span></td></tr>
+              </tbody>
+            </table>
+            <p><strong>Is this your student information?</strong></p>
+            <IdentityActions />
+          </>
+        )}
+        <div className="svf-links"><Link href="/">Return to Homepage</Link></div>
+      </section>
+    </main>
+  );
+}

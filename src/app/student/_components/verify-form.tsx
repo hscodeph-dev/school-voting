@@ -1,0 +1,52 @@
+'use client';
+import { useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+
+type Election = { id: string; title: string };
+
+export default function VerifyForm({ elections, defaultElection }: { elections: Election[]; defaultElection: string }) {
+  const router = useRouter();
+  const [election, setElection] = useState(elections.some((e) => e.id === defaultElection) ? defaultElection : elections[0]?.id ?? '');
+  const [studentId, setStudentId] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError('');
+    try {
+      const res = await fetch('/api/student/verify-id', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ studentId: studentId.trim(), electionId: election }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setError(data.error || 'Unable to verify student information.'); return; }
+      sessionStorage.setItem('sv_otp_sent_at', String(Date.now())); // timestamp only, for the resend countdown
+      router.push('/student/otp');
+    } catch {
+      setError('Connection problem. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="svf-form" onSubmit={submit} noValidate>
+      <label>
+        Election
+        <select value={election} onChange={(e) => setElection(e.target.value)} required>
+          {elections.map((el) => <option key={el.id} value={el.id}>{el.title}</option>)}
+        </select>
+      </label>
+      <label>
+        Student ID
+        <input value={studentId} onChange={(e) => setStudentId(e.target.value)} required minLength={3} maxLength={60}
+               autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="Enter your Student ID" />
+      </label>
+      <button className="svf-btn" disabled={busy || !election || studentId.trim().length < 3}>
+        {busy ? 'Checking…' : 'Verify Student ID'}
+      </button>
+      <p className="svf-err" role="alert">{error}</p>
+    </form>
+  );
+}

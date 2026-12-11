@@ -1,0 +1,68 @@
+SCHOOL VOTING - PHASE 7 COMPLETION - FILE CHANGE MANIFEST
+
+Package: School_Voting_Phase_7_Completion_Only.zip
+
+Files NOT included and NEVER changed by the installer: .env.local, .git, node_modules, .next, package.json,
+package-lock.json, src/proxy.ts, src/lib/auth-*.ts, src/lib/student-admin.ts, all Phase 1-6 files, all earlier migrations,
+design-references/. No new npm dependencies. No production secrets. No unchanged files from previous phases.
+
+
+== INSTALLER ==
+  INSTALL_PHASE7_COMPLETION.ps1
+      7430 bytes   sha256 a0b609b25819c6d80686c29844cecbe852e4f11572f5e27f178eb1d11dd91d62
+
+== MODIFIED (replaces Phase 7 placeholder) ==
+  src/app/api/student/confirm-identity/route.ts
+      2901 bytes   sha256 b60ab38e16b17ca70767dd9423a079ad8d23249cc5db673a5f626730e7287a2b
+  src/app/api/student/verify-id/route.ts
+      3764 bytes   sha256 5045d9fafbbe5ea19d2ddc07dc82f774057c84ae04df33e79d17c69422fa57a9
+  src/app/api/student/verify-otp/route.ts
+      4332 bytes   sha256 3d307d0938da4505827ba481fd9453e85a4c3078ec98b9f4badc58b0cb27da72
+  src/app/student/identity/page.tsx
+      2668 bytes   sha256 9ac97891b6b12af3803293187a84cfb31154809f6fd199d2abd51764b43ff5aa
+  src/app/student/otp/page.tsx
+      1445 bytes   sha256 0ba5404fe75b08e666f5da38219dfd803ef364c1f053705284cae98bdb7a413d
+  src/app/student/verify/page.tsx
+      2188 bytes   sha256 7ed6f0b74a4b1593c1f4ba28a618663b9d2379805cc5ea0e2d04db1124085c9b
+
+== NEW ==
+  src/app/admin/students/provision/page.tsx
+      1346 bytes   sha256 7d799e229d1104f432edc201612d470b096b7064fd2394a8402feb798eb11486
+  src/app/admin/students/provision/provision-panel.tsx
+      2326 bytes   sha256 306e212e9f5eb83da7d70fdfb72bbd567671a572b375d5f71572bbbc3116256d
+  src/app/api/admin/students/provision/route.ts
+      4695 bytes   sha256 4c5adc686a6eb2a06da2dc66b725d2478e636b2f33eead59cd1016e4d2cdf4fd
+  src/app/api/student/resend-otp/route.ts
+      3440 bytes   sha256 98d64fbb4d58816fb6eef6aaaaebc59506c03fab7403ed6b046cf0c93554d772
+  src/app/student/_components/identity-actions.tsx
+      1627 bytes   sha256 6508986341b04f0d31f87f828b09165b7d03ecc24c850d76b72ff4c4820dfd9f
+  src/app/student/_components/otp-form.tsx
+      3452 bytes   sha256 70b8c559b3fe28f822d4050a231ad66e7bb2926c5f05c9ee05d46bde25a3e1c8
+  src/app/student/_components/stepper.tsx
+      506 bytes   sha256 d9ae4255211436cd564dfe4f55e410bdb3103f0aceb23e6d36f7444df9ba5706
+  src/app/student/_components/student-flow.css
+      3273 bytes   sha256 63934b739e126b30786e140a84d1023e11310d885d439d53ba10551b5d2d7634
+  src/app/student/_components/verify-form.tsx
+      2169 bytes   sha256 ee68a4163ba113c03f5fa8c18fdf28300ce081ee5e98ddb930724223f4dc816e
+  src/lib/student-verification.ts
+      9024 bytes   sha256 4709a9763c19ff8e43f0c6ac02b9eb562b73b304795a84d676cda90904670e8b
+
+== NEW (SQL migration - run by hand, never automatic) ==
+  supabase/migrations/202612100007_phase7_student_verification.sql
+      13615 bytes   sha256 118d6fa3644d028af7e7639339d9f176ff939e2203a4149b261acf9c6f5885a4
+
+== NEW (documentation) ==
+  PHASE7_COMPLETION_README.md
+      17609 bytes   sha256 0e371b07d24a329dc386e972924e67bcd6f8f036f390ccb757696b744523e049
+  docs/PHASE7_SECURITY.md
+      4902 bytes   sha256 1ee64b7ca2676d9087fe4f5be9a1a5dd6a9300af9645d779c7c9382fea2991ee
+  docs/PHASE7_TEST_RESULTS.md
+      5944 bytes   sha256 1befec84924f7059d9dd09b27b05c02f48e3591e3d91456bc1f9caf575c8e2e3
+
+== NEW (test - disposable database only) ==
+  supabase/tests/phase7_concurrency_test.sh
+      3635 bytes   sha256 2b70b9c0b30e478657a83066eb84d168bc1ae6aad6d8b8521de0bc90ce7871dc
+  supabase/tests/phase7_local_sql_tests.sql
+      14495 bytes   sha256 c48f49b6a8411efc51ebcdcb19c2215cad2696c5208a04df9419081294e9c0f4
+
+TOTAL FILES: 23

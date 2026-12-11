@@ -1,0 +1,34 @@
+.svf-page{min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:linear-gradient(135deg,#eaf4ff,#f8fbff);font-family:Arial,Helvetica,sans-serif;color:#092b68}
+.svf-card{width:min(100%,500px);background:#fff;border:1px solid #d7e5f5;border-radius:16px;padding:clamp(20px,5vw,34px);box-shadow:0 15px 35px #12326a1f}
+.svf-brand{margin:0 0 4px;color:#0866f5;font-weight:800;font-size:22px}
+.svf-tag{margin:0 0 18px;color:#647a9b;font-size:13px}
+.svf-card h1{margin:0 0 8px;font-size:clamp(20px,5vw,26px);line-height:1.25}
+.svf-card p{line-height:1.5}
+.svf-steps{list-style:none;display:flex;gap:6px;padding:0;margin:0 0 22px}
+.svf-steps li{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;text-align:center;color:#8aa0bf;border-top:3px solid #d7e5f5;padding-top:8px}
+.svf-steps li span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#e6eefb;color:#5b7196;font-weight:700;font-size:12px}
+.svf-steps li.on{color:#0866f5;border-top-color:#0866f5;font-weight:700}.svf-steps li.on span{background:#0866f5;color:#fff}
+.svf-steps li.done{color:#1a8f4d;border-top-color:#1a8f4d}.svf-steps li.done span{background:#1a8f4d;color:#fff}
+.svf-form{display:flex;flex-direction:column;gap:14px;margin:18px 0}
+.svf-form label{display:flex;flex-direction:column;gap:7px;font-size:13px;font-weight:700}
+.svf-form input,.svf-form select{padding:13px;border:1px solid #b7cce8;border-radius:8px;font-size:16px;background:#fff;color:#092b68;width:100%;box-sizing:border-box}
+.svf-form input:focus-visible,.svf-form select:focus-visible,.svf-btn:focus-visible{outline:3px solid #0866f544;outline-offset:1px}
+.svf-code{text-align:center;letter-spacing:.5em;font-size:28px!important;font-weight:700;padding-left:.5em!important}
+.svf-btn{background:#0866f5;color:#fff;border:0;border-radius:8px;padding:13px 16px;font-weight:700;font-size:15px;cursor:pointer;width:100%}
+.svf-btn:disabled{opacity:.55;cursor:not-allowed}
+.svf-btn.alt{background:#fff;color:#0866f5;border:1px solid #0866f5}
+.svf-btn.danger{background:#fff;color:#b42318;border:1px solid #f1b0aa}
+.svf-row{display:grid;gap:10px}
+.svf-note{background:#fff8e6;border:1px solid #f3dca0;color:#6b4e00;border-radius:8px;padding:10px 12px;font-size:13px}
+.svf-info{background:#eaf4ff;border:1px solid #c6dcf7;border-radius:8px;padding:10px 12px;font-size:13px}
+.svf-err{color:#b42318;font-size:14px;min-height:20px;margin:0}
+.svf-ok{color:#1a7f45;font-size:14px;min-height:20px;margin:0}
+.svf-details{width:100%;border-collapse:collapse;margin:14px 0}
+.svf-details th{text-align:left;color:#647a9b;font-weight:600;font-size:13px;padding:9px 8px 9px 0;width:38%;vertical-align:top}
+.svf-details td{padding:9px 0;font-weight:700;border-bottom:1px solid #e6eefb;overflow-wrap:anywhere}
+.svf-details tr:first-child td,.svf-details tr:first-child th{border-top:1px solid #e6eefb}
+.svf-badge{display:inline-block;background:#e4f6ec;color:#1a7f45;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+.svf-links{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:13px}
+.svf-links a{color:#0866f5}
+.svf-small{color:#647a9b;font-size:12px}
+@media (max-width:420px){.svf-steps li{font-size:10px}.svf-code{letter-spacing:.35em}}
