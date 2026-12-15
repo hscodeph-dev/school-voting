@@ -1,5 +1,5 @@
 'use client';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 
 type Election = { id: string; title: string };
@@ -8,6 +8,17 @@ export default function VerifyForm({ elections, defaultElection }: { elections: 
   const router = useRouter();
   const [election, setElection] = useState(elections.some((e) => e.id === defaultElection) ? defaultElection : elections[0]?.id ?? '');
   const [studentId, setStudentId] = useState('');
+
+  // The homepage hands over a typed Student ID via sessionStorage (never the URL); use it once.
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      try {
+        const prefill = sessionStorage.getItem('sv_prefill_student_id');
+        if (prefill) { sessionStorage.removeItem('sv_prefill_student_id'); setStudentId(prefill.slice(0, 60)); }
+      } catch { /* storage unavailable */ }
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 

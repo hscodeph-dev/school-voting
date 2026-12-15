@@ -1,84 +1,9 @@
 "use client";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import {
-  LayoutDashboard,
-  CalendarDays,
-  Users,
-  UserRoundCheck,
-  ClipboardCheck,
-  ChartNoAxesColumnIncreasing,
-  Trophy,
-  UserCog,
-  Image as ImageIcon,
-  FileText,
-  Palette,
-  Images,
-  Megaphone,
-  Mail,
-  ScrollText,
-  ShieldAlert,
-  Settings,
-  LockKeyhole,
-  Search,
-  Bell,
-  Menu,
-  X,
-  LogOut,
-  GraduationCap,
-} from "lucide-react";
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
+import { Image as ImageIcon } from "lucide-react";
+import SuperAdminFrame, { useSuperAdminNotice } from "@/components/admin/super-admin-frame";
 import "./admin-dashboard.css";
-const groups = [
-  ["DASHBOARD", "Dashboard"],
-  [
-    "ELECTION MANAGEMENT",
-    "Elections",
-    "Candidates",
-    "Student Management",
-    "Verification Requests",
-    "Voting Eligibility",
-    "Live Results",
-    "Election Results",
-  ],
-  ["ORGANIZER MANAGEMENT", "Organizers", "Organizer Assignments"],
-  [
-    "WEBSITE MANAGEMENT",
-    "Hero Section Management",
-    "Page Content Management",
-    "Website Branding",
-    "Media Library",
-  ],
-  ["COMMUNICATION", "Announcements", "Contact Requests"],
-  ["REPORTS & LOGS", "Reports", "Audit Logs"],
-  ["ADMINISTRATION", "Admin Accounts", "Roles & Permissions"],
-  ["SECURITY", "Security Center"],
-  ["SYSTEM", "System Settings"],
-];
-const icons = [
-  LayoutDashboard,
-  CalendarDays,
-  Users,
-  GraduationCap,
-  ClipboardCheck,
-  UserRoundCheck,
-  ChartNoAxesColumnIncreasing,
-  Trophy,
-  UserCog,
-  UserCog,
-  ImageIcon,
-  FileText,
-  Palette,
-  Images,
-  Megaphone,
-  Mail,
-  FileText,
-  ScrollText,
-  UserCog,
-  LockKeyhole,
-  ShieldAlert,
-  Settings,
-];
+
 const metrics = [
   ["Total Registered Students", "2,500"],
   ["Eligible Students", "2,480"],
@@ -104,114 +29,11 @@ const tasks: [string, number][] = [
   ["Candidate approvals", 2],
   ["Organizer activation", 1],
 ];
-export default function AdminDashboard({ name }: { name: string }) {
-  const router = useRouter();
-  const [menu, setMenu] = useState(false),
-    [notice, setNotice] = useState(""),
-    [notifications, setNotifications] = useState(false),
-    [search, setSearch] = useState("");
-  function unavailable(item: string) {
-    setNotice(
-      `${item} is a preview. Functionality is scheduled for a later phase; no database operation was performed.`,
-    );
-  }
-  async function logout() {
-    try {
-      const r = await fetch("/api/auth/logout", { method: "POST" });
-      if (!r.ok) throw Error();
-      router.push("/admin/login");
-      router.refresh();
-    } catch {
-      setNotice("Logout failed; please try again.");
-    }
-  }
-  let iconIndex = 0;
+function DashboardContent() {
+  const notify = useSuperAdminNotice();
   return (
-    <div className="sv4-root">
-      <aside className={`sv4-sidebar ${menu ? "open" : ""}`}>
-        <div className="sv4-brand">
-          <GraduationCap />
-          <span>
-            <b>School Voting</b>
-            <small>Super Admin</small>
-          </span>
-          <button
-            type="button"
-            onClick={() => setMenu(false)}
-            className="sv4-close"
-            aria-label="Close menu"
-          >
-            <X />
-          </button>
-        </div>
-        <nav>
-          {groups.map((g) => (
-            <section key={g[0]}>
-              <h3>{g[0]}</h3>
-              {g.slice(1).map((label) => {
-                const Icon = icons[iconIndex++] || LayoutDashboard;
-                return (
-                  <button
-                    type="button"
-                    key={label}
-                    className={label === "Dashboard" ? "active" : ""}
-                    onClick={() => {
-                      setMenu(false);
-                      if (label !== "Dashboard") unavailable(label);
-                    }}
-                  >
-                    <Icon size={17} />
-                    {label}
-                  </button>
-                );
-              })}
-            </section>
-          ))}
-        </nav>
-      </aside>
-      <div className="sv4-work">
-        <header className="sv4-header">
-          <button
-            className="sv4-menu"
-            type="button"
-            onClick={() => setMenu(true)}
-            aria-label="Open menu"
-          >
-            <Menu />
-          </button>
-          <div className="sv4-search">
-            <Search size={17} />
-            <input
-              aria-label="Search dashboard"
-              placeholder="Search students, elections, candidates..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            <button type="button" onClick={() => unavailable("Search")}>
-              Search
-            </button>
-          </div>
-          <button
-            type="button"
-            className="sv4-bell"
-            onClick={() => setNotifications(!notifications)}
-            aria-label="Notifications"
-          >
-            <Bell size={21} />
-          </button>
-          <span className="sv4-user">
-            {name}
-            <small>Super Admin</small>
-          </span>
-          <button type="button" onClick={logout} aria-label="Logout">
-            <LogOut size={19} />
-          </button>
-          {notifications && (
-            <div className="sv4-notice">Sample notifications only.</div>
-          )}
-        </header>
-        <main className="sv4-main">
-          <div className="sv4-welcome">
+      <div className="sv4-main">
+        <div className="sv4-welcome">
             <p>Welcome back,</p>
             <h1>Super Admin!</h1>
             <span>Here&apos;s an overview of your school election system.</span>
@@ -304,7 +126,7 @@ export default function AdminDashboard({ name }: { name: string }) {
                 <div className="sv4-row" key={n}>
                   <span>{n}</span>
                   <b>{c}</b>
-                  <button type="button" onClick={() => unavailable(n)}>
+                  <button type="button" onClick={() => notify(n)}>
                     Review
                   </button>
                 </div>
@@ -323,7 +145,7 @@ export default function AdminDashboard({ name }: { name: string }) {
                   "Generate Reports",
                   "Edit Website Hero",
                 ].map((n) => (
-                  <button type="button" key={n} onClick={() => unavailable(n)}>
+                  <button type="button" key={n} onClick={() => notify(n)}>
                     {n}
                   </button>
                 ))}
@@ -351,7 +173,7 @@ export default function AdminDashboard({ name }: { name: string }) {
                 <button
                   type="button"
                   key={n}
-                  onClick={() => unavailable(n + " hero")}
+                  onClick={() => notify(n + " hero")}
                 >
                   <ImageIcon size={20} aria-hidden="true" />
                   <small>{n}</small>
@@ -359,28 +181,14 @@ export default function AdminDashboard({ name }: { name: string }) {
               ))}
             </div>
           </section>
-          {notice && (
-            <div className="sv4-toast" role="status">
-              {notice}
-              <button
-                type="button"
-                onClick={() => setNotice("")}
-                aria-label="Dismiss"
-              >
-                <X size={16} />
-              </button>
-            </div>
-          )}
-        </main>
       </div>
-      {menu && (
-        <button
-          type="button"
-          className="sv4-overlay"
-          aria-label="Close sidebar"
-          onClick={() => setMenu(false)}
-        />
-      )}
-    </div>
+  );
+}
+
+export default function AdminDashboard({ name }: { name: string }) {
+  return (
+    <SuperAdminFrame name={name}>
+      <DashboardContent />
+    </SuperAdminFrame>
   );
 }

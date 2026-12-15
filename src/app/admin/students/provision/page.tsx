@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { studentAdmin } from '@/lib/student-admin';
+import AdminShell from '@/components/admin/admin-shell';
 import ProvisionPanel from './provision-panel';
 
 export const dynamic = 'force-dynamic';
@@ -14,14 +15,17 @@ export default async function Page() {
     ctx.db.from('student_identities').select('student_id', { count: 'exact', head: true }).eq('school_id', ctx.schoolId),
   ]);
   return (
-    <main style={{ fontFamily: 'Arial, sans-serif', maxWidth: 720, margin: '40px auto', padding: 24, color: '#08265f' }}>
-      <p><Link href="/admin/students">← Back to Student Management</Link></p>
-      <h1>Provision student verification identities</h1>
-      <p>
-        Students cannot create accounts. This step creates a secure login identity for each <strong>active</strong> student,
-        linked to their registered school email, so they can receive email codes when voting opens.
-      </p>
+    <AdminShell
+      title="Provision verification identities"
+      crumb={<Link href="/admin/students">← Back to Student Management</Link>}
+      description={
+        <>
+          Students cannot create accounts. This step creates a secure login identity for each <strong>active</strong> student,
+          linked to their registered school email, so they can receive email codes when voting opens.
+        </>
+      }
+    >
       <ProvisionPanel initial={{ activeStudents: active ?? 0, provisioned: done ?? 0 }} />
-    </main>
+    </AdminShell>
   );
 }
