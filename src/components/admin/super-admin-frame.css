@@ -1,0 +1,60 @@
+.sa-root{display:flex;min-height:100vh;background:#f4f8ff;color:#08265f;font-family:Arial,Helvetica,sans-serif}
+.sa-root *{box-sizing:border-box}
+.sa-root button{cursor:pointer;font-family:inherit}
+
+/* Sidebar: always visible, sticky on desktop */
+.sa-sidebar{width:248px;flex:0 0 248px;background:linear-gradient(180deg,#0a2d63 0%,#06285e 100%);color:#fff;padding:20px 14px;position:sticky;top:0;align-self:flex-start;height:100vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3b6bb5 #06285e}
+.sa-brand{display:flex;align-items:center;gap:12px;padding:4px 8px 22px;border-bottom:1px solid #16407f;margin-bottom:10px}
+.sa-brand-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:#0866f5;color:#fff;flex:0 0 36px}
+.sa-brand b,.sa-brand small{display:block}
+.sa-brand b{font-size:14px}
+.sa-brand small{font-size:11px;color:#9fc3f2;margin-top:3px;letter-spacing:.3px}
+.sa-nav section{margin-bottom:10px}
+.sa-nav h3{font-size:10px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#7fa6d9;margin:14px 10px 6px}
+.sa-item{display:flex;align-items:center;gap:11px;width:100%;border:0;background:none;color:#dbe9fb;padding:9px 10px;border-radius:7px;font-size:13px;text-align:left;text-decoration:none;position:relative;transition:background .15s,color .15s}
+.sa-item:hover{background:#133a72;color:#fff}
+.sa-item.active{background:#0866f5;color:#fff;font-weight:700;box-shadow:inset 3px 0 0 #9fd0ff}
+.sa-item svg{flex:0 0 17px;opacity:.9}
+
+/* Work area */
+.sa-work{flex:1;min-width:0;display:flex;flex-direction:column}
+.sa-header{display:flex;align-items:center;gap:14px;background:#fff;border-bottom:1px solid #dbe8f8;padding:12px 24px;min-height:68px;position:sticky;top:0;z-index:10}
+.sa-search{display:flex;align-items:center;gap:8px;background:#f1f6ff;border:1px solid #e1ecfa;border-radius:8px;padding:8px 8px 8px 12px;flex:1;max-width:520px;color:#58749a}
+.sa-search input{border:0;background:transparent;outline:none;min-width:0;flex:1;font-size:13px;color:#08265f}
+.sa-search button{border:0;background:#0866f5;color:#fff;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:700}
+.sa-icon-btn{border:0;background:transparent;color:#0c5dcb;padding:6px;border-radius:7px;display:grid;place-items:center}
+.sa-icon-btn:hover{background:#eef5ff}
+.sa-user{margin-left:auto;font-weight:700;font-size:12px;text-align:right;white-space:nowrap}
+.sa-user small{display:block;font-weight:400;color:#58749a;font-size:11px}
+.sa-popover{position:absolute;right:70px;top:62px;background:#fff;border:1px solid #dbe8f8;border-radius:8px;padding:14px 18px;font-size:13px;box-shadow:0 8px 24px #12326a1f;z-index:20}
+.sa-content{flex:1;min-width:0}
+
+/* Shared page scaffolding for admin pages (elections, candidates, students, etc.) */
+.sa-page{padding:26px 28px 40px;max-width:1240px;margin:0 auto}
+.sa-crumb{font-size:13px;margin-bottom:8px}
+.sa-crumb a{color:#0866f5;text-decoration:none;font-weight:700}
+.sa-page-head{margin-bottom:20px}
+.sa-page-head h1{margin:0 0 6px;font-size:26px;letter-spacing:-.2px}
+.sa-page-head p{margin:0;color:#52739c;font-size:14px;line-height:1.5;max-width:760px}
+
+/* Toast */
+.sa-toast{position:fixed;right:22px;bottom:22px;background:#092e6c;color:#fff;padding:14px 16px;border-radius:10px;max-width:420px;font-size:13px;line-height:1.45;z-index:30;display:flex;gap:12px;align-items:flex-start;box-shadow:0 12px 30px #06285e55}
+.sa-toast button{border:0;background:transparent;color:#fff;padding:0}
+
+/* Responsive: sidebar stays visible, moves above the content on narrow screens */
+@media (max-width:1100px){
+  .sa-sidebar{width:220px;flex-basis:220px}
+}
+@media (max-width:850px){
+  .sa-root{flex-direction:column}
+  .sa-sidebar{width:100%;flex:none;position:static;height:auto;max-height:46vh;padding:14px}
+  .sa-brand{padding-bottom:12px;margin-bottom:6px}
+  .sa-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+  .sa-header{position:static;padding:10px 14px;flex-wrap:wrap}
+  .sa-search{order:3;flex-basis:100%;max-width:none}
+  .sa-page{padding:20px 16px 32px}
+}
+@media (max-width:520px){
+  .sa-nav{grid-template-columns:1fr}
+  .sa-user{display:none}
+}

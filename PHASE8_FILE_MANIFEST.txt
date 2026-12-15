@@ -1,0 +1,79 @@
+SCHOOL VOTING - PHASE 8 COMPLETION (v2) - FILE CHANGE MANIFEST
+Each line: action, path, SHA-256 of the file in this ZIP.
+
+ADD      src/components/admin/api.ts
+         sha256 915ea18525a03c7a86fd090b7ad545e5f174b8e0a47115550a0c2e35d9d7e58a
+ADD      src/components/admin/staff-shell.tsx
+         sha256 951f79ccaba905d1f5249009acc899770e76c5f70a342e6bd01ea10d8287ed39
+ADD      src/components/admin/admin-shell.tsx
+         sha256 8d273da13187c46825960eaed2571f27249365794e3e1de133f955e7bcc3d687
+REPLACE  src/components/public/public-site.tsx
+         sha256 c00952a4ba415040d43a545c4bbf20a3d0c9f75510a81160d932f7333d8bda71
+REPLACE  src/components/dashboard/admin-dashboard.tsx
+         sha256 5c3348c88079c8920358a675bad68a026a34d79cd64888fc9585467e7b697cd5
+REPLACE  src/app/admin/elections/page.tsx
+         sha256 a34c97efb7ebe74e7bb9dc9b42f0294c5ce6f00846d8803bbf2b2a3937dd9bfa
+ADD      src/app/admin/elections/election-list.tsx
+         sha256 7d995bb87e27e8aa0230a8e827c362e381af76c0ce5332e9f6be7404742c30e4
+ADD      src/app/admin/elections/[id]/election-detail.tsx
+         sha256 a0d2277debd4155d194cd41e7c4b28267686d356352d08019c317f166debfb48
+ADD      src/app/admin/elections/[id]/page.tsx
+         sha256 79b2a75961e52937e301fa2c7fd8c43d3f4f2fdb14ab54ebfc6e77ef39caf0c5
+ADD      src/app/admin/candidates/page.tsx
+         sha256 6641cd95998758b668cf534490dccbbfda6bdbdc986e3dd826a8a7c3cb9872c5
+ADD      src/app/admin/candidates/candidate-list.tsx
+         sha256 e35d3056d641044191fe6b65c580d90f96836500742899fcb573a45262d39cb4
+REPLACE  src/app/admin/dashboard/page.tsx
+         sha256 f2fb597893a56b34ca594a69d7c2de71957d0cebc114c19a731aa967e4100651
+REPLACE  src/app/elections/page.tsx
+         sha256 497096a39595b2c1e116503ad4cf810005c6232782cde8e04555db1656a66bff
+ADD      src/app/api/admin/organizer-permissions/route.ts
+         sha256 b2f6b20ef8bd914e024a056dfc11782e64aaef794bec34ced7226af1b54a133f
+REPLACE  src/app/api/admin/elections/route.ts
+         sha256 b91c7ec6d60c80a645123099604dd344233c5518357cd4ec8249ed7b6c072cc8
+REPLACE  src/app/api/admin/elections/[id]/route.ts
+         sha256 91bf439a23eee0b3041044c973c340646fa21ce8211a7bf3bfcd4f8bf6c67832
+ADD      src/app/api/admin/elections/[id]/eligibility/route.ts
+         sha256 7889db17a59d9ce0e4a8b081d185075227bd6eb09b1b95111d6e88a6c54b65ba
+ADD      src/app/api/admin/elections/[id]/organizers/route.ts
+         sha256 4e89b862d20137d64371cfd7a07cd6ad96fafaa0e60e1c8ef85dca7c6b8281ae
+ADD      src/app/api/admin/elections/[id]/status/route.ts
+         sha256 7cf4f24ab6e2f54f6473564ae424a2504c54c68337ca91c7cd734e4593536848
+REPLACE  src/app/api/admin/candidates/route.ts
+         sha256 6d0d082d9c23064801f74c0b92a8c5ec4da264d28b21be0365886f2badb66f56
+ADD      src/app/api/admin/candidates/[id]/route.ts
+         sha256 7474cf22636b8e74fa859cdd22ae13b4fe4f7e8a395db3928c5b742f26cb064d
+ADD      src/app/api/admin/candidates/[id]/status/route.ts
+         sha256 e1aba0fad5f80c9a579c9f0db7b109928b7935071cb5f476fb6112fed86d9e70
+ADD      src/app/api/admin/uploads/route.ts
+         sha256 056df1cd153ed1c1133ceceb2f6711b851e003e912eed932ddc5675da85be27f
+REPLACE  src/app/api/admin/positions/route.ts
+         sha256 f32bb03fc0ae66f8574dda3b7455b8132ca36402bdfb34f5ffbac273e160277c
+ADD      src/app/api/admin/positions/reorder/route.ts
+         sha256 d24b8568d6fcaa23fdd2d7188a738e93631b50de77f022c7c89e869bd94fccc9
+ADD      src/app/api/admin/positions/[id]/route.ts
+         sha256 3237512436f09e2406f40b0172861eb8133017f9f1570885558a85d05f782f7b
+REPLACE  src/app/candidates/page.tsx
+         sha256 8e7ec69e05783c6eeb0c7af77ffbf76cdc41793b512d0ebf0cbb51d6a46b29e5
+ADD      src/app/organizer/elections/page.tsx
+         sha256 f057f69035ee433aebc70ce59f77a20b53718f3ff2882a7ab6d28a5027d47898
+ADD      src/app/organizer/elections/[id]/page.tsx
+         sha256 c722fd24e198d2d1ff55c5038fe1953e0af072899a48b180a85e36fee656dc69
+REPLACE  src/lib/election-validation.ts
+         sha256 75bbc98d811017a919a11650528347abcb15543bbc062067dc110df54e005443
+ADD      src/lib/image-upload.ts
+         sha256 67dc8fb5bd4f33e794309470315a8023e18c975a01f48c947d96bbbe404bce92
+ADD      src/lib/public-election-data.ts
+         sha256 ae5843d48c0c24e77a00614cfeeeeb5afc63d25995e05a64b98f0457979aafa3
+REPLACE  src/lib/election-admin.ts
+         sha256 471c2e1ab47821d12bfd8f52a8a3df547e710dfc8bf975098fafeded7b6b2367
+ADD      supabase/migrations/202612110008_phase8_completion.sql
+         sha256 936f8b2a6be10e66c9ad2aac0a66e4f218017597292a09bc0a5fa96c6290b00e
+ADD      supabase/migrations/202612110009_phase8_admin_completion.sql
+         sha256 c4cf327a5068f07798c666cdb2c3abbb5232fbe53217c3d29af50d71f704df2e
+ADD      supabase/tests/phase8_local_sql_tests.sql
+         sha256 231c2b4793d61ff790c94ad5a0c24e261efb1f96e8d04c8c7e1886960d965f75
+ADD      supabase/tests/phase8_concurrency_test.sh
+         sha256 90ff2ee1070804047b59e3729729c8eecd4705fd64bf53d2b1979aaa86b2ee9b
+
+DOCUMENTATION: PHASE8_COMPLETION_README.md, docs/PHASE8_SECURITY.md, docs/PHASE8_TEST_RESULTS.md

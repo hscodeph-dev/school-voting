@@ -1,0 +1,6 @@
+Run these in the Supabase SQL Editor, ONE TIME EACH, in this order:
+1. sql/migrations/202612110007_phase8_election_integrity.sql
+2. sql/migrations/202612110008_phase8_completion.sql
+3. sql/migrations/202612110009_phase8_admin_completion.sql
+Earlier phases (Phase 2 to Phase 7 migrations) must already be applied.
+Do NOT run anything in sql/tests on your real project. Those are for a disposable local database only.
