@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   Activity,
   ArrowRight,
@@ -27,10 +27,6 @@ import {
 } from "lucide-react";
 import SuperAdminFrame, { useSuperAdminNotice } from "@/components/admin/super-admin-frame";
 import "./admin-dashboard.css";
-
-// The dashboard is designed at one fixed width and scaled to fill the window,
-// so the layout stays identical at every window size.
-const DESIGN_WIDTH = 1600;
 
 type Tone = "blue" | "green" | "violet" | "orange" | "sky" | "gray" | "red" | "purple";
 
@@ -128,29 +124,13 @@ function CardHead({ icon: Icon, title, action, badge }: { icon?: LucideIcon; tit
 
 function DashboardContent() {
   const notify = useSuperAdminNotice();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const pageRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const scroll = scrollRef.current;
-    const page = pageRef.current;
-    if (!scroll || !page) return;
-    const fit = () => {
-      page.style.zoom = String(scroll.clientWidth / DESIGN_WIDTH);
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(scroll);
-    return () => observer.disconnect();
-  }, []);
-
   const now = new Date();
   const dateText = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
   const timeText = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
   return (
-    <div className="ad-scroll" ref={scrollRef}>
-      <div className="ad-page" ref={pageRef}>
+    <div className="ad-scroll">
+      <div className="ad-page">
         {/* Welcome banner */}
         <section className="ad-banner">
           <div className="ad-banner-text">

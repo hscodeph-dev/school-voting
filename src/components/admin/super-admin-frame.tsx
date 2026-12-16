@@ -28,6 +28,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
+import FitToDesign from './fit-to-design';
 import './super-admin-frame.css';
 
 type NavItem = { label: string; icon: LucideIcon; href?: string };
@@ -202,7 +203,9 @@ export default function SuperAdminFrame({ name, children }: { name?: string; chi
             {notifications && <div className="sa-popover">Sample notifications only.</div>}
           </header>
 
-          <main className="sa-content">{children}</main>
+          <main className="sa-content">
+            <FitToDesign>{children}</FitToDesign>
+          </main>
         </div>
 
         {notice && (
