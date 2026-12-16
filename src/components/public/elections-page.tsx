@@ -1,220 +1,214 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
-import {useState} from 'react';
+import {useEffect, useMemo, useState, type ComponentType} from 'react';
 import {
-  CalendarDays, CircleCheck, Clock, FileText, Tag, Users, BarChart3, Bell, ChartNoAxesColumnIncreasing,
+  BarChart3, BookOpen, CalendarDays, CheckCircle2, Clock, FileText, Tag, Users, Vote, Bell,
 } from 'lucide-react';
 import './elections-page.css';
 
-// Demonstration data only. Replace with real election data in a later phase.
-type Status = 'Ongoing' | 'Upcoming' | 'Completed';
 type Election = {
-  id: string;
-  title: string;
-  status: Status;
-  blurb: string;
-  dates: string;
-  audience: string;
-  positions: string;
-  banner: string[];
-  tone: 'blue' | 'slate' | 'dark';
-  timer?: {label: string; values: [string, string, string, string]};
-  turnout?: {label: string; pct: number; detail: string};
+  id: string; title: string; description: string; category: string; status: string;
+  startsAt: string | null; endsAt: string | null; schoolYear: string; banner: string | null;
+  positions: string[]; eligibleCount: number | null; approvedCandidates: number;
 };
+type Directory = {schoolName: string | null; elections: Election[]};
+type Icon = ComponentType<{size?: number}>;
 
-const elections: Election[] = [
-  {
-    id: 'council', title: 'Student Council Election 2026', status: 'Ongoing', tone: 'blue',
-    blurb: 'Vote for your student leaders and be part of a stronger, more united school community.',
-    dates: 'Dec 1, 2026 - Dec 5, 2026', audience: 'All Students (Grades 7 - 12)',
-    positions: 'President, Vice President, Secretary, Treasurer, Auditor, PIO',
-    banner: ['STUDENT COUNCIL', 'ELECTION 2026'],
-    timer: {label: 'Voting Ends In', values: ['03', '12', '28', '45']},
-    turnout: {label: 'Voter Turnout', pct: 73.7, detail: '1,842 of 2,500 students have voted'},
-  },
-  {
-    id: 'classroom', title: 'Class Officers Election 2026', status: 'Upcoming', tone: 'slate',
-    blurb: 'Choose your classroom leaders and help create a better learning environment.',
-    dates: 'Dec 10, 2026 - Dec 15, 2026', audience: 'Per Class (All Grade Levels)',
-    positions: 'President, Vice President, Secretary, Treasurer',
-    banner: ['CLASS OFFICERS', 'ELECTION 2026'],
-    timer: {label: 'Starts In', values: ['05', '14', '30', '00']},
-  },
-  {
-    id: 'clubs', title: 'Club and Organization Elections 2026', status: 'Upcoming', tone: 'blue',
-    blurb: 'Support your fellow students and help your club grow.',
-    dates: 'Dec 20, 2026 - Dec 22, 2026', audience: 'Club Members Only',
-    positions: 'Varies per Club',
-    banner: ['CLUB & ORGANIZATION', 'ELECTIONS 2026'],
-    timer: {label: 'Starts In', values: ['15', '14', '30', '00']},
-  },
-  {
-    id: 'sports', title: 'Sports Council Election 2025', status: 'Completed', tone: 'dark',
-    blurb: 'Thank you to all students who participated!',
-    dates: 'Aug 15, 2025 - Aug 18, 2025', audience: 'All Students',
-    positions: 'President, Vice President, Secretary, Treasurer',
-    banner: ['SPORTS COUNCIL', 'ELECTIONS 2025'],
-    turnout: {label: 'Final Turnout', pct: 68.4, detail: '1,710 of 2,500 students voted'},
-  },
-];
-
-const filters: ('All' | Status)[] = ['All', 'Ongoing', 'Upcoming', 'Completed'];
-
-const stats = [
-  {icon: Users, label: 'Total Eligible Students', value: '2,500', sub: 'For SY 2026 - 2027', tone: 'soft'},
-  {icon: CircleCheck, label: 'Students Voted', value: '1,842', sub: '73.7% turnout', tone: 'green', bar: 73.7},
-  {icon: Clock, label: 'Ongoing Elections', value: '1', sub: 'Active right now', tone: 'soft'},
-  {icon: FileText, label: 'Total Elections', value: '4', sub: 'This school year', tone: 'soft'},
-];
-
-const timerUnits = ['Days', 'Hours', 'Minutes', 'Seconds'];
-
-function StatusBadge({status}: {status: Status}) {
-  return <span className={`elp-badge elp-badge-${status.toLowerCase()}`}>{status}</span>;
+const NOT_PUBLISHED = 'Not published';
+const STATUS: Record<string, {label: string; cls: string; filter: string}> = {
+  ongoing: {label: 'Ongoing', cls: 'ongoing', filter: 'Ongoing'},
+  scheduled: {label: 'Upcoming', cls: 'upcoming', filter: 'Upcoming'},
+  paused: {label: 'Paused', cls: 'paused', filter: 'Paused'},
+  completed: {label: 'Completed', cls: 'completed', filter: 'Completed'},
+};
+const FILTERS = ['All', 'Ongoing', 'Upcoming', 'Completed'] as const;
+const dateLabel = (iso: string | null) => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
+};
+const range = (a: string | null, b: string | null) => {
+  const x = dateLabel(a);
+  const y = dateLabel(b);
+  return x && y ? `${x} - ${y}` : x ?? y ?? 'Dates not set yet';
+};
+function countdown(target: string | null, now: number) {
+  if (!target) return null;
+  const t = new Date(target).getTime();
+  if (Number.isNaN(t)) return null;
+  const s = Math.max(0, Math.floor((t - now) / 1000));
+  return {days: Math.floor(s / 86400), hours: Math.floor((s % 86400) / 3600), minutes: Math.floor((s % 3600) / 60), seconds: s % 60};
 }
+const pad = (n: number) => String(n).padStart(2, '0');
 
 export default function ElectionsPage() {
-  const [filter, setFilter] = useState<'All' | Status>('All');
-  const visible = elections.filter(e => filter === 'All' || e.status === filter);
-  const count = (f: 'All' | Status) => (f === 'All' ? elections.length : elections.filter(e => e.status === f).length);
+  const [data, setData] = useState<Directory | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('All');
+  const [query, setQuery] = useState('');
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    let live = true;
+    fetch('/api/elections', {cache: 'no-store'})
+      .then(async (r) => {
+        const body = await r.json().catch(() => ({}));
+        if (!live) return;
+        if (!r.ok) setError(body.error || 'Elections could not be loaded.');
+        else setData(body as Directory);
+      })
+      .catch(() => live && setError('Elections could not be loaded.'));
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      live = false;
+      clearInterval(tick);
+    };
+  }, []);
+
+  const all = useMemo(() => data?.elections ?? [], [data]);
+  const counts = useMemo(() => ({
+    Ongoing: all.filter((e) => e.status === 'ongoing').length,
+    Upcoming: all.filter((e) => e.status === 'scheduled').length,
+    Completed: all.filter((e) => e.status === 'completed').length,
+  }), [all]);
+  const ongoing = all.find((e) => e.status === 'ongoing') ?? all[0] ?? null;
+  const q = query.trim().toLowerCase();
+  const visible = all
+    .filter((e) => filter === 'All' || (filter === 'Ongoing' && e.status === 'ongoing') || (filter === 'Upcoming' && e.status === 'scheduled') || (filter === 'Completed' && e.status === 'completed'))
+    .filter((e) => !q || `${e.title} ${e.description}`.toLowerCase().includes(q));
 
   return (
-    <div className="elp">
-      {/* ---------- Hero ---------- */}
-      <section className="elp-hero">
-        <div className="elp-wrap elp-hero-grid">
-          <div className="elp-hero-copy">
-            <p className="elp-kicker">Elections</p>
-            <h1>School Elections</h1>
-            <p className="elp-lead">Be informed. Get involved. Make a difference.</p>
-            <p className="elp-sub">
-              Explore the ongoing, upcoming, and past elections. Cast your vote and help shape a brighter future for our school community.
-            </p>
-          </div>
-          <div className="elp-hero-art" aria-hidden="true">
-            <Image src="/images/how-to-vote/hero.jpg" alt="" fill priority sizes="(max-width: 900px) 100vw, 60vw" className="elp-hero-photo" />
-            <span className="elp-handwrite">Students<br />Today<br />Leaders<br />Tomorrow</span>
-          </div>
+    <div className="el">
+      {/* Hero: photo at natural size on the right; handwriting positioned in photo coordinates. */}
+      <section className="el-hero">
+        <div className="el-hero-art" aria-hidden="true">
+          <Image src="/elections/hero-campus-v2.jpg" alt="" fill sizes="(max-width:980px) 100vw, 1076px" priority className="el-hero-photo" />
+          <p className="el-script">Students<br />Today<br />Leaders<br />Tomorrow</p>
+        </div>
+        <div className="el-wrap el-hero-inner">
+          <p className="el-kicker">Elections</p>
+          <h1>School Elections</h1>
+          <p className="el-tagline">Be informed. Get involved. Make a difference.</p>
+          <p className="el-lead">Explore the ongoing, upcoming, and past elections. Cast your vote and help shape a brighter future for our school community.</p>
         </div>
       </section>
 
-      <div className="elp-wrap">
-        {/* ---------- Stat cards ---------- */}
-        <section className="elp-stats" aria-label="Election summary">
-          {stats.map(s => {
-            const Icon = s.icon;
-            return (
-              <div key={s.label} className="elp-card elp-stat">
-                <span className={`elp-stat-icon elp-tone-${s.tone}`}><Icon size={24} /></span>
-                <div className="elp-stat-body">
-                  <small>{s.label}</small>
-                  <strong>{s.value}</strong>
-                  {s.bar !== undefined ? (
-                    <>
-                      <span className="elp-stat-sub-green">{s.sub}</span>
-                      <span className="elp-bar"><i style={{width: `${s.bar}%`}} /></span>
-                    </>
-                  ) : (
-                    <span className="elp-stat-sub">{s.sub}</span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+      <div className="el-wrap el-body">
+        {/* Summary cards */}
+        <section className="el-stats">
+          <Stat icon={Users} label="Total Eligible Students" value={ongoing?.eligibleCount != null ? ongoing.eligibleCount.toLocaleString() : '—'} note={ongoing?.schoolYear || 'Not set'} />
+          <Stat icon={CheckCircle2} label="Students Voted" value={NOT_PUBLISHED} note="Shown after results are published" muted tone="ok" />
+          <Stat icon={Clock} label="Ongoing Elections" value={String(counts.Ongoing)} note={counts.Ongoing ? 'Active right now' : 'None active right now'} />
+          <Stat icon={FileText} label="Total Elections" value={String(all.length)} note={ongoing?.schoolYear ? `This school year` : 'Published elections'} />
         </section>
 
-        {/* ---------- Filter tabs ---------- */}
-        <div className="elp-tabs" role="tablist" aria-label="Filter elections">
-          {filters.map(f => (
-            <button
-              key={f}
-              type="button"
-              role="tab"
-              aria-selected={filter === f}
-              className={filter === f ? 'elp-tab is-active' : 'elp-tab'}
-              onClick={() => setFilter(f)}
-            >
-              {f === 'All' && 'All Elections'}
-              {f === 'Ongoing' && <><i className="elp-dot elp-dot-green" /> Ongoing</>}
-              {f === 'Upcoming' && <><i className="elp-dot elp-dot-blue" /> Upcoming</>}
-              {f === 'Completed' && <><i className="elp-dot elp-dot-gray" /> Completed</>}
-              {' '}({count(f)})
-            </button>
-          ))}
+        {error && <p className="el-error" role="alert">{error}</p>}
+
+        {/* Filters */}
+        <div className="el-toolbar">
+          <div className="el-pills" role="tablist" aria-label="Filter elections">
+            {FILTERS.map((f) => {
+              const n = f === 'All' ? all.length : counts[f];
+              const dot = f === 'Ongoing' ? 'ongoing' : f === 'Upcoming' ? 'upcoming' : f === 'Completed' ? 'completed' : '';
+              return (
+                <button key={f} type="button" role="tab" aria-selected={filter === f} className={filter === f ? 'el-pill active' : 'el-pill'} onClick={() => setFilter(f)}>
+                  {dot && <i className={`el-dot ${dot}`} aria-hidden="true" />}
+                  {f === 'All' ? 'All Elections' : `${f} (${n})`}
+                </button>
+              );
+            })}
+          </div>
+          <input className="el-search" type="search" aria-label="Search elections" placeholder="Search elections…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
 
-        {/* ---------- Election list ---------- */}
-        <section className="elp-list">
-          {visible.map(e => (
-            <article key={e.id} className="elp-card elp-row">
-              <div className={`elp-banner elp-banner-${e.tone}`}>
-                <div className="elp-banner-text">
-                  <span>{e.banner[0]}</span>
-                  <span>{e.banner[1]}</span>
+        {/* Election cards */}
+        <div className="el-list">
+          {data === null && !error && <p className="el-state">Loading elections…</p>}
+          {data !== null && all.length === 0 && <p className="el-state">No elections have been published yet.</p>}
+          {data !== null && all.length > 0 && visible.length === 0 && <p className="el-state">No elections match your filters.</p>}
+          {visible.map((e) => {
+            const st = STATUS[e.status] ?? {label: e.status, cls: 'paused', filter: e.status};
+            const isOngoing = e.status === 'ongoing';
+            const isUpcoming = e.status === 'scheduled';
+            const isDone = e.status === 'completed';
+            const timer = isOngoing ? countdown(e.endsAt, now) : isUpcoming ? countdown(e.startsAt, now) : null;
+            return (
+              <article className="el-card" key={e.id}>
+                <div className="el-banner">
+                  {e.banner ? <Image src={e.banner} alt="" fill sizes="289px" unoptimized className="el-banner-img" /> : <span className="el-banner-fallback">{e.title}</span>}
+                  <span className={`el-status ${st.cls}`}>{st.label}</span>
                 </div>
-                <div className="elp-banner-badge"><StatusBadge status={e.status} /></div>
-              </div>
-
-              <div className="elp-info">
-                <h2>{e.title}</h2>
-                <p className="elp-blurb">{e.blurb}</p>
-                <p className="elp-meta"><CalendarDays size={16} /> {e.dates}</p>
-                <p className="elp-meta"><Users size={16} /> {e.audience}</p>
-                <p className="elp-meta"><Tag size={16} /> {e.positions}</p>
-              </div>
-
-              <div className={`elp-panel elp-panel-${e.status.toLowerCase()}`}>
-                {e.timer && (
-                  <>
-                    <span className="elp-panel-label">{e.timer.label}</span>
-                    <div className="elp-units">
-                      {e.timer.values.map((v, i) => (
-                        <div key={timerUnits[i]}><b>{v}</b><small>{timerUnits[i]}</small></div>
-                      ))}
+                <div className="el-info">
+                  <h2>{e.title}</h2>
+                  {e.description && <p className="el-desc">{e.description}</p>}
+                  <ul className="el-meta">
+                    <li><CalendarDays size={16} /> {range(e.startsAt, e.endsAt)}</li>
+                    {e.positions.length > 0 && <li><Tag size={16} /> {e.positions.join(', ')}</li>}
+                    {e.category && e.category !== 'custom' && <li><BookOpen size={16} /> {e.category}</li>}
+                  </ul>
+                </div>
+                <div className={`el-timer ${st.cls}`}>
+                  {isOngoing && (
+                    <>
+                      <span className="el-timer-title">Voting Ends In</span>
+                      <Boxes t={timer} />
+                      <div className="el-turnout"><span>Voter Turnout</span><b>{NOT_PUBLISHED}</b></div>
+                    </>
+                  )}
+                  {isUpcoming && (
+                    <>
+                      <span className="el-timer-title">Starts In</span>
+                      <Boxes t={timer} />
+                    </>
+                  )}
+                  {isDone && (
+                    <div className="el-final">
+                      <span className="el-timer-title">Final Turnout</span>
+                      <b>{NOT_PUBLISHED}</b>
+                      <small>Results have not been published yet.</small>
                     </div>
-                  </>
-                )}
-                {e.turnout && (
-                  <>
-                    <div className="elp-turnout-head">
-                      <span>{e.turnout.label}</span>
-                      <b>{e.turnout.pct.toFixed(1)}%</b>
-                    </div>
-                    <span className="elp-bar"><i style={{width: `${e.turnout.pct}%`}} /></span>
-                    <small className="elp-turnout-detail">{e.turnout.detail}</small>
-                  </>
-                )}
-              </div>
-
-              <div className="elp-actions">
-                {e.status === 'Ongoing' && (
-                  <>
-                    <Link href="/vote-now" className="elp-btn elp-btn-primary">Vote Now &rarr;</Link>
-                    <Link href="/candidates" className="elp-btn elp-btn-outline"><Users size={17} /> View Candidates</Link>
-                    <Link href="/live-results" className="elp-btn elp-btn-outline"><BarChart3 size={17} /> Live Results</Link>
-                  </>
-                )}
-                {e.status === 'Upcoming' && (
-                  <>
-                    <button type="button" className="elp-btn elp-btn-notify" disabled>
-                      <Bell size={17} /> Notify Me
-                      <small>Get notified when voting starts.</small>
-                    </button>
-                    <Link href="/candidates" className="elp-btn elp-btn-outline"><Users size={17} /> View Candidates</Link>
-                  </>
-                )}
-                {e.status === 'Completed' && (
-                  <>
-                    <Link href="/live-results" className="elp-btn elp-btn-outline"><ChartNoAxesColumnIncreasing size={17} /> View Final Results</Link>
-                    <Link href="/live-results" className="elp-btn elp-btn-outline"><FileText size={17} /> Election Summary</Link>
-                  </>
-                )}
-              </div>
-            </article>
-          ))}
-        </section>
+                  )}
+                  {!isOngoing && !isUpcoming && !isDone && <p className="el-muted">Status: {st.label}</p>}
+                </div>
+                <div className="el-actions">
+                  {isOngoing && <Link href="/vote-now" className="el-btn primary"><Vote size={18} /> Vote Now →</Link>}
+                  {isUpcoming && <span className="el-btn disabled" aria-disabled="true"><Bell size={18} /> Notify Me</span>}
+                  <Link href="/candidates" className="el-btn outline"><Users size={18} /> View Candidates</Link>
+                  {isOngoing && <Link href="/live-results" className="el-btn outline"><BarChart3 size={18} /> Live Results</Link>}
+                  {isDone && <Link href="/live-results" className="el-btn outline"><BarChart3 size={18} /> View Final Results</Link>}
+                </div>
+              </article>
+            );
+          })}
+        </div>
       </div>
+    </div>
+  );
+}
+
+function Stat({icon: I, label, value, note, muted, tone}: {icon: Icon; label: string; value: string; note: string; muted?: boolean; tone?: 'ok'}) {
+  return (
+    <div className="el-stat">
+      <span className={tone === 'ok' ? 'el-stat-icon ok' : 'el-stat-icon'}><I size={26} /></span>
+      <div>
+        <span className="el-stat-label">{label}</span>
+        <strong className={muted ? 'el-stat-value muted' : 'el-stat-value'}>{value}</strong>
+        <small>{note}</small>
+      </div>
+    </div>
+  );
+}
+
+function Boxes({t}: {t: {days: number; hours: number; minutes: number; seconds: number} | null}) {
+  const items: [string, string][] = t
+    ? [['Days', pad(t.days)], ['Hours', pad(t.hours)], ['Minutes', pad(t.minutes)], ['Seconds', pad(t.seconds)]]
+    : [['Days', '--'], ['Hours', '--'], ['Minutes', '--'], ['Seconds', '--']];
+  return (
+    <div className="el-boxes">
+      {items.map(([l, v]) => (
+        <div className="el-box" key={l}><strong>{v}</strong><span>{l}</span></div>
+      ))}
     </div>
   );
 }

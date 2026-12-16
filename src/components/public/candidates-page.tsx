@@ -1,395 +1,403 @@
 'use client';
 import Image from 'next/image';
-import {useMemo, useState} from 'react';
+import Link from 'next/link';
+import {useEffect, useMemo, useState, type ComponentType} from 'react';
 import {
-  CalendarDays, ChevronDown, CircleCheck, Headset, Info, Mail, MapPin, Megaphone, Phone, Scale,
-  Search, Share2, UserRound, Users, Vote, X, Clock, Plus,
+  CalendarDays, ChevronDown, Clock, Headset, Mail, MapPin, Megaphone, Phone, Scale, Search, Share2,
+  Users, X, Plus, Vote, Flag, ShieldCheck, Medal, CircleCheck,
 } from 'lucide-react';
 import './candidates-page.css';
 
-// Demonstration data only. Replace with real candidate data in a later phase.
 type Candidate = {
-  id: string;
-  name: string;
-  position: 'President' | 'Vice President';
-  party: string;
-  partyTone: 'blue' | 'red' | 'green';
-  status: 'Active' | 'Independent';
-  slogan: string;
-  summary: string;
-  photo?: string;
-  initials: string;
-  tint: string;
-  grade: string;
-  dept: string;
-  school: string;
-  about: string;
-  platform: string[];
+  id: string; number: number; name: string; grade: string; section: string; party: string;
+  slogan: string; biography: string; platform: string; photo: string | null;
+};
+type Directory = {
+  election: {title: string; status: string; startsAt: string | null; endsAt: string | null} | null;
+  schoolName: string | null;
+  positions: {id: string; title: string; candidates: Candidate[]}[];
+};
+type Icon = ComponentType<{size?: number}>;
+type Tab = 'About' | 'Platform' | 'Projects' | 'Media' | 'Q&A';
+const TABS: Tab[] = ['About', 'Platform', 'Projects', 'Media', 'Q&A'];
+const MAX_COMPARE = 3;
+
+const POSITION_INFO: Record<string, {icon: Icon; text: string}> = {
+  President: {icon: Medal, text: 'The highest position in the Student Government.'},
+  'Vice President': {icon: ShieldCheck, text: 'Supports the president and leads key initiatives.'},
+  Secretary: {icon: Flag, text: 'Keeps the records and communicates official decisions.'},
+  Treasurer: {icon: Vote, text: 'Manages the student government budget and funds.'},
+  Auditor: {icon: CircleCheck, text: 'Reviews finances and makes sure records are accurate.'},
 };
 
-const candidates: Candidate[] = [
-  {
-    id: 'juan', name: 'Juan Dela Cruz', position: 'President', party: 'Student Unity Party', partyTone: 'blue', status: 'Active',
-    slogan: 'Together, We Lead.', summary: 'A stronger, brighter, and more united school for every student.',
-    photo: '/images/home/juan.jpg', initials: 'JD', tint: '#8cc4f7', grade: 'Grade 12 - STEM', dept: 'Science Department',
-    school: 'Brightwood National High School',
-    about: 'Juan Dela Cruz is a dedicated student leader with a strong passion for education, innovation, and student welfare. He has actively participated in various school organizations and aims to create a more inclusive and progressive school environment.',
-    platform: ['Expand peer tutoring for STEM subjects.', 'Create a student welfare desk.', 'Make student council decisions open to all.'],
-  },
-  {
-    id: 'maria', name: 'Maria Santos', position: 'President', party: 'Progressive Students Alliance', partyTone: 'red', status: 'Active',
-    slogan: 'Students Today, Leaders Tomorrow.', summary: 'Building opportunities, creating change, empowering every voice.',
-    photo: '/images/home/maria.jpg', initials: 'MS', tint: '#f6a7bb', grade: 'Grade 11 - HUMSS', dept: 'Social Sciences Department',
-    school: 'Brightwood National High School',
-    about: 'Maria Santos believes that every student deserves a voice. She has led several community projects and wants to build more opportunities for students to grow, lead, and participate in school life.',
-    platform: ['Monthly student forums.', 'Support for school clubs and organizations.', 'Clear reporting on council projects.'],
-  },
-  {
-    id: 'carlo', name: 'Carlo Ramirez', position: 'President', party: 'Independent', partyTone: 'green', status: 'Independent',
-    slogan: 'Real Ideas. Real Action.', summary: 'Practical solutions for real student concerns.',
-    initials: 'CR', tint: '#9fd9b3', grade: 'Grade 12 - ABM', dept: 'Business Department',
-    school: 'Brightwood National High School',
-    about: 'Carlo Ramirez focuses on practical solutions. He wants to address everyday concerns such as school facilities, canteen services, and transparent budgeting for student activities.',
-    platform: ['Improve canteen and facility services.', 'Publish the student council budget.', 'Fast response to student concerns.'],
-  },
-  {
-    id: 'ana', name: 'Ana Reyes', position: 'Vice President', party: 'Student Unity Party', partyTone: 'blue', status: 'Active',
-    slogan: 'A Stronger Tomorrow, Together.', summary: 'Supporting the president and leading key initiatives.',
-    photo: '/images/home/anna.jpg', initials: 'AR', tint: '#cfe3ff', grade: 'Grade 12 - HUMSS', dept: 'Humanities Department',
-    school: 'Brightwood National High School',
-    about: 'Ana Reyes is committed to teamwork and service. As vice president, she will support the president and lead initiatives on student events and activities.',
-    platform: ['Lead the student events committee.', 'Support clubs and organizations.', 'Keep the student body informed.'],
-  },
-  {
-    id: 'miguel', name: 'Miguel Torres', position: 'Vice President', party: 'Innovate Party', partyTone: 'blue', status: 'Active',
-    slogan: 'Ideas into Action.', summary: 'Turning student ideas into projects that matter.',
-    initials: 'MT', tint: '#d8d3fb', grade: 'Grade 11 - TVL', dept: 'Technical Department',
-    school: 'Brightwood National High School',
-    about: 'Miguel Torres turns ideas into action. He wants to make student projects more practical and to bring student voices into planning from the start.',
-    platform: ['Student innovation fair.', 'Project planning workshops.', 'Regular updates on ongoing projects.'],
-  },
-];
-
-const tabs = ['About', 'Platform', 'Projects', 'Media', 'Q&A'] as const;
-type Tab = typeof tabs[number];
-
-const positionsList = ['President', 'Vice President', 'Secretary', 'Treasurer', 'Auditor', 'Public Information Officer', 'Grade 12 Representative'];
-
-const announcements = [
-  {date: 'Dec 1, 2026', title: 'Voting Period is Now Open!', text: 'Cast your vote now using your Student ID.'},
-  {date: 'Nov 28, 2026', title: 'Meet the Candidates', text: 'Candidate profiles are now available.'},
-  {date: 'Nov 25, 2026', title: 'Election Guidelines', text: 'Please read the updated voting guidelines.'},
-];
-
-const dates = [
-  {dot: 'blue', date: 'Nov 15, 2026', label: 'Candidate Filing Period', status: 'Completed'},
-  {dot: 'green', date: 'Nov 28, 2026', label: 'Campaign Period', status: 'Completed'},
-  {dot: 'red', date: 'Dec 1, 2026', label: 'Start of Online Voting', status: 'Ongoing'},
-  {dot: 'red', date: 'Dec 5, 2026', label: 'End of Online Voting', status: '11:59 PM'},
-  {dot: 'red', date: 'Dec 6, 2026', label: 'Announcement of Results', status: 'To be announced'},
-];
+const PARTY_COLOR = ['#1d6fe6', '#dc2626', '#16a34a', '#7c3aed', '#f59e0b'];
+const TINTS = ['#8cc4f7', '#f7a1b4', '#7fd1a4', '#c4b5fd', '#fcd34d'];
+const dateLabel = (iso: string | null) => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
+};
+const electionPeriod = (start: string | null, end: string | null) => {
+  const a = dateLabel(start);
+  const b = dateLabel(end);
+  return a && b ? {value: `${a} – ${b}`, note: null as string | null} : {value: '—', note: 'Dates not set yet'};
+};
+const partyColor = (party: string) => PARTY_COLOR[Math.abs([...party].reduce((a, c) => a + c.charCodeAt(0), 0)) % PARTY_COLOR.length];
+const tintFor = (id: string) => TINTS[Math.abs([...id].reduce((a, c) => a + c.charCodeAt(0), 0)) % TINTS.length];
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
 export default function CandidatesPage() {
+  const [data, setData] = useState<Directory | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [election, setElection] = useState('All Elections');
   const [position, setPosition] = useState('All Positions');
-  const [activeId, setActiveId] = useState('juan');
+  const [status, setStatus] = useState('All Status');
+  const [party, setParty] = useState('All Parties');
+  const [sort, setSort] = useState<'name' | 'number'>('name');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('About');
-  const [compare, setCompare] = useState<string[]>(['juan', 'maria']);
+  const [expanded, setExpanded] = useState(false);
+  const [compare, setCompare] = useState<string[]>([]);
+  const [showCompare, setShowCompare] = useState(false);
+  const [announcements, setAnnouncements] = useState<{id: string; title: string; body: string; published_at: string}[]>([]);
 
-  const active = candidates.find(c => c.id === activeId) ?? candidates[0];
+  useEffect(() => {
+    let live = true;
+    fetch('/api/candidates', {cache: 'no-store'})
+      .then(async (r) => {
+        const body = await r.json().catch(() => ({}));
+        if (!live) return;
+        if (!r.ok) setError(body.error || 'Candidates could not be loaded.');
+        else setData(body as Directory);
+      })
+      .catch(() => live && setError('Candidates could not be loaded.'));
+    fetch('/api/announcements', {cache: 'no-store'})
+      .then((r) => r.json())
+      .then((b) => live && setAnnouncements((b.items ?? []).slice(0, 3)))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
 
-  const sections = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return (['President', 'Vice President'] as const)
-      .filter(p => position === 'All Positions' || position === p)
-      .map(p => ({
-        position: p,
-        items: candidates.filter(c => c.position === p && c.name.toLowerCase().includes(q)),
-      }))
-      .filter(s => s.items.length > 0);
-  }, [query, position]);
+  const allCandidates = useMemo(() => {
+    const seen = new Map<string, Candidate>();
+    for (const p of data?.positions ?? []) for (const c of p.candidates) seen.set(c.id, c);
+    return [...seen.values()];
+  }, [data]);
+  const parties = useMemo(() => [...new Set(allCandidates.map((c) => c.party).filter(Boolean))].sort(), [allCandidates]);
+  const byId = useMemo(() => new Map(allCandidates.map((c) => [c.id, c])), [allCandidates]);
+  const selected = selectedId ? byId.get(selectedId) ?? null : allCandidates[0] ?? null;
 
-  function toggleCompare(id: string) {
-    setCompare(prev => {
-      if (prev.includes(id)) return prev.filter(x => x !== id);
-      if (prev.length >= 3) return prev;
-      return [...prev, id];
+  const q = query.trim().toLowerCase();
+  const sections = (data?.positions ?? [])
+    .filter((p) => position === 'All Positions' || p.title === position)
+    .filter(() => election === 'All Elections' || election === data?.election?.title)
+    .filter(() => status === 'All Status' || status === 'Approved')
+    .map((p) => ({
+      ...p,
+      candidates: p.candidates
+        .filter((c) => !q || c.name.toLowerCase().includes(q))
+        .filter((c) => party === 'All Parties' || c.party === party)
+        .sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name) : a.number - b.number)),
+    }))
+    .filter((p) => p.candidates.length > 0);
+
+  const toggleCompare = (id: string) => {
+    setCompare((list) => {
+      if (list.includes(id)) return list.filter((x) => x !== id);
+      if (list.length >= MAX_COMPARE) return list;
+      return [...list, id];
     });
-  }
+  };
+  const period = electionPeriod(data?.election?.startsAt ?? null, data?.election?.endsAt ?? null);
 
-  function tabBody(c: Candidate, t: Tab) {
-    if (t === 'About') return <p>{c.about}</p>;
-    if (t === 'Platform') return <ul className="cnd-list">{c.platform.map(p => <li key={p}><CircleCheck size={15} /> {p}</li>)}</ul>;
-    return <p className="cnd-muted">Details for this section will be shared by the candidate in a later phase.</p>;
-  }
+  const compareList = compare.map((id) => byId.get(id)).filter((c): c is Candidate => !!c);
 
   return (
-    <div className="cnd">
-      {/* ---------- Hero ---------- */}
-      <section className="cnd-hero">
-        <div className="cnd-wrap cnd-hero-grid">
-          <div className="cnd-hero-copy">
-            <p className="cnd-kicker">School Elections 2026</p>
-            <h1>Meet Your Future<br />Student Leaders</h1>
-            <p className="cnd-lead">
-              Get to know the students running for office. Explore their backgrounds, leadership goals, and campaign platforms to make an informed voting decision.
-            </p>
-            <ul className="cnd-hero-stats">
-              <li><span className="cnd-hs-icon"><Users size={22} /></span><span><small>Total Candidates</small><b>24</b><small>Across 8 positions</small></span></li>
-              <li><span className="cnd-hs-icon"><CalendarDays size={22} /></span><span><small>Election Period</small><b>Jan 15 - Jan 17, 2026</b><small>SY 2026 - 2027</small></span></li>
-              <li><span className="cnd-hs-icon"><Vote size={22} /></span><span><small>Your Vote</small><b>A Brighter Tomorrow</b><small>Starts With You.</small></span></li>
-            </ul>
-          </div>
-          <div className="cnd-hero-art" aria-hidden="true">
-            <Image src="/images/home/hero.jpg" alt="" fill priority sizes="(max-width: 900px) 100vw, 55vw" className="cnd-hero-photo" />
-            <span className="cnd-handwrite">Students Today<br />Leaders Tomorrow</span>
-          </div>
+    <div className="cd">
+      {/* Hero */}
+      <section className="cd-hero">
+        <div className="cd-hero-art" aria-hidden="true">
+          <Image src="/candidates/hero-students.jpg" alt="" fill sizes="(max-width:980px) 100vw, 900px" priority className="cd-hero-photo" />
+          <p className="cd-script">Students Today<br />Leaders Tomorrow</p>
+        </div>
+        <div className="cd-wrap cd-hero-inner">
+          <p className="cd-kicker">{data?.election?.title ?? 'School Elections'}</p>
+          <h1>Meet Your Future<br />Student Leaders</h1>
+          <p className="cd-lead">Get to know the students running for office. Explore their backgrounds, leadership goals, and campaign platforms to make an informed voting decision.</p>
+          <ul className="cd-stats">
+            <li>
+              <span className="cd-stat-icon"><Users size={22} /></span>
+              <div className="cd-stat-text">
+                <span className="cd-stat-label">Total Candidates</span>
+                <strong>{allCandidates.length}</strong>
+                <small>Across {data?.positions.length ?? 0} positions</small>
+              </div>
+            </li>
+            <li>
+              <span className="cd-stat-icon"><CalendarDays size={22} /></span>
+              <div className="cd-stat-text">
+                <span className="cd-stat-label">Election Period</span>
+                <strong>{period.value}</strong>
+                <small>{period.note ?? (data?.schoolName ?? '')}</small>
+              </div>
+            </li>
+            <li>
+              <span className="cd-stat-icon"><Vote size={22} /></span>
+              <div className="cd-stat-text">
+                <span className="cd-stat-label">Your Vote</span>
+                <strong>A Brighter Tomorrow</strong>
+                <small>Starts With You.</small>
+              </div>
+            </li>
+          </ul>
         </div>
       </section>
 
-      <div className="cnd-wrap">
-        {/* ---------- Filter bar ---------- */}
-        <div className="cnd-filters">
-          <label className="cnd-search">
-            <Search size={18} />
-            <input
-              aria-label="Search candidates by name"
-              placeholder="Search candidates by name..."
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-            />
+      {error && <p className="cd-error" role="alert">{error}</p>}
+
+      <div className="cd-wrap cd-body">
+        {/* Filters */}
+        <div className="cd-filters">
+          <label className="cd-search"><Search size={18} />
+            <input type="search" aria-label="Search candidates by name" placeholder="Search candidates by name..." value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>
-          <label className="cnd-select"><select aria-label="Election" defaultValue="All Elections"><option>All Elections</option></select><ChevronDown size={16} /></label>
-          <label className="cnd-select">
-            <select aria-label="Position" value={position} onChange={e => setPosition(e.target.value)}>
-              <option>All Positions</option>
-              {positionsList.map(p => <option key={p}>{p}</option>)}
+          <Select label="All Elections" value={election} onChange={setElection} options={['All Elections', ...(data?.election ? [data.election.title] : [])]} allLabel="All Elections" />
+          <Select label="All Positions" value={position} onChange={setPosition} options={['All Positions', ...(data?.positions.map((p) => p.title) ?? [])]} allLabel="All Positions" />
+          <Select label="All Parties" value={party} onChange={setParty} options={['All Parties', ...parties]} allLabel="All Parties" />
+          <Select label="All Status" value={status} onChange={setStatus} options={['All Status', 'Approved']} allLabel="All Status" />
+          <label className="cd-sort"><span>Sort by</span>
+            <select aria-label="Sort candidates" value={sort} onChange={(e) => setSort(e.target.value as 'name' | 'number')}>
+              <option value="name">Name A - Z</option>
+              <option value="number">Candidate number</option>
             </select>
-            <ChevronDown size={16} />
-          </label>
-          <label className="cnd-select"><select aria-label="Party" defaultValue="All Parties"><option>All Parties</option></select><ChevronDown size={16} /></label>
-          <label className="cnd-select"><select aria-label="Status" defaultValue="All Status"><option>All Status</option></select><ChevronDown size={16} /></label>
-          <label className="cnd-select cnd-sort">
-            <span>Sort by</span>
-            <select aria-label="Sort by" defaultValue="Name A - Z"><option>Name A - Z</option></select>
-            <ChevronDown size={16} />
           </label>
         </div>
 
-        <div className="cnd-layout">
-          {/* ---------- Left: candidate sections ---------- */}
-          <div className="cnd-main">
-            {sections.length === 0 && (
-              <div className="cnd-card cnd-empty">No candidates match your search.</div>
-            )}
-
-            {sections.map(s => (
-              <section key={s.position} className="cnd-section">
-                <header className="cnd-section-head">
-                  <span className="cnd-section-icon"><Users size={22} /></span>
-                  <div>
-                    <h2>{s.position}</h2>
-                    <p>{s.position === 'President' ? 'The highest position in the Student Government.' : 'Supports the president and leads key initiatives.'}</p>
-                  </div>
-                  <span className="cnd-count">{s.items.length} {s.items.length === 1 ? 'candidate' : 'candidates'}</span>
-                </header>
-
-                {s.position === 'President' ? (
-                  <div className="cnd-grid-3">
-                    {s.items.map((c, i) => (
-                      <article key={c.id} className={c.id === activeId ? 'cnd-card cnd-cand is-active' : 'cnd-card cnd-cand'}>
-                        <div className="cnd-cand-photo" style={{background: c.tint}}>
-                          {c.photo ? (
-                            <Image src={c.photo} alt={c.name} fill sizes="(max-width: 900px) 90vw, 360px" className="cnd-cand-img" />
-                          ) : (
-                            <span className="cnd-cand-initials">{c.initials}</span>
-                          )}
-                          <span className="cnd-rank">#{i + 1}</span>
-                        </div>
-                        <span className={`cnd-party cnd-party-${c.partyTone}`}>
-                          {c.status === 'Independent' ? <Plus size={14} /> : <Users size={14} />} {c.party}
-                        </span>
-                        <h3>{c.name}</h3>
-                        <p className="cnd-slogan">&ldquo;{c.slogan}&rdquo;</p>
-                        <p className="cnd-summary">{c.summary}</p>
-                        <button type="button" className="cnd-btn-primary" onClick={() => { setActiveId(c.id); setTab('About'); }}>
-                          View Profile &rarr;
-                        </button>
-                      </article>
+        <div className="cd-main">
+          {/* Left: candidate sections */}
+          <div className="cd-list">
+            {data === null && !error && <p className="cd-state">Loading candidates…</p>}
+            {data !== null && allCandidates.length === 0 && <p className="cd-state">No approved candidates have been published yet.</p>}
+            {data !== null && allCandidates.length > 0 && sections.length === 0 && <p className="cd-state">No candidates match your filters.</p>}
+            {sections.map((sec) => {
+              const info = POSITION_INFO[sec.title] ?? {icon: Users, text: 'Candidates for this position.'};
+              const I = info.icon;
+              const horizontal = sec.title !== 'President';
+              return (
+                <section className="cd-section" key={sec.id}>
+                  <header className="cd-section-head">
+                    <span className="cd-section-icon"><I size={22} /></span>
+                    <div><h2>{sec.title}</h2><p>{info.text}</p></div>
+                    <span className="cd-count">{sec.candidates.length} candidate{sec.candidates.length === 1 ? '' : 's'}</span>
+                  </header>
+                  <div className={horizontal ? 'cd-cards cd-cards-row' : 'cd-cards'}>
+                    {sec.candidates.map((c) => (
+                      <CandidateCard
+                        key={`${sec.id}-${c.id}`}
+                        c={c}
+                        horizontal={horizontal}
+                        active={selected?.id === c.id}
+                        onView={() => { setSelectedId(c.id); setTab('About'); setExpanded(false); }}
+                      />
                     ))}
                   </div>
-                ) : (
-                  <div className="cnd-grid-2">
-                    {s.items.map(c => (
-                      <article key={c.id} className={c.id === activeId ? 'cnd-card cnd-vp is-active' : 'cnd-card cnd-vp'}>
-                        <div className="cnd-vp-photo" style={{background: c.tint}}>
-                          {c.photo ? (
-                            <Image src={c.photo} alt={c.name} fill sizes="260px" className="cnd-cand-img" />
-                          ) : (
-                            <span className="cnd-cand-initials">{c.initials}</span>
-                          )}
-                        </div>
-                        <div className="cnd-vp-body">
-                          <span className={`cnd-party cnd-party-${c.partyTone}`}><Users size={14} /> {c.party}</span>
-                          <h3>{c.name}</h3>
-                          <p className="cnd-slogan">&ldquo;{c.slogan}&rdquo;</p>
-                          <button type="button" className="cnd-btn-primary" onClick={() => { setActiveId(c.id); setTab('About'); }}>
-                            View Profile &rarr;
-                          </button>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                )}
-              </section>
-            ))}
-
-            {/* ---------- Bottom row ---------- */}
-            <div className="cnd-bottom">
-              <section className="cnd-card cnd-panel">
-                <div className="cnd-panel-head">
-                  <h3><Megaphone size={20} /> Latest Announcements</h3>
-                  <a href="/announcements">View All &rarr;</a>
-                </div>
-                <ul className="cnd-ann">
-                  {announcements.map(a => (
-                    <li key={a.title}>
-                      <span className="cnd-ann-date">{a.date}</span>
-                      <span><b>{a.title}</b> <small>{a.text}</small></span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-
-              <section className="cnd-card cnd-panel">
-                <div className="cnd-panel-head">
-                  <h3><CalendarDays size={20} /> Important Dates</h3>
-                  <a href="/elections">View Full Schedule &rarr;</a>
-                </div>
-                <ul className="cnd-dates">
-                  {dates.map(d => (
-                    <li key={d.label}>
-                      <i className={`cnd-dot cnd-dot-${d.dot}`} />
-                      <span className="cnd-date">{d.date}</span>
-                      <span className="cnd-date-label">{d.label}</span>
-                      <span className={d.status === 'Ongoing' ? 'cnd-date-status is-ongoing' : 'cnd-date-status'}>{d.status}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-
-              <section className="cnd-card cnd-panel">
-                <div className="cnd-panel-head">
-                  <h3><Headset size={20} /> School Election Organizer</h3>
-                </div>
-                <p className="cnd-org-sub">Need assistance? Contact the School Election Organizer.</p>
-                <div className="cnd-org">
-                  <span className="cnd-org-photo" aria-hidden="true"><UserRound size={34} /></span>
-                  <div className="cnd-org-info">
-                    <b>Mr. Ramil J. Raqueño</b>
-                    <small>School Election Coordinator</small>
-                    <small>Student Affairs Office</small>
-                  </div>
-                  <ul className="cnd-org-contact">
-                    <li><Phone size={15} /> 09XX-XXX-XXXX</li>
-                    <li><Mail size={15} /> elections@school.edu.ph</li>
-                    <li><MapPin size={15} /> Student Affairs Office</li>
-                    <li><Clock size={15} /> Mon - Fri, 8:00 AM - 5:00 PM</li>
-                  </ul>
-                </div>
-              </section>
-            </div>
+                </section>
+              );
+            })}
           </div>
 
-          {/* ---------- Right: profile + compare ---------- */}
-          <aside className="cnd-side">
-            <section className="cnd-card cnd-profile">
-              <div className="cnd-profile-top">
-                <div className="cnd-profile-photo" style={{background: active.tint}}>
-                  {active.photo ? (
-                    <Image src={active.photo} alt={active.name} fill sizes="200px" className="cnd-cand-img" />
-                  ) : (
-                    <span className="cnd-cand-initials">{active.initials}</span>
-                  )}
-                </div>
-                <div className="cnd-profile-info">
-                  <div className="cnd-profile-tools">
-                    <button type="button" className="cnd-icon-btn" aria-label="Share" disabled><Share2 size={17} /></button>
-                    <button type="button" className="cnd-icon-btn" aria-label="Close profile" disabled><X size={17} /></button>
+          {/* Right: profile, compare */}
+          <aside className="cd-side">
+            <section className="cd-panel cd-profile">
+              {selected ? (
+                <>
+                  <header className="cd-profile-head">
+                    <div className="cd-profile-photo">
+                      {selected.photo ? <Image src={selected.photo} alt={selected.name} fill sizes="260px" unoptimized className="cd-img" /> : <span style={{background: tintFor(selected.id)}}>{initials(selected.name)}</span>}
+                    </div>
+                    <div className="cd-profile-info">
+                      <div className="cd-profile-top">
+                        <div>
+                          <h2>{selected.name}</h2>
+                          <p>for <b>{data?.positions.find((p) => p.candidates.some((x) => x.id === selected.id))?.title ?? '—'}</b></p>
+                        </div>
+                        <div className="cd-profile-actions">
+                          <button type="button" aria-label="Share profile" className="cd-icon-btn" onClick={() => navigator.clipboard?.writeText(window.location.href).catch(() => {})}><Share2 size={18} /></button>
+                          <button type="button" aria-label="Close profile" className="cd-icon-btn" onClick={() => setSelectedId(null)}><X size={18} /></button>
+                        </div>
+                      </div>
+                      <div className="cd-pills">
+                        {selected.party && <span className="cd-pill" style={{color: partyColor(selected.party), background: `${partyColor(selected.party)}18`}}>{selected.party}</span>}
+                        <span className="cd-pill ok"><CircleCheck size={14} /> Approved</span>
+                      </div>
+                      {selected.slogan && <p className="cd-slogan">“{selected.slogan}”</p>}
+                      <ul className="cd-facts">
+                        {selected.grade && <li><CalendarDays size={15} /> {selected.grade}{selected.section ? ` – ${selected.section}` : ''}</li>}
+                        {data?.schoolName && <li><MapPin size={15} /> {data.schoolName}</li>}
+                      </ul>
+                    </div>
+                  </header>
+
+                  <div className="cd-tabs" role="tablist">
+                    {TABS.map((t) => (
+                      <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'cd-tab active' : 'cd-tab'} onClick={() => setTab(t)}>{t}</button>
+                    ))}
                   </div>
-                  <h2>{active.name}</h2>
-                  <p className="cnd-for">for <b>{active.position}</b></p>
-                  <div className="cnd-chips">
-                    <span className={`cnd-party cnd-party-${active.partyTone}`}><Users size={13} /> {active.party}</span>
-                    <span className="cnd-status"><CircleCheck size={13} /> {active.status}</span>
+                  <div className="cd-tab-body">
+                    {tab === 'About' && (
+                      <>
+                        <h3>About the Candidate</h3>
+                        <p className={expanded ? '' : 'cd-clamp'}>{selected.biography || 'No biography has been provided yet.'}</p>
+                        {selected.biography && selected.biography.length > 220 && (
+                          <button type="button" className="cd-link" onClick={() => setExpanded((x) => !x)}>
+                            {expanded ? 'Show less' : 'Read More'} <ChevronDown size={16} className={expanded ? 'cd-chev open' : 'cd-chev'} />
+                          </button>
+                        )}
+                      </>
+                    )}
+                    {tab === 'Platform' && (selected.platform ? <p>{selected.platform}</p> : <p className="cd-muted">No platform has been provided yet.</p>)}
+                    {(tab === 'Projects' || tab === 'Media' || tab === 'Q&A') && <p className="cd-muted">No information has been provided yet.</p>}
                   </div>
-                  <p className="cnd-quote">&ldquo;{active.slogan}&rdquo;</p>
-                  <ul className="cnd-meta">
-                    <li><Users size={15} /> {active.grade}</li>
-                    <li><Info size={15} /> {active.dept}</li>
-                    <li><MapPin size={15} /> {active.school}</li>
-                  </ul>
-                </div>
-              </div>
 
-              <div className="cnd-tabs" role="tablist" aria-label="Profile sections">
-                {tabs.map(t => (
-                  <button
-                    key={t}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === t}
-                    className={tab === t ? 'cnd-tab is-active' : 'cnd-tab'}
-                    onClick={() => setTab(t)}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-
-              <div className="cnd-tab-body">
-                {tab === 'About' && <h4>About the Candidate</h4>}
-                {tab === 'Platform' && <h4>Campaign Platform</h4>}
-                {tabBody(active, tab)}
-              </div>
-
-              <div className="cnd-profile-actions">
-                <button
-                  type="button"
-                  className={compare.includes(active.id) ? 'cnd-btn-outline is-on' : 'cnd-btn-outline'}
-                  onClick={() => toggleCompare(active.id)}
-                >
-                  <Scale size={17} /> {compare.includes(active.id) ? 'In Compare' : 'Compare'}
-                </button>
-                <button type="button" className="cnd-btn-primary" disabled>View Full Profile &rarr;</button>
-              </div>
+                  <div className="cd-profile-buttons">
+                    <button type="button" className={compare.includes(selected.id) ? 'cd-btn ghost active' : 'cd-btn ghost'} onClick={() => toggleCompare(selected.id)} disabled={!compare.includes(selected.id) && compare.length >= MAX_COMPARE}>
+                      <Scale size={18} /> {compare.includes(selected.id) ? 'Remove from Compare' : 'Compare'}
+                    </button>
+                    <button type="button" className="cd-btn" onClick={() => { setTab('Platform'); setExpanded(true); }}>View Full Profile →</button>
+                  </div>
+                </>
+              ) : (
+                <p className="cd-muted">Select a candidate to see their profile.</p>
+              )}
             </section>
 
-            <section className="cnd-card cnd-compare">
-              <h3><Scale size={20} /> Compare Candidates</h3>
-              <p className="cnd-muted">Select up to 3 candidates to compare their platforms.</p>
-              <div className="cnd-compare-chips">
-                {compare.map(id => {
-                  const c = candidates.find(x => x.id === id);
-                  if (!c) return null;
-                  return (
-                    <span key={id} className="cnd-chip">
-                      {c.name}
-                      <button type="button" aria-label={`Remove ${c.name}`} onClick={() => toggleCompare(id)}><X size={13} /></button>
-                    </span>
-                  );
-                })}
-                {compare.length < 3 && (
-                  <span className="cnd-chip cnd-chip-add"><Plus size={14} /> Add Candidate</span>
-                )}
+            <section className="cd-panel">
+              <header className="cd-compare-head">
+                <Scale size={24} />
+                <div><h2>Compare Candidates</h2><p>Select up to {MAX_COMPARE} candidates to compare their platforms.</p></div>
+              </header>
+              <div className="cd-chips">
+                {compareList.map((c) => (
+                  <span className="cd-chip" key={c.id}>{c.name}
+                    <button type="button" aria-label={`Remove ${c.name}`} onClick={() => toggleCompare(c.id)}><X size={14} /></button>
+                  </span>
+                ))}
+                <button type="button" className="cd-chip-add" disabled={!selected || compare.includes(selected?.id ?? '') || compare.length >= MAX_COMPARE} onClick={() => selected && toggleCompare(selected.id)}>
+                  <Plus size={16} /> Add Candidate
+                </button>
               </div>
-              <button type="button" className="cnd-btn-primary cnd-compare-btn" disabled>
-                Compare Now &rarr;
+              <button type="button" className="cd-compare-now" disabled={compareList.length < 2} onClick={() => setShowCompare((s) => !s)}>
+                {showCompare ? 'Hide Comparison' : 'Compare Now'} →
               </button>
+              {compareList.length < 2 && <p className="cd-muted cd-hint">Add at least two candidates to compare.</p>}
+              {showCompare && compareList.length >= 2 && (
+                <div className="cd-compare-table" role="table">
+                  <div role="row" className="cd-cmp-row head"><span role="columnheader" />{compareList.map((c) => <span role="columnheader" key={c.id}>{c.name}</span>)}</div>
+                  {(['Party', 'Grade', 'Slogan', 'Platform'] as const).map((label) => (
+                    <div role="row" className="cd-cmp-row" key={label}>
+                      <span role="rowheader">{label}</span>
+                      {compareList.map((c) => (
+                        <span role="cell" key={c.id}>{label === 'Party' ? c.party || '—' : label === 'Grade' ? `${c.grade || '—'}${c.section ? ` – ${c.section}` : ''}` : label === 'Slogan' ? c.slogan || '—' : c.platform || '—'}</span>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
           </aside>
         </div>
+
+        {/* Bottom row */}
+        <div className="cd-bottom">
+          <section className="cd-panel">
+            <header className="cd-bottom-head"><Megaphone size={22} /><h2>Latest Announcements</h2><Link href="/announcements" className="cd-link">View All →</Link></header>
+            {announcements.length === 0 && <p className="cd-muted">No announcements have been published yet.</p>}
+            <ul className="cd-ann">
+              {announcements.map((a) => (
+                <li key={a.id}><span className="cd-date">{dateLabel(a.published_at)}</span><strong>{a.title}</strong><span className="cd-ann-body">{a.body.length > 90 ? `${a.body.slice(0, 90).trimEnd()}…` : a.body}</span></li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="cd-panel">
+            <header className="cd-bottom-head"><CalendarDays size={22} /><h2>Important Dates</h2><Link href="/elections" className="cd-link">View Full Schedule →</Link></header>
+            {data?.election && (dateLabel(data.election.startsAt) || dateLabel(data.election.endsAt)) ? (
+              <ul className="cd-dates">
+                {dateLabel(data.election.startsAt) && <li><i className="blue" /><span>{dateLabel(data.election.startsAt)}</span><b>Start of Voting</b></li>}
+                {dateLabel(data.election.endsAt) && <li><i className="red" /><span>{dateLabel(data.election.endsAt)}</span><b>End of Voting</b></li>}
+              </ul>
+            ) : <p className="cd-muted">No election dates have been set yet.</p>}
+          </section>
+
+          <section className="cd-panel cd-organizer">
+            <header className="cd-bottom-head"><Headset size={22} /><div><h2>School Election Organizer</h2><p>Need assistance? Contact the School Election Organizer.</p></div></header>
+            <div className="cd-org">
+              <div className="cd-org-person">
+                <Image src="/about/organizer.jpg" alt="Mr. HS code" width={64} height={64} className="cd-org-photo" />
+                <div><strong>Mr. HS code</strong><span>School Election Coordinator</span><span>Student Affairs Office</span></div>
+              </div>
+              <ul className="cd-org-contact">
+                <li><Phone size={14} /><a href="tel:09XXXXXXXXX">09XX-XXX-XXXX</a></li>
+                <li><Mail size={14} /><a href="mailto:elections@school.edu.ph">elections@school.edu.ph</a></li>
+                <li><MapPin size={14} /><span>Student Affairs Office</span></li>
+                <li><Clock size={14} /><span>Mon - Fri, 8:00 AM - 5:00 PM</span></li>
+              </ul>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
+  );
+}
+
+function Select({label, value, onChange, options, allLabel}: {label: string; value: string; onChange: (v: string) => void; options: string[]; allLabel: string}) {
+  return (
+    <label className="cd-select">
+      <select aria-label={allLabel} value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map((o) => <option key={o} value={o}>{o.startsWith('All ') ? label : o}</option>)}
+      </select>
+      <ChevronDown size={16} />
+    </label>
+  );
+}
+
+function CandidateCard({c, horizontal, active, onView}: {c: Candidate; horizontal: boolean; active: boolean; onView: () => void}) {
+  const media = (
+    <div className="cd-photo" style={{background: tintFor(c.id)}}>
+      {c.photo ? <Image src={c.photo} alt={c.name} fill sizes="(max-width:760px) 100vw, 320px" unoptimized className="cd-img" /> : <span>{initials(c.name)}</span>}
+      {!horizontal && <span className="cd-rank">#{c.number}</span>}
+    </div>
+  );
+  const pill = c.party ? <span className="cd-party" style={{color: partyColor(c.party), background: `${partyColor(c.party)}18`}}>{c.party}</span> : null;
+  const summary = (c.platform || c.biography || '');
+  const short = summary.length > 110 ? `${summary.slice(0, 110).trimEnd()}…` : summary;
+  return (
+    <article className={`cd-card${active ? ' active' : ''}${horizontal ? ' row' : ''}`}>
+      {horizontal ? (
+        <>
+          {media}
+          <div className="cd-card-body">
+            {pill}
+            <h3>{c.name}</h3>
+            {c.slogan && <p className="cd-card-slogan">“{c.slogan}”</p>}
+            <button type="button" className="cd-view" onClick={onView}>View Profile →</button>
+          </div>
+        </>
+      ) : (
+        <>
+          {media}
+          <div className="cd-card-body">
+            {pill}
+            <h3>{c.name}</h3>
+            {c.slogan && <p className="cd-card-slogan">“{c.slogan}”</p>}
+            {short && <p className="cd-card-text">{short}</p>}
+            <button type="button" className="cd-view" onClick={onView}>View Profile →</button>
+          </div>
+        </>
+      )}
+    </article>
   );
 }

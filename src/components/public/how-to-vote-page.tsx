@@ -1,23 +1,31 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
-import {useState} from 'react';
+import {useState, type ComponentType} from 'react';
 import {
-  BookOpen, Check, ChevronDown, CircleCheck, CircleHelp, Database, EyeOff, Headset,
-  Info, Lightbulb, Lock, Mail, Search, ShieldCheck, Users,
+  ArrowRight, BookOpen, ChevronDown, CircleCheck, CircleHelp, Database, EyeOff, Headset,
+  Info, Lightbulb, Lock, Shield, ShieldCheck, Users,
 } from 'lucide-react';
 import './how-to-vote-page.css';
 
-const steps = [
-  {title: 'Enter Your Student ID', text: 'Go to the Vote Now page and enter your school-issued Student ID.'},
-  {title: 'Verify Your Identity', text: 'Complete the additional verification step (e.g. code sent to your school email).'},
-  {title: 'Confirm Your Information', text: 'Your registered name and details will be displayed. Confirm that it\u2019s you.'},
-  {title: 'Select Your Candidates', text: 'View the list of candidates and choose your preferred candidates for each position.'},
-  {title: 'Review Your Ballot', text: 'Check your selections before submitting. You can go back and edit if needed.'},
-  {title: 'Submit Your Vote', text: 'Click the submit button to finalize your ballot. Your vote will be recorded anonymously.'},
+type Icon = ComponentType<{size?: number}>;
+
+const BADGES: {icon: Icon; title: string; text: string}[] = [
+  {icon: ShieldCheck, title: 'Secure', text: 'Your identity is verified'},
+  {icon: Users, title: 'Simple', text: 'No account needed'},
+  {icon: Lock, title: 'Anonymous', text: 'Your vote is always private'},
 ];
 
-const reminders = [
+const STEPS: {title: string; text: string; img: string}[] = [
+  {title: 'Enter Your Student ID', text: 'Go to the Vote Now page and enter your school-issued Student ID.', img: '/how-to-vote/step1-laptop.png'},
+  {title: 'Verify Your Identity', text: 'Complete the additional verification step (e.g. code sent to your school email).', img: '/how-to-vote/step2-verify.png'},
+  {title: 'Confirm Your Information', text: 'Your registered name and details will be displayed. Confirm that it’s you.', img: '/how-to-vote/step3-identity.png'},
+  {title: 'Select Your Candidates', text: 'View the list of candidates and choose your preferred candidates for each position.', img: '/how-to-vote/step4-candidates.png'},
+  {title: 'Review Your Ballot', text: 'Check your selections before submitting. You can go back and edit if needed.', img: '/how-to-vote/step5-review.png'},
+  {title: 'Submit Your Vote', text: 'Click the submit button to finalize your ballot. Your vote will be recorded anonymously.', img: '/how-to-vote/step6-submit.png'},
+];
+
+const REMINDERS = [
   'Only use your own Student ID.',
   'Make sure your ID is registered in the school database.',
   'Complete the identity verification step.',
@@ -28,237 +36,123 @@ const reminders = [
   'Always vote before the deadline.',
 ];
 
-const privacy = [
+const PRIVACY: {icon: Icon; title: string; text: string}[] = [
   {icon: Lock, title: 'Anonymous Voting', text: 'Your vote is not linked to your identity.'},
   {icon: Database, title: 'Secure System', text: 'Your information is protected with advanced security measures.'},
   {icon: EyeOff, title: 'No Individual Tracking', text: 'Administrators cannot see who you voted for.'},
 ];
 
-const faqs = [
+const FAQS = [
   {q: 'Do I need to create an account to vote?', a: 'No. Students vote using their school-issued Student ID and the verification step. Contact your organizer if you are unsure.'},
   {q: 'What if my Student ID is not recognized?', a: 'Contact your authorized election organizer so they can check your registration in the school database.'},
   {q: 'Can I change my vote after submitting?', a: 'Once a vote is submitted it is final. Review your ballot carefully before you submit it.'},
   {q: 'Is my vote really anonymous?', a: 'Your vote is not linked to your identity. Administrators cannot see who you voted for.'},
-  {q: 'What if I already voted but I want to vote again?', a: 'Each student can vote only once per election. Contact your organizer if you believe there is a problem with your record.'},
-  {q: 'Who can I contact if I have problems?', a: 'Reach out to your authorized School Election Organizer through the Contact Us page.'},
+  {q: 'What if I already voted but I want to vote again?', a: 'Each student may vote only once per election. If you believe there is a problem, contact the election organizer.'},
+  {q: 'Who can I contact if I have problems?', a: 'Contact the School Election Organizer through the Contact Us page.'},
 ];
 
-function StepIllustration({index}:{index:number}) {
-  if (index === 0) {
-    return (
-      <div className="htv-illu htv-illu-laptop" aria-hidden="true">
-        <div className="htv-screen">
-          <span className="htv-screen-label">Student ID</span>
-          <span className="htv-screen-input">2026-00125</span>
-          <span className="htv-screen-btn">Verify Student ID</span>
-        </div>
-      </div>
-    );
-  }
-  if (index === 1) {
-    return (
-      <div className="htv-illu htv-illu-verify" aria-hidden="true">
-        <div className="htv-envelope-wrap">
-          <Mail size={34} className="htv-envelope" />
-          <span className="htv-dot" />
-        </div>
-        <div className="htv-code-panel">
-          <span>Enter Verification Code</span>
-          <div className="htv-codes">
-            {['1', '2', '3', '4', '5', '6'].map(n => <b key={n}>{n}</b>)}
-          </div>
-        </div>
-      </div>
-    );
-  }
-  if (index === 2) {
-    return (
-      <div className="htv-illu htv-illu-identity" aria-hidden="true">
-        <div className="htv-id-card">
-          <span className="htv-avatar"><Users size={20} /></span>
-          <div>
-            <strong>Juan Dela Cruz</strong>
-            <small>Student ID: 2026-00125</small>
-            <small>Grade: Grade 12</small>
-            <small>Section: STEM-A</small>
-          </div>
-          <span className="htv-tick"><Check size={12} /></span>
-        </div>
-        <span className="htv-confirm-btn"><Check size={14} /> Yes, This Is Me</span>
-      </div>
-    );
-  }
-  if (index === 3) {
-    return (
-      <div className="htv-illu htv-illu-candidates" aria-hidden="true">
-        {[true, false, false].map((checked, i) => (
-          <div className="htv-cand-row" key={i}>
-            <span className={checked ? 'htv-check on' : 'htv-check'}>{checked && <Check size={12} />}</span>
-            <span className="htv-cand-avatar"><Users size={14} /></span>
-            <span className="htv-cand-lines"><i /><i /></span>
-          </div>
-        ))}
-      </div>
-    );
-  }
-  if (index === 4) {
-    return (
-      <div className="htv-illu htv-illu-review" aria-hidden="true">
-        <div className="htv-doc">
-          {[0, 1, 2].map(i => (
-            <div className="htv-doc-line" key={i}>
-              <Check size={11} />
-              <span />
-            </div>
-          ))}
-        </div>
-        <span className="htv-magnifier"><Search size={40} /></span>
-      </div>
-    );
-  }
-  return (
-    <div className="htv-illu htv-illu-submit" aria-hidden="true">
-      <div className="htv-ballot-box">
-        <span className="htv-ballot-check"><Check size={20} /></span>
-      </div>
-      <span className="htv-submit-btn">Submit Vote</span>
-    </div>
-  );
-}
-
 export default function HowToVotePage() {
-  const [openFaq, setOpenFaq] = useState(-1);
-
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
   return (
     <div className="htv">
-      {/* ---------- Hero ---------- */}
+      {/* Hero: photo at its natural size on the right; handwriting is positioned in photo coordinates. */}
       <section className="htv-hero">
+        <div className="htv-hero-art" aria-hidden="true">
+          <Image src="/how-to-vote/hero-students.jpg" alt="" fill sizes="836px" priority className="htv-hero-photo" />
+          <p className="htv-script">Informed<br />Students<br />Stronger<br />Tomorrows</p>
+        </div>
         <div className="htv-wrap htv-hero-grid">
           <div className="htv-hero-copy">
             <p className="htv-kicker">How to Vote</p>
             <h1>Your Voice Matters.</h1>
-            <p className="htv-lead">A simple, secure, and fair way to vote.</p>
-            <p className="htv-sub">Follow these easy steps to cast your vote and help shape a brighter future for our school.</p>
+            <p className="htv-sub">A simple, secure, and fair way to vote.</p>
+            <p className="htv-lead">Follow these easy steps to cast your vote and help shape a brighter future for our school.</p>
             <ul className="htv-badges">
-              <li>
-                <span className="htv-badge-icon"><ShieldCheck size={22} /></span>
-                <span><b>Secure</b><small>Your identity is verified</small></span>
-              </li>
-              <li>
-                <span className="htv-badge-icon"><Users size={22} /></span>
-                <span><b>Simple</b><small>No account needed</small></span>
-              </li>
-              <li>
-                <span className="htv-badge-icon"><Lock size={22} /></span>
-                <span><b>Anonymous</b><small>Your vote is always private</small></span>
-              </li>
+              {BADGES.map(({icon: I, title, text}) => (
+                <li key={title}>
+                  <span className="htv-badge-icon"><I size={22} /></span>
+                  <div><b>{title}</b><small>{text}</small></div>
+                </li>
+              ))}
             </ul>
-          </div>
-
-          <div className="htv-hero-art" aria-hidden="true">
-            <Image
-              src="/images/how-to-vote/hero.jpg"
-              alt=""
-              fill
-              priority
-              sizes="(max-width: 900px) 100vw, 55vw"
-              className="htv-hero-photo"
-            />
-            <span className="htv-handwrite">Informed<br />Students<br />Stronger<br />Tomorrows</span>
-            <blockquote className="htv-quote">
-              <span className="htv-quote-mark">&ldquo;</span>
-              <p>Be the change<br />in your school.<br />Vote with purpose.</p>
-            </blockquote>
           </div>
         </div>
       </section>
 
-      <div className="htv-wrap">
-        {/* ---------- Step-by-step guide ---------- */}
+      <div className="htv-wrap htv-body">
+        {/* Step-by-step guide */}
         <section className="htv-guide">
-          <div className="htv-guide-head">
-            <div className="htv-guide-title">
-              <span className="htv-guide-icon"><BookOpen size={26} /></span>
-              <div>
-                <h2>Step-by-Step Guide</h2>
-                <p>Follow these steps to successfully cast your vote.</p>
-              </div>
+          <header className="htv-guide-head">
+            <span className="htv-guide-icon"><BookOpen size={24} /></span>
+            <div>
+              <h2>Step-by-Step Guide</h2>
+              <p>Follow these steps to successfully cast your vote.</p>
             </div>
             <div className="htv-trouble">
               <span>Have trouble voting?</span>
-              <Link href="/contact-us" className="htv-btn-ghost">
-                <Headset size={18} /> Contact Election Organizer
-              </Link>
+              <Link href="/contact-us" className="htv-organizer-btn"><Headset size={18} /> Contact Election Organizer</Link>
             </div>
-          </div>
-
+          </header>
           <ol className="htv-steps">
-            {steps.map((s, i) => (
+            {STEPS.map((s, i) => (
               <li className="htv-step" key={s.title}>
                 <div className="htv-step-head">
                   <span className="htv-step-num">{i + 1}</span>
                   <h3>{s.title}</h3>
                 </div>
                 <p>{s.text}</p>
-                <StepIllustration index={i} />
+                <div className="htv-step-img">
+                  <Image src={s.img} alt="" width={200} height={130} className="htv-step-art" />
+                </div>
+                {i < STEPS.length - 1 && <span className="htv-arrow" aria-hidden="true"><ArrowRight size={18} /></span>}
               </li>
             ))}
           </ol>
         </section>
 
-        {/* ---------- Reminders / Privacy / FAQ ---------- */}
+        {/* Reminders / privacy / FAQ */}
         <section className="htv-bottom">
           <div className="htv-panel htv-reminders">
             <h2><Lightbulb size={22} /> Important Reminders</h2>
-            <ul>
-              {reminders.map(r => (
-                <li key={r}><CircleCheck size={16} /> <span>{r}</span></li>
-              ))}
+            <ul className="htv-check-list">
+              {REMINDERS.map((r) => <li key={r}><CircleCheck size={17} /><span>{r}</span></li>)}
             </ul>
-            <p className="htv-note"><Info size={18} /> Let&rsquo;s keep the election fair and honest for everyone!</p>
+            <p className="htv-note"><Info size={18} /> Let’s keep the election fair and honest for everyone!</p>
           </div>
 
           <div className="htv-panel htv-privacy">
-            <h2><ShieldCheck size={22} /> Your Privacy is Protected</h2>
+            <h2><Shield size={22} /> Your Privacy is Protected</h2>
             <p className="htv-privacy-sub">We are committed to a safe and fair election.</p>
-            <ul>
-              {privacy.map(p => {
-                const Icon = p.icon;
-                return (
-                  <li key={p.title}>
-                    <span className="htv-privacy-icon"><Icon size={22} /></span>
-                    <span><b>{p.title}</b><small>{p.text}</small></span>
-                  </li>
-                );
-              })}
+            <ul className="htv-privacy-list">
+              {PRIVACY.map(({icon: I, title, text}) => (
+                <li key={title}>
+                  <span className="htv-privacy-icon"><I size={22} /></span>
+                  <div><b>{title}</b><small>{text}</small></div>
+                </li>
+              ))}
             </ul>
             <p className="htv-note htv-note-green"><CircleCheck size={18} /> Vote with confidence. Your privacy matters!</p>
           </div>
 
           <div className="htv-panel htv-faq">
-            <div className="htv-faq-head">
+            <header className="htv-faq-head">
               <h2><CircleHelp size={22} /> Frequently Asked Questions</h2>
-              <Link href="/faq" className="htv-view-all">View All FAQs &rarr;</Link>
-            </div>
-            <div className="htv-faq-list">
-              {faqs.map((f, i) => {
+              <Link href="/faq" className="htv-view-all">View All FAQs <ArrowRight size={15} /></Link>
+            </header>
+            <ul className="htv-faq-list">
+              {FAQS.map((f, i) => {
                 const open = openFaq === i;
                 return (
-                  <div className="htv-faq-item" key={f.q}>
-                    <button
-                      type="button"
-                      className="htv-faq-q"
-                      aria-expanded={open}
-                      onClick={() => setOpenFaq(open ? -1 : i)}
-                    >
+                  <li key={f.q} className="htv-faq-item">
+                    <button type="button" className="htv-faq-q" aria-expanded={open} aria-controls={`htv-faq-${i}`} onClick={() => setOpenFaq(open ? null : i)}>
                       <span>{f.q}</span>
                       <ChevronDown size={18} className={open ? 'htv-chev open' : 'htv-chev'} />
                     </button>
-                    {open && <p className="htv-faq-a">{f.a}</p>}
-                  </div>
+                    {open && <p className="htv-faq-a" id={`htv-faq-${i}`}>{f.a}</p>}
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           </div>
         </section>
       </div>
