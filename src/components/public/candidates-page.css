@@ -19,8 +19,8 @@
 
 /* Hero */
 .cd-hero{position:relative;overflow:hidden;min-height:248px;background:#eaf4fe}
-.cd-hero-art{position:absolute;top:0;right:0;bottom:0;width:min(900px,64%);overflow:hidden;z-index:0}
-.cd-hero-photo{object-fit:cover;object-position:left top}
+.cd-hero-art{position:absolute;top:0;left:50%;right:auto;transform:translateX(-50%);bottom:0;width:min(900px,64%);overflow:hidden;z-index:0}
+.cd-hero-photo{object-fit:cover;object-position:center top}
 .cd-hero-art::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#eaf4fe 0%,#eaf4fe 4%,rgba(234,244,254,.55) 14%,rgba(234,244,254,0) 30%)}
 .cd-script{position:absolute;left:24px;top:14px;z-index:2;font:italic 500 26px/1.1 "Segoe Script","Brush Script MT","Snell Roundhand",cursive;color:#12306b;transform:rotate(-6deg);text-shadow:0 1px 6px rgba(255,255,255,.85)}
 .cd-hero-inner{position:relative;z-index:2;padding-top:24px;padding-bottom:20px;padding-left:16px}
@@ -165,7 +165,7 @@
   .cd-bottom{grid-template-columns:1fr 1fr}
   .cd-bottom > .cd-organizer{grid-column:1/-1}
   .cd-filters{grid-template-columns:1fr 1fr}
-  .cd-hero-art{width:100%;opacity:.35}
+  .cd-hero-art{left:0;right:auto;transform:none;width:100%;opacity:.35}
   .cd-hero-art::before{background:#eaf4fe}
   .cd-script{display:none}
 }

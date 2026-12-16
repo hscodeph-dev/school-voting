@@ -22,8 +22,8 @@
 
 /* Hero */
 .cu-hero{position:relative;overflow:hidden;min-height:285px;background:#edf4fc}
-.cu-hero-art{position:absolute;top:0;right:0;bottom:0;width:min(836px,56%);z-index:0;overflow:hidden}
-.cu-hero-photo{object-fit:cover;object-position:right top}
+.cu-hero-art{position:absolute;top:0;left:50%;right:auto;transform:translateX(-50%);bottom:0;width:min(836px,56%);z-index:0;overflow:hidden}
+.cu-hero-photo{object-fit:cover;object-position:center top}
 .cu-hero-art::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#edf4fc 0%,rgba(237,244,252,.85) 14%,rgba(237,244,252,0) 40%)}
 .cu-hero-inner{position:relative;z-index:2;min-height:285px;padding-top:34px;padding-bottom:30px}
 .cu-hero-copy{max-width:880px}
@@ -139,7 +139,7 @@
   .cu-main{grid-template-columns:1fr}
   .cu-hero{min-height:0}
   .cu-hero-inner{min-height:0}
-  .cu-hero-art{width:100%;opacity:.25}
+  .cu-hero-art{left:0;right:auto;transform:none;width:100%;opacity:.25}
   .cu-hero-art::before{background:#edf4fc}
   .cu-quote-inline{display:block;margin-top:18px;width:min(300px,100%);background:#1e59b5;color:var(--white);border-radius:10px;padding:16px 18px}
   .cu-quote-inline p{font-size:18px;font-weight:700;line-height:1.3}
