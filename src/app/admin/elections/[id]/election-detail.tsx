@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- JSON from our own validated routes */
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, upload, STATUS_LABEL, NEXT, btn, btnAlt, btnDanger, card, input } from '@/components/admin/api';
+import Link from 'next/link';
+import { api, upload, STATUS_LABEL, NEXT } from '@/components/admin/api';
+import './election-detail.css';
 
 type Election = { id: string; title: string; description: string; category: string; school_year: string; status: string; starts_at: string; ends_at: string; results_visibility: string; eligibility_rule: any; banner_url: string | null; voting_rules: Record<string, boolean> | null };
 type Detail = { election: Election; stats: any; problems: { code: string; message: string }[]; permissions: Record<string, boolean> };
@@ -11,6 +13,16 @@ type Org = { id: string; full_name: string; username: string; account_active: bo
 
 const CATS = ['student_council', 'classroom', 'grade_level', 'club', 'organization', 'custom'];
 const toLocal = (iso: string) => { const d = new Date(iso); const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+
+function Stat({ label, value, hint }: { label: string; value: number | string; hint?: string }) {
+  return (
+    <div className="ed-stat">
+      <small>{label}</small>
+      <strong>{value}</strong>
+      {hint && <span>{hint}</span>}
+    </div>
+  );
+}
 
 export default function ElectionDetail({ id, base = '/admin/elections' }: { id: string; base?: string }) {
   const [d, setD] = useState<Detail | null>(null);
@@ -179,200 +191,286 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
     if (action === 'preview') { setPreview(r.data.result); setMsg(''); } else ok(`Eligibility applied: ${r.data.result.eligible_total} eligible students.`);
   }
 
-  if (err && !d) return <p role="alert" style={{ color: '#b42318' }}>{err}</p>;
-  if (!d) return <p>Loading…</p>;
+  if (err && !d) return <p role="alert" className="ed-alert err">{err}</p>;
+  if (!d) return <p className="ed-loading">Loading…</p>;
   const e = d.election; const p = d.permissions; const actions = NEXT[e.status] ?? [];
+  const stats = d.stats;
 
   return (
-    <>
-      <section style={card}>
-        <p style={{ margin: 0, color: '#647a9b' }}>{e.category.replace(/_/g, ' ')} · {e.school_year || 'School year not set'}</p>
-        <h2 style={{ margin: '4px 0' }}>{e.title}</h2>
-        <p><strong>Status: {STATUS_LABEL[e.status]}</strong> · {new Date(e.starts_at).toLocaleString()} to {new Date(e.ends_at).toLocaleString()}</p>
-        {e.banner_url && <img src={e.banner_url} alt="Election banner" style={{ width: '100%', maxHeight: 220, objectFit: 'cover', borderRadius: 10 }} />}
-        {d.stats && <p>Positions {d.stats.positions} · Candidates {d.stats.candidates.total} ({d.stats.candidates.approved} approved, {d.stats.candidates.pending} pending) · Eligible {d.stats.eligible} · Voted {d.stats.voted}</p>}
+    <div className="ed-page">
+      <header className="ed-hero">
+        <div className="ed-title">
+          <Link href={base} className="ed-back">← All elections</Link>
+          <h1>{e.title}</h1>
+          <div className="ed-meta">
+            <span className={`ed-status s-${e.status}`}>{STATUS_LABEL[e.status]}</span>
+            <span>{e.category.replace(/_/g, ' ')}</span>
+            <span className="ed-dot">·</span>
+            <span>{e.school_year || 'School year not set'}</span>
+            <span className="ed-dot">·</span>
+            <span>{new Date(e.starts_at).toLocaleString()} to {new Date(e.ends_at).toLocaleString()}</span>
+          </div>
+        </div>
         {p.lifecycle && actions.length > 0 && (
-          <div style={{ marginTop: 10 }}>
-            <input style={{ ...input, minWidth: 280 }} placeholder="Reason (required for pause, cancel, close)" value={reason} onChange={(x) => setReason(x.target.value)} aria-label="Reason" />
-            {actions.map((a) => <button key={a.to} style={a.to === 'cancelled' ? btnDanger : btnAlt} onClick={() => transition(a.to, a.needsReason)}>{a.label}</button>)}
+          <div className="ed-actionbar">
+            <input className="ed-input ed-reason" placeholder="Reason (required for pause, cancel, close)" value={reason} onChange={(x) => setReason(x.target.value)} aria-label="Reason" />
+            {actions.map((a) => (
+              <button key={a.to} type="button" className={`ed-btn ${a.to === 'cancelled' ? 'danger' : 'ghost'}`} onClick={() => transition(a.to, a.needsReason)}>{a.label}</button>
+            ))}
           </div>
         )}
-        {e.status === 'draft' && d.problems.length > 0 && (
-          <div role="alert" style={{ background: '#fff8e6', border: '1px solid #f3dca0', borderRadius: 10, padding: 12, marginTop: 12 }}>
-            <strong>Not ready to publish. Fix these first:</strong>
-            <ul>{d.problems.map((x, i) => <li key={`${x.code}-${i}`}>{x.message}</li>)}</ul>
-          </div>
-        )}
-        {e.status === 'draft' && d.problems.length === 0 && <p style={{ color: '#1a7f45' }}>All publishing checks pass.</p>}
-        <p role="status" style={{ color: '#1a7f45' }}>{msg}</p>
-        {err && <p role="alert" style={{ color: '#b42318' }}>{err}</p>}
-      </section>
+      </header>
 
-      <section style={card}>
-        <h3 style={{ marginTop: 0 }}>Election details</h3>
-        {p.edit ? (
-          <form onSubmit={saveElection}>
-            <label style={{ display: 'block', margin: '6px 0' }}>Name <input style={{ ...input, width: '100%' }} minLength={3} maxLength={160} value={f.title} onChange={(x) => setF({ ...f, title: x.target.value })} disabled={!(editable)} /></label>
-            <label>Category <select style={input} value={f.category} onChange={(x) => setF({ ...f, category: x.target.value })} disabled={e.status !== 'draft'}>{CATS.map((c) => <option key={c} value={c}>{c.replace(/_/g, ' ')}</option>)}</select></label>{' '}
-            <label>School year <input style={input} maxLength={40} value={f.school_year} onChange={(x) => setF({ ...f, school_year: x.target.value })} disabled={!editable} /></label>
-            <div style={{ margin: '6px 0' }}>
-              <label>Starts <input style={input} type="datetime-local" value={f.starts_at} onChange={(x) => setF({ ...f, starts_at: x.target.value })} disabled={!editable} /></label>{' '}
-              <label>Ends <input style={input} type="datetime-local" value={f.ends_at} onChange={(x) => setF({ ...f, ends_at: x.target.value })} disabled={running ? false : !editable} /></label>
-            </div>
-            <textarea style={{ ...input, width: '100%', minHeight: 80 }} value={f.description} onChange={(x) => setF({ ...f, description: x.target.value })} maxLength={3000} placeholder="Description (at least 10 characters to publish)" aria-label="Description" />
-            <label>Result visibility: <select style={input} value={f.results_visibility} onChange={(x) => setF({ ...f, results_visibility: x.target.value })}>
-              <option value="hidden">Hidden</option><option value="delayed">Delayed</option><option value="final_only">Final only</option><option value="public">Public</option></select></label>
-            <fieldset style={{ border: '1px solid #e6eefb', borderRadius: 8, margin: '10px 0', padding: 10 }}>
-              <legend>Voting rules</legend>
-              <label style={{ display: 'block' }}><input type="checkbox" checked={rules.require_all_positions} onChange={(x) => setRules({ ...rules, require_all_positions: x.target.checked })} disabled={!editable} /> Voters must answer every position (or abstain where allowed)</label>
-              <label style={{ display: 'block' }}><input type="checkbox" checked={rules.require_organizer} onChange={(x) => setRules({ ...rules, require_organizer: x.target.checked })} disabled={!editable} /> Require at least one assigned organizer before publishing</label>
-              <small>Voting rules must be set before the election can be published.</small>
-            </fieldset>
-            <button style={btn} disabled={!p.edit}>Save election</button>
-          </form>
-        ) : <p>You can view this election. Only the Super Admin or a permitted organizer can edit it.</p>}
-        {p.edit && (
-          <div style={{ marginTop: 14, borderTop: '1px solid #e6eefb', paddingTop: 12 }}>
-            <h4 style={{ margin: '0 0 6px' }}>Banner image</h4>
-            <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Banner image file" onChange={(x) => setBanner(x.target.files?.[0])} />{' '}
-            <button style={btnAlt} onClick={uploadBanner} disabled={!banner}>Upload banner</button>{' '}
-            {e.banner_url && <button style={btnDanger} onClick={removeBanner}>Remove banner</button>}
-            <br /><small>JPG, PNG or WebP, up to 3 MB.</small>
-          </div>
-        )}
-      </section>
-
-      <section style={card}>
-        <h3 style={{ marginTop: 0 }}>Positions</h3>
-        {pos.length === 0 && <p>No positions yet.</p>}
-        {pos.map((x, i) => (
-          <div key={x.id} style={{ borderTop: '1px solid #e6eefb', padding: '8px 0' }}>
-            {editPos === x.id ? (
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                <input style={input} aria-label="Position name" value={pEdit.title} onChange={(y) => setPEdit({ ...pEdit, title: y.target.value })} />
-                <label>Min <input style={{ ...input, width: 70 }} type="number" min={0} max={20} value={pEdit.min_selections} onChange={(y) => setPEdit({ ...pEdit, min_selections: Number(y.target.value) })} /></label>
-                <label>Max <input style={{ ...input, width: 70 }} type="number" min={1} max={20} value={pEdit.max_selections} onChange={(y) => setPEdit({ ...pEdit, max_selections: Number(y.target.value) })} /></label>
-                <label><input type="checkbox" checked={pEdit.allow_abstain} onChange={(y) => setPEdit({ ...pEdit, allow_abstain: y.target.checked })} /> Allow abstain</label>
-                <button style={btn} onClick={() => savePosition(x.id)}>Save</button>
-                <button style={btnAlt} onClick={() => setEditPos(null)}>Cancel</button>
-              </div>
-            ) : (
-              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                <strong style={{ minWidth: 200 }}>{x.title}</strong>
-                <span>Select {x.min_selections}–{x.max_selections}{x.allow_abstain ? ' · abstain allowed' : ''} · {x.candidate_count} candidate(s)</span>
-                {editable && p.edit && <>
-                  <button style={btnAlt} onClick={() => movePosition(i, -1)} aria-label={`Move ${x.title} up`}>↑</button>
-                  <button style={btnAlt} onClick={() => movePosition(i, 1)} aria-label={`Move ${x.title} down`}>↓</button>
-                  <button style={btnAlt} onClick={() => { setEditPos(x.id); setPEdit({ title: x.title, min_selections: x.min_selections, max_selections: x.max_selections, allow_abstain: x.allow_abstain }); }}>Edit</button>
-                  <button style={btnDanger} onClick={() => delPosition(x.id)}>Delete</button>
-                </>}
-              </div>)}
-          </div>))}
-        {editable && p.edit && (
-          <form onSubmit={addPosition} style={{ marginTop: 12 }}>
-            <input style={input} required minLength={2} maxLength={120} placeholder="Position name (e.g. President)" value={pTitle} onChange={(x) => setPTitle(x.target.value)} />
-            <label>Min <input style={{ ...input, width: 70 }} type="number" min={0} max={20} value={pMin} onChange={(x) => setPMin(Number(x.target.value))} /></label>
-            <label>Max <input style={{ ...input, width: 70 }} type="number" min={1} max={20} value={pMax} onChange={(x) => setPMax(Number(x.target.value))} /></label>
-            <label><input type="checkbox" checked={pAbs} onChange={(x) => setPAbs(x.target.checked)} /> Allow abstain</label>{' '}
-            <button style={btn}>Add position</button>
-          </form>)}
-      </section>
-
-      <section style={card}>
-        <h3 style={{ marginTop: 0 }}>Candidates</h3>
-        {cands.length === 0 && <p>No candidates yet.</p>}
-        {cands.map((c) => (
-          <div key={c.id} style={{ borderTop: '1px solid #e6eefb', padding: '10px 0' }}>
-            <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-              {c.photo_url ? <img src={c.photo_url} alt={`Photo of ${c.full_name}`} width={56} height={56} style={{ borderRadius: 8, objectFit: 'cover' }} /> : <div style={{ width: 56, height: 56, borderRadius: 8, background: '#e6eefb' }} aria-hidden />}
-              <div style={{ flex: 1, minWidth: 220 }}>
-                <strong>#{c.candidate_number} {c.full_name}</strong> <span style={{ color: '#647a9b' }}>· {c.approval_status}</span><br />
-                <small>{c.positions.join(', ') || 'No position assigned'}{c.party ? ` · ${c.party}` : ''}</small>
-                {c.status_reason && <><br /><small style={{ color: '#b42318' }}>Reason: {c.status_reason}</small></>}
-              </div>
-              <button style={btnAlt} onClick={() => setOpenCand(openCand === c.id ? null : c.id)}>{openCand === c.id ? 'Hide details' : 'View details'}</button>
-              {p.candidates && editable && c.approval_status === 'pending' && <button style={btn} onClick={() => setStatus(c.id, 'approved')}>Approve</button>}
-              {p.candidates && editable && c.approval_status === 'approved' && <button style={btnAlt} onClick={() => setStatus(c.id, 'pending')}>Back to pending</button>}
-              {p.candidates && (editable || running) && !['archived', 'disqualified'].includes(c.approval_status) && (
-                <button style={btnDanger} onClick={() => setStatus(c.id, 'disqualified')}>Disqualify</button>)}
-              {p.candidates && editable && c.approval_status !== 'archived' && <button style={btnAlt} onClick={() => setStatus(c.id, 'archived')}>Archive</button>}
-              {p.candidates && editable && <button style={btnAlt} onClick={() => startEditCand(c)}>Edit</button>}
-              {p.candidates && editable && <label style={{ ...btnAlt, display: 'inline-block' }}>{c.photo_url ? 'Replace photo' : 'Add photo'}<input type="file" accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }} onChange={(x) => photo(c.id, x.target.files?.[0])} /></label>}
-              {p.candidates && editable && c.photo_url && <button style={btnDanger} onClick={() => removePhoto(c.id)}>Remove photo</button>}
-            </div>
-            {openCand === c.id && (
-              <dl style={{ background: '#f4f8fd', borderRadius: 8, padding: 12, fontSize: 14 }}>
-                <dt><strong>Grade / section</strong></dt><dd>{c.grade || '—'} / {c.section || '—'}</dd>
-                <dt><strong>Party</strong></dt><dd>{c.party || '—'}</dd>
-                <dt><strong>Slogan</strong></dt><dd>{c.slogan || '—'}</dd>
-                <dt><strong>Biography</strong></dt><dd>{c.biography || '—'}</dd>
-                <dt><strong>Platform</strong></dt><dd>{c.platform || '—'}</dd>
-                <dt><strong>Achievements</strong></dt><dd>{c.achievements?.length ? <ul>{c.achievements.map((a) => <li key={a}>{a}</li>)}</ul> : '—'}</dd>
-              </dl>)}
-            {editCand === c.id && (
-              <div style={{ background: '#f4f8fd', borderRadius: 8, padding: 12, marginTop: 8 }}>
-                <input style={input} type="number" min={1} aria-label="Candidate number" value={cEdit.candidate_number} onChange={(x) => setCEdit({ ...cEdit, candidate_number: Number(x.target.value) })} />
-                <input style={input} aria-label="Full name" placeholder="Full name" value={cEdit.full_name} onChange={(x) => setCEdit({ ...cEdit, full_name: x.target.value })} />
-                <input style={input} aria-label="Grade" placeholder="Grade" value={cEdit.grade} onChange={(x) => setCEdit({ ...cEdit, grade: x.target.value })} />
-                <input style={input} aria-label="Section" placeholder="Section" value={cEdit.section} onChange={(x) => setCEdit({ ...cEdit, section: x.target.value })} />
-                <input style={input} aria-label="Party" placeholder="Party" value={cEdit.party} onChange={(x) => setCEdit({ ...cEdit, party: x.target.value })} />
-                <input style={input} aria-label="Slogan" placeholder="Campaign slogan" value={cEdit.slogan} onChange={(x) => setCEdit({ ...cEdit, slogan: x.target.value })} />
-                <textarea style={{ ...input, width: '100%', minHeight: 60 }} aria-label="Biography" placeholder="Biography" value={cEdit.biography} onChange={(x) => setCEdit({ ...cEdit, biography: x.target.value })} />
-                <textarea style={{ ...input, width: '100%', minHeight: 60 }} aria-label="Platform" placeholder="Campaign platform" value={cEdit.platform} onChange={(x) => setCEdit({ ...cEdit, platform: x.target.value })} />
-                <textarea style={{ ...input, width: '100%', minHeight: 60 }} aria-label="Achievements" placeholder="Achievements, one per line" value={cEdit.achievements} onChange={(x) => setCEdit({ ...cEdit, achievements: x.target.value })} />
-                <div>{pos.map((x) => (
-                  <label key={x.id} style={{ marginRight: 12 }}><input type="checkbox" checked={cEdit.position_ids.includes(x.id)} onChange={(y) => setCEdit({ ...cEdit, position_ids: y.target.checked ? [...cEdit.position_ids, x.id] : cEdit.position_ids.filter((z: string) => z !== x.id) })} /> {x.title}</label>))}</div>
-                <button style={btn} disabled={cEdit.position_ids.length === 0} onClick={() => saveCandidate(c.id)}>Save candidate</button>{' '}
-                <button style={btnAlt} onClick={() => setEditCand(null)}>Cancel</button>
-              </div>)}
-          </div>))}
-        {p.candidates && editable && pos.length > 0 && (
-          <form onSubmit={addCandidate} style={{ marginTop: 14, borderTop: '1px solid #e6eefb', paddingTop: 14 }}>
-            <h4 style={{ margin: '0 0 8px' }}>Add candidate</h4>
-            <input style={input} required min={1} type="number" value={cNum} onChange={(x) => setCNum(Number(x.target.value))} aria-label="Candidate number" />
-            <input style={input} required minLength={2} maxLength={160} placeholder="Full name" value={cName} onChange={(x) => setCName(x.target.value)} />
-            <input style={input} maxLength={120} placeholder="Party (optional)" value={cParty} onChange={(x) => setCParty(x.target.value)} />
-            <input style={input} maxLength={300} placeholder="Campaign slogan (optional)" value={cSlogan} onChange={(x) => setCSlogan(x.target.value)} />
-            <div style={{ margin: '6px 0' }}>{pos.map((x) => (
-              <label key={x.id} style={{ marginRight: 12 }}><input type="checkbox" checked={cPos.includes(x.id)} onChange={(y) => setCPos(y.target.checked ? [...cPos, x.id] : cPos.filter((z) => z !== x.id))} /> {x.title}</label>))}</div>
-            <button style={btn} disabled={cPos.length === 0}>Register candidate</button>
-          </form>)}
-        <small>Reason box above is used for disqualification. Archived candidates are kept for records and cannot be edited.</small>
-      </section>
-
-      {p.lifecycle && (
-        <section style={card}>
-          <h3 style={{ marginTop: 0 }}>Organizers</h3>
-          <label style={{ display: 'block', marginBottom: 10 }}>
-            <input type="checkbox" checked={orgEditPerm} onChange={(x) => toggleOrgEdit(x.target.checked)} /> Assigned organizers may edit this school&apos;s election details (off by default)
-          </label>
-          {orgs.length === 0 && <p>No organizer accounts exist yet. Create them in Organizer Management first.</p>}
-          {orgs.map((o) => (
-            <div key={o.id} style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', borderTop: '1px solid #e6eefb', padding: '8px 0' }}>
-              <strong style={{ minWidth: 200 }}>{o.full_name}</strong><small>{o.username}{o.account_active ? '' : ' (account inactive)'}</small>
-              <label><input type="checkbox" checked={o.assigned} onChange={(x) => setOrg(o, { assigned: x.target.checked })} /> Assigned</label>
-              <label><input type="checkbox" checked={o.can_manage_candidates} disabled={!o.assigned} onChange={(x) => setOrg(o, { can_manage_candidates: x.target.checked })} /> Manage candidates</label>
-              <label><input type="checkbox" checked={o.can_manage_students} disabled={!o.assigned} onChange={(x) => setOrg(o, { can_manage_students: x.target.checked })} /> View eligible students</label>
-            </div>))}
-          <small>Organizers can never change election status or eligibility rules.</small>
-        </section>
+      {e.status === 'draft' && d.problems.length > 0 && (
+        <div role="alert" className="ed-alert warn">
+          <strong>Not ready to publish. Fix these first:</strong>
+          <ul>{d.problems.map((x) => <li key={x.code}>{x.message}</li>)}</ul>
+        </div>
       )}
+      {e.status === 'draft' && d.problems.length === 0 && <div className="ed-alert ok">All publishing checks pass.</div>}
+      {msg && <div role="status" className="ed-alert ok">{msg}</div>}
+      {err && <div role="alert" className="ed-alert err">{err}</div>}
 
-      <section style={card}>
-        <h3 style={{ marginTop: 0 }}>Eligible students</h3>
-        <p>Eligible: <strong>{d.stats?.eligible ?? 0}</strong> · Current rule: {e.eligibility_rule?.mode ?? 'not set'}</p>
-        {p.eligibility && editable && (
-          <>
-            <select style={input} value={rule} onChange={(x) => setRule(x.target.value as any)} aria-label="Eligibility rule">
-              <option value="all">All active students</option><option value="grade">By grade</option><option value="section">By section</option><option value="department">By department</option><option value="manual">Manual only (keep current list)</option>
-            </select>
-            {(rule === 'grade' || rule === 'section' || rule === 'department') && <input style={{ ...input, minWidth: 260 }} placeholder="Comma-separated, e.g. 10, 11" value={ruleVals} onChange={(x) => setRuleVals(x.target.value)} aria-label="Rule values" />}
-            <button style={btnAlt} onClick={() => runRule('preview')}>Preview count</button>{' '}
-            <button style={btn} onClick={() => runRule('apply')}>Apply rule</button>
-            {preview && <p>Would match <strong>{preview.matching}</strong> of {preview.active_students} active students.</p>}
-            <small>Applying never removes students who have already voted.</small>
-          </>)}
+      <section className="ed-stats">
+        <Stat label="Positions" value={stats?.positions ?? pos.length} />
+        <Stat label="Candidates" value={stats?.candidates.total ?? cands.length} hint={`${stats?.candidates.approved ?? 0} approved · ${stats?.candidates.pending ?? 0} pending`} />
+        <Stat label="Eligible students" value={stats?.eligible ?? 0} />
+        <Stat label="Voted" value={stats?.voted ?? 0} />
       </section>
-    </>
+
+      <div className="ed-grid">
+        <div className="ed-col">
+          <section className="ed-card">
+            <h2>Election details</h2>
+            <p className="ed-sub">Draft and scheduled elections can be edited. The server decides which fields are allowed.</p>
+            {p.edit ? (
+              <form onSubmit={saveElection}>
+                <div className="ed-form-grid">
+                  <label className="ed-field full">
+                    <span>Name</span>
+                    <input className="ed-input" minLength={3} maxLength={160} value={f.title} onChange={(x) => setF({ ...f, title: x.target.value })} disabled={!(editable)} />
+                  </label>
+                  <label className="ed-field">
+                    <span>Category</span>
+                    <select className="ed-input" value={f.category} onChange={(x) => setF({ ...f, category: x.target.value })} disabled={e.status !== 'draft'}>
+                      {CATS.map((c) => <option key={c} value={c}>{c.replace(/_/g, ' ')}</option>)}
+                    </select>
+                  </label>
+                  <label className="ed-field">
+                    <span>School year</span>
+                    <input className="ed-input" maxLength={40} value={f.school_year} onChange={(x) => setF({ ...f, school_year: x.target.value })} disabled={!editable} />
+                  </label>
+                  <label className="ed-field">
+                    <span>Starts</span>
+                    <input className="ed-input" type="datetime-local" value={f.starts_at} onChange={(x) => setF({ ...f, starts_at: x.target.value })} disabled={!editable} />
+                  </label>
+                  <label className="ed-field">
+                    <span>Ends</span>
+                    <input className="ed-input" type="datetime-local" value={f.ends_at} onChange={(x) => setF({ ...f, ends_at: x.target.value })} disabled={running ? false : !editable} />
+                  </label>
+                  <label className="ed-field full">
+                    <span>Description</span>
+                    <textarea className="ed-input" value={f.description} onChange={(x) => setF({ ...f, description: x.target.value })} maxLength={3000} placeholder="Description (at least 10 characters to publish)" aria-label="Description" />
+                  </label>
+                  <label className="ed-field">
+                    <span>Result visibility</span>
+                    <select className="ed-input" value={f.results_visibility} onChange={(x) => setF({ ...f, results_visibility: x.target.value })}>
+                      <option value="hidden">Hidden</option><option value="delayed">Delayed</option><option value="final_only">Final only</option><option value="public">Public</option>
+                    </select>
+                  </label>
+                </div>
+                <fieldset className="ed-rules">
+                  <legend>Voting rules</legend>
+                  <label className="ed-check"><input type="checkbox" checked={rules.require_all_positions} onChange={(x) => setRules({ ...rules, require_all_positions: x.target.checked })} disabled={!editable} /> Voters must answer every position (or abstain where allowed)</label>
+                  <label className="ed-check"><input type="checkbox" checked={rules.require_organizer} onChange={(x) => setRules({ ...rules, require_organizer: x.target.checked })} disabled={!editable} /> Require at least one assigned organizer before publishing</label>
+                  <small className="ed-muted">Voting rules must be set before the election can be published.</small>
+                </fieldset>
+                <div className="ed-footer-action"><button type="submit" className="ed-btn" disabled={!p.edit}>Save election</button></div>
+              </form>
+            ) : <p className="ed-muted">You can view this election. Only the Super Admin or a permitted organizer can edit it.</p>}
+          </section>
+
+          <section className="ed-card">
+            <h2>Positions</h2>
+            <p className="ed-sub">Voters choose from these positions, in this order.</p>
+            {pos.length === 0 && <p className="ed-muted">No positions yet.</p>}
+            {pos.map((x, i) => (
+              <div key={x.id} className="ed-row">
+                {editPos === x.id ? (
+                  <div className="ed-inline">
+                    <input className="ed-input" aria-label="Position name" value={pEdit.title} onChange={(y) => setPEdit({ ...pEdit, title: y.target.value })} />
+                    <label className="ed-inline-label">Min <input className="ed-input ed-small" type="number" min={0} max={20} value={pEdit.min_selections} onChange={(y) => setPEdit({ ...pEdit, min_selections: Number(y.target.value) })} /></label>
+                    <label className="ed-inline-label">Max <input className="ed-input ed-small" type="number" min={1} max={20} value={pEdit.max_selections} onChange={(y) => setPEdit({ ...pEdit, max_selections: Number(y.target.value) })} /></label>
+                    <label className="ed-check"><input type="checkbox" checked={pEdit.allow_abstain} onChange={(y) => setPEdit({ ...pEdit, allow_abstain: y.target.checked })} /> Allow abstain</label>
+                    <button type="button" className="ed-btn sm" onClick={() => savePosition(x.id)}>Save</button>
+                    <button type="button" className="ed-btn ghost sm" onClick={() => setEditPos(null)}>Cancel</button>
+                  </div>
+                ) : (
+                  <>
+                    <span className="ed-index">{i + 1}</span>
+                    <div className="ed-row-info">
+                      <strong>{x.title}</strong>
+                      <span className="ed-muted">Select {x.min_selections}–{x.max_selections}{x.allow_abstain ? ' · abstain allowed' : ''} · {x.candidate_count} candidate(s)</span>
+                    </div>
+                    {editable && p.edit && (
+                      <div className="ed-actions">
+                        <button type="button" className="ed-btn ghost sm" onClick={() => movePosition(i, -1)} aria-label={`Move ${x.title} up`}>↑</button>
+                        <button type="button" className="ed-btn ghost sm" onClick={() => movePosition(i, 1)} aria-label={`Move ${x.title} down`}>↓</button>
+                        <button type="button" className="ed-btn ghost sm" onClick={() => { setEditPos(x.id); setPEdit({ title: x.title, min_selections: x.min_selections, max_selections: x.max_selections, allow_abstain: x.allow_abstain }); }}>Edit</button>
+                        <button type="button" className="ed-btn danger sm" onClick={() => delPosition(x.id)}>Delete</button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            ))}
+            {editable && p.edit && (
+              <form onSubmit={addPosition} className="ed-add">
+                <input className="ed-input" required minLength={2} maxLength={120} placeholder="Position name (e.g. President)" value={pTitle} onChange={(x) => setPTitle(x.target.value)} />
+                <label className="ed-inline-label">Min <input className="ed-input ed-small" type="number" min={0} max={20} value={pMin} onChange={(x) => setPMin(Number(x.target.value))} /></label>
+                <label className="ed-inline-label">Max <input className="ed-input ed-small" type="number" min={1} max={20} value={pMax} onChange={(x) => setPMax(Number(x.target.value))} /></label>
+                <label className="ed-check"><input type="checkbox" checked={pAbs} onChange={(x) => setPAbs(x.target.checked)} /> Allow abstain</label>
+                <button type="submit" className="ed-btn">Add position</button>
+              </form>
+            )}
+          </section>
+
+          <section className="ed-card">
+            <h2>Candidates</h2>
+            <p className="ed-sub">Only approved candidates appear publicly. Use the reason box at the top to disqualify a candidate.</p>
+            {cands.length === 0 && <p className="ed-muted">No candidates yet.</p>}
+            {cands.map((c) => (
+              <div key={c.id} className="ed-cand">
+                <div className="ed-cand-main">
+                  {c.photo_url
+                    ? <img src={c.photo_url} alt={`Photo of ${c.full_name}`} width={52} height={52} className="ed-photo" />
+                    : <div className="ed-photo ed-photo-empty" aria-hidden />}
+                  <div className="ed-row-info">
+                    <strong>#{c.candidate_number} {c.full_name}</strong>
+                    <span className="ed-muted">{c.positions.join(', ') || 'No position assigned'}{c.party ? ` · ${c.party}` : ''}</span>
+                    {c.status_reason && <span className="ed-danger-text">Reason: {c.status_reason}</span>}
+                  </div>
+                  <span className={`ed-approval a-${c.approval_status}`}>{c.approval_status}</span>
+                  <div className="ed-actions">
+                    <button type="button" className="ed-btn ghost sm" onClick={() => setOpenCand(openCand === c.id ? null : c.id)}>{openCand === c.id ? 'Hide details' : 'View details'}</button>
+                    {p.candidates && editable && c.approval_status === 'pending' && <button type="button" className="ed-btn sm" onClick={() => setStatus(c.id, 'approved')}>Approve</button>}
+                    {p.candidates && editable && c.approval_status === 'approved' && <button type="button" className="ed-btn ghost sm" onClick={() => setStatus(c.id, 'pending')}>Back to pending</button>}
+                    {p.candidates && (editable || running) && !['archived', 'disqualified'].includes(c.approval_status) && (
+                      <button type="button" className="ed-btn danger sm" onClick={() => setStatus(c.id, 'disqualified')}>Disqualify</button>)}
+                    {p.candidates && editable && c.approval_status !== 'archived' && <button type="button" className="ed-btn ghost sm" onClick={() => setStatus(c.id, 'archived')}>Archive</button>}
+                    {p.candidates && editable && <button type="button" className="ed-btn ghost sm" onClick={() => startEditCand(c)}>Edit</button>}
+                    {p.candidates && editable && (
+                      <label className="ed-btn ghost sm ed-file-label">
+                        {c.photo_url ? 'Replace photo' : 'Add photo'}
+                        <input type="file" accept="image/jpeg,image/png,image/webp" className="ed-hidden" onChange={(x) => photo(c.id, x.target.files?.[0])} />
+                      </label>)}
+                    {p.candidates && editable && c.photo_url && <button type="button" className="ed-btn danger sm" onClick={() => removePhoto(c.id)}>Remove photo</button>}
+                  </div>
+                </div>
+                {openCand === c.id && (
+                  <dl className="ed-details">
+                    <div><dt>Grade / section</dt><dd>{c.grade || '—'} / {c.section || '—'}</dd></div>
+                    <div><dt>Party</dt><dd>{c.party || '—'}</dd></div>
+                    <div><dt>Slogan</dt><dd>{c.slogan || '—'}</dd></div>
+                    <div><dt>Biography</dt><dd>{c.biography || '—'}</dd></div>
+                    <div><dt>Platform</dt><dd>{c.platform || '—'}</dd></div>
+                    <div><dt>Achievements</dt><dd>{c.achievements?.length ? <ul>{c.achievements.map((a) => <li key={a}>{a}</li>)}</ul> : '—'}</dd></div>
+                  </dl>)}
+                {editCand === c.id && (
+                  <div className="ed-edit-cand">
+                    <div className="ed-form-grid">
+                      <input className="ed-input" type="number" min={1} aria-label="Candidate number" value={cEdit.candidate_number} onChange={(x) => setCEdit({ ...cEdit, candidate_number: Number(x.target.value) })} />
+                      <input className="ed-input" aria-label="Full name" placeholder="Full name" value={cEdit.full_name} onChange={(x) => setCEdit({ ...cEdit, full_name: x.target.value })} />
+                      <input className="ed-input" aria-label="Grade" placeholder="Grade" value={cEdit.grade} onChange={(x) => setCEdit({ ...cEdit, grade: x.target.value })} />
+                      <input className="ed-input" aria-label="Section" placeholder="Section" value={cEdit.section} onChange={(x) => setCEdit({ ...cEdit, section: x.target.value })} />
+                      <input className="ed-input" aria-label="Party" placeholder="Party" value={cEdit.party} onChange={(x) => setCEdit({ ...cEdit, party: x.target.value })} />
+                      <input className="ed-input" aria-label="Slogan" placeholder="Campaign slogan" value={cEdit.slogan} onChange={(x) => setCEdit({ ...cEdit, slogan: x.target.value })} />
+                      <textarea className="ed-input ed-full" aria-label="Biography" placeholder="Biography" value={cEdit.biography} onChange={(x) => setCEdit({ ...cEdit, biography: x.target.value })} />
+                      <textarea className="ed-input ed-full" aria-label="Platform" placeholder="Campaign platform" value={cEdit.platform} onChange={(x) => setCEdit({ ...cEdit, platform: x.target.value })} />
+                      <textarea className="ed-input ed-full" aria-label="Achievements" placeholder="Achievements, one per line" value={cEdit.achievements} onChange={(x) => setCEdit({ ...cEdit, achievements: x.target.value })} />
+                    </div>
+                    <div className="ed-checks">{pos.map((x) => (
+                      <label key={x.id} className="ed-check"><input type="checkbox" checked={cEdit.position_ids.includes(x.id)} onChange={(y) => setCEdit({ ...cEdit, position_ids: y.target.checked ? [...cEdit.position_ids, x.id] : cEdit.position_ids.filter((z: string) => z !== x.id) })} /> {x.title}</label>))}</div>
+                    <div className="ed-actions">
+                      <button type="button" className="ed-btn" disabled={cEdit.position_ids.length === 0} onClick={() => saveCandidate(c.id)}>Save candidate</button>
+                      <button type="button" className="ed-btn ghost" onClick={() => setEditCand(null)}>Cancel</button>
+                    </div>
+                  </div>)}
+              </div>))}
+            {p.candidates && editable && pos.length > 0 && (
+              <form onSubmit={addCandidate} className="ed-add-cand">
+                <h3>Add candidate</h3>
+                <div className="ed-form-grid">
+                  <input className="ed-input" required min={1} type="number" value={cNum} onChange={(x) => setCNum(Number(x.target.value))} aria-label="Candidate number" />
+                  <input className="ed-input" required minLength={2} maxLength={160} placeholder="Full name" value={cName} onChange={(x) => setCName(x.target.value)} />
+                  <input className="ed-input" maxLength={120} placeholder="Party (optional)" value={cParty} onChange={(x) => setCParty(x.target.value)} />
+                  <input className="ed-input" maxLength={300} placeholder="Campaign slogan (optional)" value={cSlogan} onChange={(x) => setCSlogan(x.target.value)} />
+                </div>
+                <div className="ed-checks">{pos.map((x) => (
+                  <label key={x.id} className="ed-check"><input type="checkbox" checked={cPos.includes(x.id)} onChange={(y) => setCPos(y.target.checked ? [...cPos, x.id] : cPos.filter((z) => z !== x.id))} /> {x.title}</label>))}</div>
+                <div className="ed-footer-action"><button type="submit" className="ed-btn" disabled={cPos.length === 0}>Register candidate</button></div>
+              </form>)}
+            <small className="ed-muted">Archived candidates are kept for records and cannot be edited.</small>
+          </section>
+        </div>
+
+        <aside className="ed-col">
+          <section className="ed-card">
+            <h2>Banner image</h2>
+            <p className="ed-sub">Shown at the top of the public election page.</p>
+            {e.banner_url && <img src={e.banner_url} alt="Election banner" className="ed-banner" />}
+            {p.edit ? (
+              <>
+                <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Banner image file" className="ed-file" onChange={(x) => setBanner(x.target.files?.[0])} />
+                <div className="ed-actions ed-banner-actions">
+                  <button type="button" className="ed-btn sm" onClick={uploadBanner} disabled={!banner}>Upload banner</button>
+                  {e.banner_url && <button type="button" className="ed-btn danger sm" onClick={removeBanner}>Remove banner</button>}
+                </div>
+                <small className="ed-muted">JPG, PNG or WebP, up to 3 MB.</small>
+              </>
+            ) : !e.banner_url && <p className="ed-muted">No banner uploaded.</p>}
+          </section>
+
+          {p.lifecycle && (
+            <section className="ed-card">
+              <h2>Organizers</h2>
+              <p className="ed-sub">Organizers can never change election status or eligibility rules.</p>
+              <label className="ed-check ed-check-block">
+                <input type="checkbox" checked={orgEditPerm} onChange={(x) => toggleOrgEdit(x.target.checked)} /> Assigned organizers may edit this school&apos;s election details (off by default)
+              </label>
+              {orgs.length === 0 && <p className="ed-muted">No organizer accounts exist yet. Create them in Organizer Management first.</p>}
+              {orgs.map((o) => (
+                <div key={o.id} className="ed-org">
+                  <div className="ed-row-info">
+                    <strong>{o.full_name}</strong>
+                    <span className="ed-muted">{o.username}{o.account_active ? '' : ' (account inactive)'}</span>
+                  </div>
+                  <label className="ed-check"><input type="checkbox" checked={o.assigned} onChange={(x) => setOrg(o, { assigned: x.target.checked })} /> Assigned</label>
+                  <label className="ed-check"><input type="checkbox" checked={o.can_manage_candidates} disabled={!o.assigned} onChange={(x) => setOrg(o, { can_manage_candidates: x.target.checked })} /> Manage candidates</label>
+                  <label className="ed-check"><input type="checkbox" checked={o.can_manage_students} disabled={!o.assigned} onChange={(x) => setOrg(o, { can_manage_students: x.target.checked })} /> View eligible students</label>
+                </div>))}
+            </section>
+          )}
+
+          <section className="ed-card">
+            <h2>Eligible students</h2>
+            <p className="ed-sub">Eligible: <strong>{d.stats?.eligible ?? 0}</strong> · Current rule: {e.eligibility_rule?.mode ?? 'not set'}</p>
+            {p.eligibility && editable && (
+              <div className="ed-eligibility">
+                <select className="ed-input" value={rule} onChange={(x) => setRule(x.target.value as any)} aria-label="Eligibility rule">
+                  <option value="all">All active students</option><option value="grade">By grade</option><option value="section">By section</option><option value="department">By department</option><option value="manual">Manual only (keep current list)</option>
+                </select>
+                {(rule === 'grade' || rule === 'section' || rule === 'department') && <input className="ed-input" placeholder="Comma-separated, e.g. 10, 11" value={ruleVals} onChange={(x) => setRuleVals(x.target.value)} aria-label="Rule values" />}
+                <div className="ed-actions">
+                  <button type="button" className="ed-btn ghost sm" onClick={() => runRule('preview')}>Preview count</button>
+                  <button type="button" className="ed-btn sm" onClick={() => runRule('apply')}>Apply rule</button>
+                </div>
+                {preview && <p>Would match <strong>{preview.matching}</strong> of {preview.active_students} active students.</p>}
+                <small className="ed-muted">Applying never removes students who have already voted.</small>
+              </div>)}
+          </section>
+        </aside>
+      </div>
+    </div>
   );
 }

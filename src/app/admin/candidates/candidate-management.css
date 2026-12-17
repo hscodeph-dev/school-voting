@@ -1,0 +1,108 @@
+/* Candidates page. Colors and spacing follow the approved reference design. */
+
+.cm-page{
+  width:100%;
+  margin:0;
+  padding:28px 24px 40px;
+  min-height:100%;
+  background:#F4F7FF;
+  color:#435477;
+  font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;
+}
+.cm-page *{box-sizing:border-box}
+.cm-page h1,.cm-page h2,.cm-page p{margin:0}
+.cm-page button{font-family:inherit;cursor:pointer}
+.cm-page button:disabled{cursor:not-allowed}
+
+/* Header */
+.cm-header{position:relative;display:flex;align-items:center;gap:22px;min-height:120px;margin-bottom:18px;overflow:hidden}
+.cm-header > *{position:relative;z-index:1}
+.cm-blob{position:absolute !important;z-index:0 !important;right:-60px;top:-160px;width:680px;height:460px;border-radius:50%;background:radial-gradient(circle at 55% 45%,#c9dffc 0%,#e3effe 45%,transparent 70%);pointer-events:none}
+.cm-header-icon{width:76px;height:76px;flex:0 0 76px;border-radius:18px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#1d6cf0 0%,#0B57D0 100%);box-shadow:0 12px 24px rgba(11,87,208,.28)}
+.cm-header h1{font-size:40px;font-weight:800;color:#101F45;letter-spacing:-.5px;line-height:1.1}
+.cm-header p{margin-top:8px;font-size:16px;color:#101F45}
+
+/* Alerts */
+.cm-alert{margin-bottom:16px;padding:12px 16px;border-radius:10px;font-size:14px}
+.cm-alert.ok{background:#DDF7EC;color:#067647}
+.cm-alert.err{background:#fdecec;color:#b42318}
+
+/* Card */
+.cm-card{background:#fff;border:1px solid #DCE5F5;border-radius:16px;padding:24px;box-shadow:0 10px 28px rgba(18,50,106,.08)}
+
+/* Filters */
+.cm-filters{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.cm-search,.cm-select{position:relative;display:flex;align-items:center}
+.cm-search{width:424px}
+.cm-select{width:314px}
+.cm-icon{position:absolute;left:16px;color:#101F45;pointer-events:none}
+.cm-select .cm-icon{left:16px}
+.cm-chevron{position:absolute;right:16px;color:#101F45;pointer-events:none}
+.cm-input{width:100%;height:60px;padding:0 16px 0 48px;border:1px solid #C9D7EE;border-radius:10px;background:#fff;color:#101F45;font-size:16px;font-family:inherit;outline:none;appearance:none;-webkit-appearance:none}
+.cm-select .cm-input{padding-right:44px;cursor:pointer}
+.cm-input::placeholder{color:#7B88A3}
+.cm-input:focus{border-color:#0B57D0;box-shadow:0 0 0 3px rgba(11,87,208,.15)}
+.cm-input:focus-visible{outline:3px solid #7aa7f5;outline-offset:2px}
+
+/* Table */
+.cm-table-wrap{border:1px solid #DCE5F5;border-radius:12px;overflow-x:auto}
+.cm-table{width:100%;border-collapse:collapse;font-size:16px;table-layout:auto}
+.cm-table thead th{background:#EAF0FA;color:#101F45;font-size:15px;font-weight:700;text-transform:uppercase;text-align:left;padding:26px 16px;letter-spacing:.2px;white-space:nowrap}
+.cm-table thead th.cm-center{text-align:center}
+.cm-table tbody td{padding:24px 16px;border-top:1px solid #E6EDF8;color:#101F45;vertical-align:middle;background:#fff;transition:background .15s;overflow-wrap:anywhere}
+.cm-table tbody tr:first-child td{border-top:0}
+.cm-table tbody tr:hover td{background:#F8FBFF}
+/* Auto layout: every column grows to fit its content, so cells never overlap. Wide content scrolls the card instead. */
+td.cm-col-approval,td.cm-col-actions{white-space:nowrap}
+.cm-col-approval{padding-right:24px}
+td.cm-col-actions{text-align:center}
+.cm-num{width:90px}
+.cm-table th:nth-child(2){width:24%}
+.cm-table th:nth-child(3){width:22%}
+.cm-table th:nth-child(4){width:16%}
+.cm-table th:nth-child(5){width:12%}
+.cm-table th:nth-child(6){width:26%}
+.cm-num{white-space:nowrap;font-size:20px;font-weight:800;color:#101F45}
+.cm-name{display:block;font-size:17px;font-weight:700;color:#101F45}
+.cm-sub{display:block;margin-top:4px;font-size:14px;color:#435477;font-weight:400}
+.cm-table td .cm-sub{color:#52607C}
+.cm-table td.cm-col-actions{text-align:center}
+.cm-with-icon{display:flex;align-items:center;gap:12px;min-width:0}
+.cm-with-icon > span{min-width:0}
+.cm-with-icon > span{line-height:1.35}
+.cm-with-icon .cm-sub{font-size:14px}
+.cm-blue{color:#0B57D0;flex:0 0 18px}
+
+/* Approval badges */
+.cm-badge{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:999px;font-size:16px;font-weight:600;white-space:nowrap;text-transform:lowercase}
+.cm-badge.s-approved{background:#DDF7EC;color:#059669}
+.cm-badge.s-pending{background:#FEF3C7;color:#B45309}
+.cm-badge.s-disqualified{background:#FEE2E2;color:#DC2626}
+.cm-badge.s-archived{background:#EEF2F7;color:#52607C}
+
+/* Actions */
+.cm-actions{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:nowrap;white-space:nowrap}
+.cm-btn{flex:0 0 auto}
+.cm-btn-danger,.cm-btn-open,.cm-btn-approve{min-width:0}
+.cm-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:56px;padding:0 20px;border-radius:10px;font-size:16px;font-weight:700;white-space:nowrap;text-decoration:none;border:1.5px solid;background:#fff;transition:background .15s,transform .15s}
+.cm-btn:hover{transform:translateY(-1px)}
+.cm-btn-danger{color:#DC2626;border-color:#DC2626}
+.cm-btn-danger:hover{background:#FFF5F5}
+.cm-btn-open{color:#0B57D0;border-color:#0B57D0}
+.cm-btn-open:hover{background:#EAF2FF}
+.cm-btn-approve{color:#fff;border-color:#0B57D0;background:#0B57D0}
+.cm-btn-approve:hover{background:#0a4bb8}
+
+.cm-empty{padding:24px 20px;text-align:center;color:#71809D;background:#fff;font-size:15px}
+
+/* Footer and pagination */
+.cm-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;font-size:16px;color:#435477}
+.cm-pager{display:flex;align-items:center;gap:12px}
+.cm-page-btn{height:55px;min-width:96px;padding:0 22px;border:0;border-radius:10px;background:#EAF0FA;color:#101F45;font-size:16px;font-weight:600}
+.cm-page-btn:hover:not(:disabled){background:#DCE7FA}
+.cm-page-btn:disabled{background:#F1F4F9;color:#A7B1C6}
+.cm-page-btn.current{background:#0B57D0;color:#fff;min-width:55px;padding:0}
+.cm-page-btn.current:hover{background:#0a4bb8}
+
+/* Subtitle sits where the old page title was */
+.cm-top-sub{font-size:18px;color:#101F45;margin:0 0 16px}
