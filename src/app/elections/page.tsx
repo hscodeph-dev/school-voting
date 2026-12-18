@@ -1,2 +1,4 @@
 import PublicSite from "@/components/public/public-site";
-export default function Page(){return <PublicSite page="elections"/>}
+import {getMobileData} from "@/lib/public-mobile-data";
+export const revalidate = 30;
+export default async function Page(){return <PublicSite page="elections" data={await getMobileData(['elections'])}/>}

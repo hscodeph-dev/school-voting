@@ -1,0 +1,688 @@
+diff --git a/src/app/announcements/page.tsx b/src/app/announcements/page.tsx
+index 2e544b6..e5e11b2 100644
+--- a/src/app/announcements/page.tsx
++++ b/src/app/announcements/page.tsx
+@@ -1,2 +1,4 @@
+ import PublicSite from "@/components/public/public-site";
+-export default function Page(){return <PublicSite page="announcements"/>}
++import {getMobileData} from "@/lib/public-mobile-data";
++export const revalidate = 30;
++export default async function Page(){return <PublicSite page="announcements" data={await getMobileData(['announcements'])}/>}
+diff --git a/src/app/candidates/page.tsx b/src/app/candidates/page.tsx
+index 5ca1b38..c2bb382 100644
+--- a/src/app/candidates/page.tsx
++++ b/src/app/candidates/page.tsx
+@@ -1,2 +1,4 @@
+ import PublicSite from "@/components/public/public-site";
+-export default function Page(){return <PublicSite page="candidates"/>}
++import {getMobileData} from "@/lib/public-mobile-data";
++export const revalidate = 30;
++export default async function Page(){return <PublicSite page="candidates" data={await getMobileData(['candidates'])}/>}
+diff --git a/src/app/elections/page.tsx b/src/app/elections/page.tsx
+index 6adf0eb..74a5864 100644
+--- a/src/app/elections/page.tsx
++++ b/src/app/elections/page.tsx
+@@ -1,2 +1,4 @@
+ import PublicSite from "@/components/public/public-site";
+-export default function Page(){return <PublicSite page="elections"/>}
++import {getMobileData} from "@/lib/public-mobile-data";
++export const revalidate = 30;
++export default async function Page(){return <PublicSite page="elections" data={await getMobileData(['elections'])}/>}
+diff --git a/src/app/live-results/page.tsx b/src/app/live-results/page.tsx
+index 83c1765..49bebc2 100644
+--- a/src/app/live-results/page.tsx
++++ b/src/app/live-results/page.tsx
+@@ -1,2 +1,4 @@
+ import PublicSite from "@/components/public/public-site";
+-export default function Page(){return <PublicSite page="live-results"/>}
++import {getMobileData} from "@/lib/public-mobile-data";
++export const revalidate = 30;
++export default async function Page(){return <PublicSite page="live-results" data={await getMobileData(['turnout'])}/>}
+diff --git a/src/app/page.tsx b/src/app/page.tsx
+index d388dcd..e0a7084 100644
+--- a/src/app/page.tsx
++++ b/src/app/page.tsx
+@@ -1,2 +1,4 @@
+ import PublicSite from "@/components/public/public-site";
+-export default function Home(){return <PublicSite page="home"/>}
++import {getMobileData} from "@/lib/public-mobile-data";
++export const revalidate = 30;
++export default async function Page(){return <PublicSite page="home" data={await getMobileData(['elections','candidates','announcements','turnout'])}/>}
+diff --git a/src/components/public/mobile/mobile-content.ts b/src/components/public/mobile/mobile-content.ts
+new file mode 100644
+index 0000000..d0df245
+--- /dev/null
++++ b/src/components/public/mobile/mobile-content.ts
+@@ -0,0 +1,21 @@
++// Static page copy (not election data). Mirrors the desktop pages.
++export const STEPS = [
++  ['Enter your Student ID', 'Open Vote Now and type your school-issued Student ID.'],
++  ['Verify your identity', 'Enter the code sent to your school email.'],
++  ['Confirm your information', 'Check that the name shown is yours.'],
++  ['Select your candidates', 'Pick one candidate for each position.'],
++  ['Review your ballot', 'Check your picks. You can still go back and edit.'],
++  ['Submit your vote', 'Your vote is recorded anonymously and is final.'],
++] as const;
++export const REMINDERS = ['Only use your own Student ID.', 'You can vote only once per election.', 'Review your ballot before you submit.', 'Your vote is anonymous.', 'Vote before the deadline.'] as const;
++export const FAQS = [
++  ['Do I need to create an account?', 'No. You vote with your school-issued Student ID and a verification step.'],
++  ['What if my Student ID is not recognized?', 'Contact your School Election Organizer so they can check your registration.'],
++  ['Can I change my vote after submitting?', 'No. A submitted vote is final, so review your ballot first.'],
++  ['Is my vote anonymous?', 'Your vote is not linked to your identity, and administrators cannot see who you voted for.'],
++  ['Who can I contact for help?', 'Use the Contact Us page to reach your School Election Organizer.'],
++] as const;
++export const CONTACT = {
++  name: 'Mr. Ramil J. Raqueño', role: 'School Election Coordinator', phone: '09XX-XXX-XXXX',
++  email: 'elections@school.edu.ph', room: 'Room 102, Main Building', messenger: 'https://m.me/VoteSphere.SINHS',
++};
+diff --git a/src/components/public/mobile/mobile-site.tsx b/src/components/public/mobile/mobile-site.tsx
+new file mode 100644
+index 0000000..ed5ff88
+--- /dev/null
++++ b/src/components/public/mobile/mobile-site.tsx
+@@ -0,0 +1,316 @@
++'use client';
++import Link from 'next/link';
++import {usePathname, useRouter} from 'next/navigation';
++import {useEffect, useState, type FormEvent} from 'react';
++import {
++  ArrowRight, BookOpen, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronRight, Ellipsis,
++  FileText, GraduationCap, Headset, House, Info, Lock, Mail, Megaphone, MessageCircle, Phone, Search,
++  ShieldCheck, UserRound, Users, Vote, X,
++} from 'lucide-react';
++import type {MobileData} from '@/lib/public-mobile-data';
++import {SUPPORT_CONCERN_TYPES, supportRequestSchema} from '@/lib/support-request';
++import {CONTACT, FAQS, REMINDERS, STEPS} from './mobile-content';
++import './mobile.css';
++
++const TITLES: Record<string, string> = {
++  elections: 'Elections', candidates: 'Candidates', 'how-to-vote': 'How to vote', 'live-results': 'Live results',
++  announcements: 'Announcements', about: 'About', 'contact-us': 'Contact us', 'vote-now': 'Vote now',
++};
++const MORE = [
++  ['Live results', '/live-results', ChartNoAxesColumnIncreasing], ['How to vote', '/how-to-vote', BookOpen],
++  ['Announcements', '/announcements', Megaphone], ['About', '/about', Info], ['Contact us', '/contact-us', Headset],
++  ['FAQ', '/faq', FileText], ['Privacy policy', '/privacy-policy', Lock], ['Terms of use', '/terms', ShieldCheck],
++] as const;
++const TABS = [['Home', '/', House], ['Elections', '/elections', CalendarDays], ['Vote', '/vote-now', Vote], ['Candidates', '/candidates', Users]] as const;
++
++type Cand = NonNullable<MobileData['candidates']>[number];
++
++/* ---------- shared bits ---------- */
++function Chips({items, value, onChange, label}: {items: readonly string[]; value: string; onChange: (v: string) => void; label: string}) {
++  return <div className="pm-chips" role="tablist" aria-label={label}>{items.map(i => <button key={i} type="button" role="tab" aria-selected={value === i} className={value === i ? 'on' : ''} onClick={() => onChange(i)}>{i}</button>)}</div>;
++}
++function Photo({src, name, size = 48}: {src: string | null; name: string; size?: number}) {
++  if (!src) {
++    const ini = name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]?.toUpperCase()).join('');
++    return <span className="pm-avatar ph" style={{width: size, height: size, fontSize: size * 0.38}} aria-hidden="true">{ini}</span>;
++  }
++  // eslint-disable-next-line @next/next/no-img-element
++  return <img className="pm-avatar" src={src} alt="" width={size} height={size} loading="lazy" style={{width: size, height: size}} />;
++}
++function Empty({data, none}: {data: unknown; none: string}) {
++  return <p className="pm-empty">{data === null ? 'This could not be loaded right now. Please try again shortly.' : none}</p>;
++}
++function VerifyBox() {
++  const router = useRouter();
++  const [id, setId] = useState('');
++  function submit(e: FormEvent) {
++    e.preventDefault();
++    const v = id.trim();
++    try { if (v) sessionStorage.setItem('sv_prefill_student_id', v); } catch { /* storage unavailable */ }
++    router.push('/student/verify');
++  }
++  return (
++    <form className="pm-verify" onSubmit={submit}>
++      <label><span className="pm-sr">Student ID</span><UserRound size={20} aria-hidden="true" />
++        <input value={id} onChange={e => setId(e.target.value)} placeholder="Student ID" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={60} /></label>
++      <button type="submit">Verify <ArrowRight size={18} aria-hidden="true" /></button>
++    </form>
++  );
++}
++function Faq({items}: {items: readonly (readonly [string, string])[]}) {
++  return <div className="pm-faq">{items.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>;
++}
++function Feed({items, big}: {items: NonNullable<MobileData['announcements']>; big?: boolean}) {
++  return <ul className={big ? 'pm-feed big' : 'pm-feed'}>{items.map(a => <li key={a.title + a.date}><time>{a.date} · {a.category}</time><strong>{a.title}</strong><p>{a.body}</p></li>)}</ul>;
++}
++function ElectionCard({e}: {e: NonNullable<MobileData['elections']>[number]}) {
++  return (
++    <article className={`pm-elect ${e.status.toLowerCase()}`}>
++      <span className="pm-pill">{e.status}</span>
++      <h2>{e.title}</h2>
++      <p className="pm-dates"><CalendarDays size={16} aria-hidden="true" /> {e.dates}</p>
++      <div className="pm-btns">
++        {e.status === 'Ongoing' && <Link className="pm-btn solid" href="/vote-now">Vote now</Link>}
++        {e.status !== 'Completed' && <Link className="pm-btn" href="/candidates">Candidates</Link>}
++        {(e.status === 'Ongoing' || e.status === 'Completed') && <Link className={e.status === 'Completed' ? 'pm-btn solid' : 'pm-btn'} href="/live-results">Results</Link>}
++      </div>
++    </article>
++  );
++}
++
++/* ---------- Home ---------- */
++function Home({data}: {data: MobileData}) {
++  const {elections, candidates, announcements, turnout} = data;
++  const active = (elections ?? []).filter(e => e.status !== 'Completed');
++  const pct = turnout ? Math.round((turnout.voted / turnout.eligible) * 1000) / 10 : 0;
++  return (
++    <>
++      <section className="pm-hero">
++        <p className="pm-live"><i /> {(elections ?? []).some(e => e.status === 'Ongoing') ? 'Voting is open' : 'School elections'}</p>
++        <h1>Your vote. Your school. Our future.</h1>
++        <p>Enter your Student ID to start. No account needed.</p>
++        <VerifyBox />
++        <small>Only registered, eligible students can vote.</small>
++      </section>
++
++      {turnout && (
++        <section className="pm-turnout" aria-label="Voter turnout">
++          <div className="pm-ring" style={{['--p' as string]: `${pct}%`}}><strong>{pct}%</strong><small>turnout</small></div>
++          <dl><div><dt>Voted</dt><dd>{turnout.voted.toLocaleString('en-US')}</dd></div><div><dt>Not yet</dt><dd>{(turnout.eligible - turnout.voted).toLocaleString('en-US')}</dd></div><div><dt>Eligible</dt><dd>{turnout.eligible.toLocaleString('en-US')}</dd></div></dl>
++        </section>)}
++
++      <nav className="pm-quick" aria-label="Quick links">
++        {([['Elections', '/elections', CalendarDays], ['Results', '/live-results', ChartNoAxesColumnIncreasing], ['How to vote', '/how-to-vote', BookOpen], ['Get help', '/contact-us', Headset]] as const).map(([l, h, I]) => <Link key={h} href={h}><I size={22} aria-hidden="true" />{l}</Link>)}
++      </nav>
++
++      <section className="pm-sec">
++        <header><h2>Current elections</h2><Link href="/elections">See all</Link></header>
++        {active.length ? <div className="pm-stack">{active.slice(0, 3).map(e => <ElectionCard key={e.title + e.dates} e={e} />)}</div> : <Empty data={elections} none="No elections are open or scheduled right now." />}
++      </section>
++
++      <section className="pm-sec">
++        <header><h2>Candidates</h2><Link href="/candidates">See all</Link></header>
++        {candidates?.length ? (
++          <div className="pm-snap">{candidates.slice(0, 8).map(c => (
++            <Link key={c.name + c.position} href="/candidates" className="pm-feat">
++              <Photo src={c.photo} name={c.name} size={64} />
++              <div><strong>{c.name}</strong><span>{c.position}</span>{c.slogan && <p>“{c.slogan}”</p>}</div>
++            </Link>))}</div>
++        ) : <Empty data={candidates} none="Approved candidates will appear here." />}
++      </section>
++
++      <section className="pm-sec">
++        <header><h2>Announcements</h2><Link href="/announcements">See all</Link></header>
++        {announcements?.length ? <Feed items={announcements.slice(0, 3)} /> : <Empty data={announcements} none="No announcements yet." />}
++      </section>
++    </>
++  );
++}
++
++/* ---------- Elections ---------- */
++function Elections({data}: {data: MobileData}) {
++  const all = data.elections ?? [];
++  const statuses = ['All', ...Array.from(new Set(all.map(e => e.status)))];
++  const [f, setF] = useState('All');
++  const list = all.filter(e => f === 'All' || e.status === f);
++  if (!all.length) return <Empty data={data.elections} none="No elections have been published yet." />;
++  return (
++    <>
++      <Chips items={statuses} value={f} onChange={setF} label="Filter elections" />
++      <div className="pm-stack">{list.map(e => <ElectionCard key={e.title + e.dates} e={e} />)}</div>
++    </>
++  );
++}
++
++/* ---------- Candidates ---------- */
++function Candidates({data}: {data: MobileData}) {
++  const all = data.candidates ?? [];
++  const positions = ['All', ...Array.from(new Set(all.map(c => c.position)))];
++  const [q, setQ] = useState('');
++  const [pos, setPos] = useState('All');
++  const [open, setOpen] = useState<Cand | null>(null);
++  const list = all.filter(c => (pos === 'All' || c.position === pos) && c.name.toLowerCase().includes(q.toLowerCase()));
++  useEffect(() => {
++    if (!open) return;
++    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(null); };
++    window.addEventListener('keydown', k);
++    return () => window.removeEventListener('keydown', k);
++  }, [open]);
++  if (!all.length) return <Empty data={data.candidates} none="Approved candidates will appear here." />;
++  return (
++    <>
++      <label className="pm-search"><Search size={18} aria-hidden="true" /><span className="pm-sr">Search candidates</span><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search candidates" /></label>
++      <Chips items={positions} value={pos} onChange={setPos} label="Position" />
++      <ul className="pm-people">{list.map(c => (
++        <li key={c.name + c.position}><button type="button" onClick={() => setOpen(c)}>
++          <Photo src={c.photo} name={c.name} size={60} />
++          <span><strong>{c.name}</strong><em>{c.position}</em><small>{c.party}</small></span>
++          <ChevronRight size={20} aria-hidden="true" />
++        </button></li>))}
++        {!list.length && <li className="pm-empty">No candidates match. Clear the search or pick another position.</li>}
++      </ul>
++      {open && (
++        <div className="pm-sheet-wrap" onClick={() => setOpen(null)}>
++          <div className="pm-sheet" role="dialog" aria-modal="true" aria-label={open.name} onClick={e => e.stopPropagation()}>
++            <button type="button" className="pm-x" aria-label="Close" onClick={() => setOpen(null)}><X size={20} /></button>
++            <div className="pm-prof"><Photo src={open.photo} name={open.name} size={84} /><div><h2>{open.name}</h2><span>{open.position}</span><small>{open.party}</small></div></div>
++            {open.slogan && <blockquote>“{open.slogan}”</blockquote>}
++          </div>
++        </div>)}
++    </>
++  );
++}
++
++/* ---------- How to vote ---------- */
++function HowToVote() {
++  return (
++    <>
++      <p className="pm-lead">Six steps. About two minutes.</p>
++      <ol className="pm-steps">{STEPS.map(([t, d]) => <li key={t}><h2>{t}</h2><p>{d}</p></li>)}</ol>
++      <section className="pm-sec"><header><h2>Before you vote</h2></header><ul className="pm-check card">{REMINDERS.map(r => <li key={r}><Check size={16} aria-hidden="true" />{r}</li>)}</ul></section>
++      <section className="pm-sec"><header><h2>Common questions</h2></header><Faq items={FAQS} /></section>
++      <Link href="/vote-now" className="pm-btn solid wide">Start voting</Link>
++    </>
++  );
++}
++
++/* ---------- Vote now ---------- */
++function VoteNow() {
++  return (
++    <>
++      <p className="pm-lead">Enter your school-issued Student ID to verify your identity and open your ballot.</p>
++      <section className="pm-card"><h2>Student ID</h2><VerifyBox /></section>
++      <section className="pm-card"><h2>Before you start</h2><ul className="pm-check">{REMINDERS.map(r => <li key={r}><Check size={16} aria-hidden="true" />{r}</li>)}</ul></section>
++      <Link href="/how-to-vote" className="pm-btn wide">See how voting works</Link>
++    </>
++  );
++}
++
++/* ---------- Contact ---------- */
++function Contact() {
++  const empty = {name: '', studentId: '', email: '', concernType: '', message: ''};
++  const [f, setF] = useState(empty);
++  const [err, setErr] = useState<Record<string, string>>({});
++  const [note, setNote] = useState<{ok: boolean; text: string} | null>(null);
++  const [busy, setBusy] = useState(false);
++  const set = (k: keyof typeof f) => (e: {target: {value: string}}) => setF(p => ({...p, [k]: e.target.value}));
++  const dialable = /^[\d+\-\s]+$/.test(CONTACT.phone);
++  async function submit(e: FormEvent) {
++    e.preventDefault();
++    const r = supportRequestSchema.safeParse(f);
++    if (!r.success) { const o: Record<string, string> = {}; for (const i of r.error.issues) o[String(i.path[0])] ??= i.message; setErr(o); setNote(null); return; }
++    setErr({}); setBusy(true);
++    try {
++      const res = await fetch('/api/support-requests', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(r.data)});
++      const b = await res.json().catch(() => ({}));
++      if (!res.ok) setNote({ok: false, text: b.error || 'Your message could not be sent. Try again.'});
++      else { setNote({ok: true, text: 'Message sent. The organizer will reply to your email.'}); setF(empty); }
++    } catch { setNote({ok: false, text: 'Network error. Check your connection and try again.'}); }
++    setBusy(false);
++  }
++  const field = (k: keyof typeof f, label: string, extra: object = {}) => <label>{label}<input value={f[k]} onChange={set(k)} {...extra} />{err[k] && <em>{err[k]}</em>}</label>;
++  return (
++    <>
++      <div className="pm-actions3">
++        {dialable ? <a href={`tel:${CONTACT.phone.replace(/[^\d+]/g, '')}`}><Phone size={22} aria-hidden="true" />Call</a> : <span><Phone size={22} aria-hidden="true" />{CONTACT.phone}</span>}
++        <a href={`mailto:${CONTACT.email}`}><Mail size={22} aria-hidden="true" />Email</a>
++        <a href={CONTACT.messenger} target="_blank" rel="noopener noreferrer"><MessageCircle size={22} aria-hidden="true" />Messenger</a>
++      </div>
++      <section className="pm-card pm-org"><span><UserRound size={26} aria-hidden="true" /></span><div><strong>{CONTACT.name}</strong><p>{CONTACT.role}</p><small>{CONTACT.room}</small></div></section>
++      <form className="pm-form" onSubmit={submit} noValidate>
++        <h2>Send a message</h2>
++        {field('name', 'Full name', {autoComplete: 'name'})}
++        {field('studentId', 'Student ID (optional)', {autoComplete: 'off'})}
++        {field('email', 'School email', {type: 'email', inputMode: 'email', autoComplete: 'email'})}
++        <label>Concern<select value={f.concernType} onChange={set('concernType')}><option value="">Select a concern</option>{SUPPORT_CONCERN_TYPES.map(c => <option key={c}>{c}</option>)}</select>{err.concernType && <em>{err.concernType}</em>}</label>
++        <label>Message <small>{f.message.length}/500</small><textarea rows={4} maxLength={500} value={f.message} onChange={set('message')} />{err.message && <em>{err.message}</em>}</label>
++        <button type="submit" className="pm-btn solid wide" disabled={busy}>{busy ? 'Sending…' : 'Send message'}</button>
++        {note && <p className={note.ok ? 'pm-note-ok' : 'pm-note-bad'} role="status">{note.text}</p>}
++      </form>
++      <section className="pm-sec"><header><h2>Quick answers</h2></header><Faq items={FAQS} /></section>
++    </>
++  );
++}
++
++/* ---------- Live results, announcements, about ---------- */
++function Results({data}: {data: MobileData}) {
++  const t = data.turnout;
++  return t ? (
++    <>
++      <div className="pm-tiles">{([['Eligible', t.eligible], ['Voted', t.voted], ['Not yet', t.eligible - t.voted], ['Turnout', `${Math.round((t.voted / t.eligible) * 1000) / 10}%`]] as const).map(([k, v]) => <div key={k}><small>{k}</small><strong>{typeof v === 'number' ? v.toLocaleString('en-US') : v}</strong></div>)}</div>
++      <p className="pm-lead">Per-candidate results are not published here yet.</p>
++    </>
++  ) : <Empty data={data.turnout} none="Results will appear here while an election is running." />;
++}
++function Announcements({data}: {data: MobileData}) {
++  const all = data.announcements ?? [];
++  const cats = ['All', ...Array.from(new Set(all.map(a => a.category)))];
++  const [c, setC] = useState('All');
++  if (!all.length) return <Empty data={data.announcements} none="No announcements yet." />;
++  return (<><Chips items={cats} value={c} onChange={setC} label="Category" /><Feed big items={all.filter(a => c === 'All' || a.category === c)} /></>);
++}
++function About() {
++  return (
++    <>
++      <p className="pm-lead">A modern, transparent school election platform.</p>
++      {([['Mission', 'Make school participation accessible and secure.'], ['Vision', 'Every student voice is heard.'], ['Values', 'Integrity, transparency and inclusion.']] as const).map(([t, d]) => <section className="pm-card" key={t}><h2>{t}</h2><p>{d}</p></section>)}
++    </>
++  );
++}
++
++/* ---------- Shell ---------- */
++export default function MobileSite({page, data}: {page: string; data: MobileData}) {
++  const path = usePathname();
++  const [more, setMore] = useState(false);
++  useEffect(() => {
++    if (!more) return;
++    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setMore(false); };
++    window.addEventListener('keydown', k);
++    return () => window.removeEventListener('keydown', k);
++  }, [more]);
++  const view = page === 'home' ? <Home data={data} /> : page === 'elections' ? <Elections data={data} /> : page === 'candidates' ? <Candidates data={data} /> : page === 'how-to-vote' ? <HowToVote /> : page === 'vote-now' ? <VoteNow /> : page === 'contact-us' ? <Contact /> : page === 'live-results' ? <Results data={data} /> : page === 'announcements' ? <Announcements data={data} /> : page === 'about' ? <About /> : <Home data={data} />;
++  const inMore = MORE.some(([, h]) => h === path) || ['/contact-us', '/about'].includes(path);
++  return (
++    <div className="pm">
++      <header className="pm-top">
++        {page === 'home'
++          ? <Link href="/" className="pm-brand"><span><GraduationCap size={22} aria-hidden="true" /></span><b>School Voting</b></Link>
++          : <h1>{TITLES[page] ?? 'School Voting'}</h1>}
++      </header>
++      <main className="pm-main">{view}</main>
++      <nav className="pm-tabs" aria-label="Main">
++        {TABS.map(([l, h, I]) => (
++          <Link key={h} href={h} className={`${h === '/vote-now' ? 'go ' : ''}${path === h ? 'on' : ''}`} aria-current={path === h ? 'page' : undefined}><I size={h === '/vote-now' ? 26 : 22} aria-hidden="true" /><span>{l}</span></Link>))}
++        <button type="button" className={inMore ? 'on' : ''} aria-expanded={more} onClick={() => setMore(true)}><Ellipsis size={22} aria-hidden="true" /><span>More</span></button>
++      </nav>
++      {more && (
++        <div className="pm-sheet-wrap" onClick={() => setMore(false)}>
++          <div className="pm-sheet" role="dialog" aria-modal="true" aria-label="More pages" onClick={e => e.stopPropagation()}>
++            <button type="button" className="pm-x" aria-label="Close" onClick={() => setMore(false)}><X size={20} /></button>
++            <h2>More</h2>
++            <ul className="pm-more">{MORE.map(([l, h, I]) => <li key={h}><Link href={h} onClick={() => setMore(false)}><I size={22} aria-hidden="true" />{l}</Link></li>)}</ul>
++          </div>
++        </div>)}
++    </div>
++  );
++}
+diff --git a/src/components/public/mobile/mobile.css b/src/components/public/mobile/mobile.css
+new file mode 100644
+index 0000000..806e957
+--- /dev/null
++++ b/src/components/public/mobile/mobile.css
+@@ -0,0 +1,196 @@
++/* Mobile public experience (<=768px). A separate app-style layout: top title bar, bottom tab bar, cards and bottom sheets. */
++.pd-only{display:contents}
++.pm-only{display:none}
++@media (max-width:768px){.pd-only{display:none}.pm-only{display:block}}
++
++.pm{--ink:#0a1f44;--muted:#566685;--blue:#1257e0;--sky:#e8f0ff;--paper:#f2f5fb;--line:#dde5f2;--green:#17a05d;--gold:#f5b82e;--red:#d12f46;
++  min-height:100dvh;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent}
++.pm *{box-sizing:border-box}
++.pm :where(h1,h2,h3,p,ul,ol,dl,dd,blockquote){margin:0;padding:0}
++.pm :where(ul,ol){list-style:none}
++.pm a{color:inherit;text-decoration:none}
++.pm button,.pm input,.pm select,.pm textarea{font:inherit;color:inherit}
++.pm button{cursor:pointer}
++.pm a:focus-visible,.pm button:focus-visible,.pm input:focus-visible,.pm select:focus-visible,.pm textarea:focus-visible,.pm summary:focus-visible{outline:3px solid #ff9f1c;outline-offset:2px}
++.pm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
++
++/* top bar */
++.pm-top{position:sticky;top:0;z-index:20;background:rgba(242,245,251,.94);backdrop-filter:blur(10px);padding:calc(env(safe-area-inset-top,0px) + 12px) 18px 10px}
++.pm-top h1{font-size:28px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
++.pm-brand{display:flex;align-items:center;gap:10px;font-size:18px}
++.pm-brand span{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--ink);color:#fff}
++.pm-main{padding:4px 16px calc(112px + env(safe-area-inset-bottom,0px));display:grid;gap:18px}
++
++/* bottom tabs */
++.pm-tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;background:#fff;border-top:1px solid var(--line);padding:6px 6px calc(env(safe-area-inset-bottom,0px) + 6px)}
++.pm-tabs a,.pm-tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;padding:6px 0;font-size:11px;font-weight:600;color:var(--muted);min-height:48px}
++.pm-tabs .on{color:var(--blue)}
++.pm-tabs .go{color:var(--ink);margin-top:-26px}
++.pm-tabs .go svg{box-sizing:content-box;padding:13px;border-radius:50%;background:var(--blue);color:#fff;border:4px solid #fff;box-shadow:0 6px 16px rgba(18,87,224,.35)}
++.pm-tabs .go.on{color:var(--blue)}
++
++/* sections */
++.pm-sec{display:grid;gap:10px}
++.pm-sec>header{display:flex;justify-content:space-between;align-items:baseline}
++.pm-sec h2,.pm-card h2,.pm-form h2{font-size:18px;font-weight:800;letter-spacing:-.01em}
++.pm-sec header a{color:var(--blue);font-weight:700;font-size:14px}
++.pm-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:10px}
++.pm-lead{color:var(--muted);font-size:14px}
++.pm-demo{display:flex;gap:6px;align-items:center;justify-content:center;color:#7a88a6;font-size:12px;text-align:center}
++.pm-track{display:block;height:8px;border-radius:99px;background:#e4ebf6;overflow:hidden}
++.pm-track.thick{height:6px}
++.pm-track b{display:block;height:100%;border-radius:99px;background:var(--blue)}
++.pm-empty{padding:18px;text-align:center;color:var(--muted);background:#fff;border-radius:16px}
++.pm-avatar{border-radius:14px;object-fit:cover;object-position:50% 22%;background:#d6e6fa;flex:none}
++
++/* buttons, chips, segments */
++.pm-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:14px;font-weight:700;border:1.5px solid #b8cff2;background:#fff;color:var(--blue)}
++.pm-btn.solid{background:var(--blue);border-color:var(--blue);color:#fff}
++.pm-btn.wide{width:100%}
++.pm-btn:disabled{opacity:.6}
++.pm-chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px;scrollbar-width:none}
++.pm-chips::-webkit-scrollbar{display:none}
++.pm-chips button{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:9px 16px;font-size:14px;font-weight:600;color:var(--muted)}
++.pm-chips button.on{background:var(--ink);border-color:var(--ink);color:#fff}
++.pm-seg{display:grid;grid-template-columns:repeat(4,1fr);background:#e3e9f4;border-radius:14px;padding:4px}
++.pm-seg button{border:0;background:none;border-radius:10px;padding:10px 0;font-size:13px;font-weight:700;color:var(--muted)}
++.pm-seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(10,31,68,.15)}
++
++/* verify field */
++.pm-verify{display:flex;gap:8px;background:#fff;border-radius:18px;padding:6px}
++.pm-verify label{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--blue)}
++.pm-verify input{flex:1;min-width:0;border:0;background:none;height:48px;font-size:16px}
++.pm-verify input:focus-visible{outline:none}
++.pm-verify:focus-within{box-shadow:0 0 0 3px rgba(18,87,224,.3)}
++.pm-verify button{display:flex;align-items:center;gap:6px;border:0;border-radius:13px;background:var(--blue);color:#fff;font-weight:700;padding:0 16px;min-height:48px}
++.pm-card .pm-verify{background:var(--paper)}
++
++/* home */
++.pm-hero{margin:0 -16px;padding:22px 18px 24px;background:linear-gradient(160deg,#0a1f44,#12399a 70%,#1c5de0);color:#fff;border-radius:0 0 30px 30px;display:grid;gap:12px}
++.pm-hero h1{font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.025em}
++.pm-hero p{color:#cfdcf7}
++.pm-hero small{color:#aebfe3;font-size:12.5px}
++.pm-live{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:13px;color:#fff!important}
++.pm-live i{width:9px;height:9px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 4px rgba(74,222,128,.25)}
++.pm-turnout{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;display:flex;gap:18px;align-items:center}
++.pm-ring{--p:0%;flex:none;width:104px;height:104px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,#fff 76%,transparent 78%),conic-gradient(var(--green) var(--p),#e4ebf6 0)}
++.pm-ring strong{font-size:21px;font-weight:800;line-height:1}
++.pm-ring small{font-size:11px;color:var(--muted)}
++.pm-turnout dl{flex:1;display:grid;gap:8px}
++.pm-turnout dl div{display:flex;justify-content:space-between;border-bottom:1px solid #edf1f8;padding-bottom:6px}
++.pm-turnout dl div:last-child{border:0;padding:0}
++.pm-turnout dt{color:var(--muted);font-size:13px}
++.pm-turnout dd{font-weight:800}
++.pm-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
++.pm-quick a{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:13px 4px;font-size:12px;font-weight:700;text-align:center;color:var(--blue)}
++.pm-snap{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:2px 16px 6px;scrollbar-width:none}
++.pm-snap::-webkit-scrollbar{display:none}
++.pm-feat{flex:none;width:66%;max-width:260px;scroll-snap-align:start;background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden}
++.pm-feat img{display:block;width:100%;height:150px;object-fit:cover;object-position:50% 20%}
++.pm-feat div{padding:12px 14px 14px;display:grid;gap:2px}
++.pm-feat span{font-size:13px;font-weight:700}
++.pm-feat p{font-size:13px;color:var(--muted);margin-top:4px}
++.pm-feed{display:grid;gap:10px}
++.pm-feed li{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:2px}
++.pm-feed time{font-size:12px;color:#7a88a6}
++.pm-feed p{font-size:13.5px;color:var(--muted)}
++.pm-feed.big strong{font-size:17px}
++
++/* elections */
++.pm-stack{display:grid;gap:14px}
++.pm-elect{background:#fff;border:1px solid var(--line);border-left:6px solid var(--blue);border-radius:20px;padding:16px;display:grid;gap:8px}
++.pm-elect.ongoing{border-left-color:var(--green)}
++.pm-elect.completed{border-left-color:#8a94a8}
++.pm-pill{justify-self:start;padding:3px 12px;border-radius:99px;font-size:12px;font-weight:800;color:#fff;background:var(--blue)}
++.pm-elect.ongoing .pm-pill{background:var(--green)}
++.pm-elect.completed .pm-pill{background:#6b7280}
++.pm-elect h2{font-size:19px;line-height:1.2;font-weight:800}
++.pm-elect p{color:var(--muted);font-size:14px}
++.pm-dates{display:flex;align-items:center;gap:7px;font-weight:700;color:var(--ink)!important}
++.pm-meter{display:grid;gap:5px}
++.pm-meter .pm-track b{background:var(--green)}
++.pm-elect.completed .pm-meter .pm-track b{background:#4b5563}
++.pm-meter small,.pm-note{font-size:12.5px;color:var(--muted)}
++.pm-elect details{border-top:1px solid #edf1f8;padding-top:8px}
++.pm-elect summary,.pm-faq summary{cursor:pointer;font-weight:700;font-size:14px;list-style:none}
++.pm-elect summary::-webkit-details-marker,.pm-faq summary::-webkit-details-marker{display:none}
++.pm-elect summary::after,.pm-faq summary::after{content:"+";float:right;color:var(--blue);font-size:20px;line-height:1}
++.pm-elect details[open] summary::after,.pm-faq details[open] summary::after{content:"–"}
++.pm-elect dl{display:grid;gap:2px;margin-top:8px;font-size:13.5px}
++.pm-elect dt{font-weight:700}.pm-elect dd{color:var(--muted);margin-bottom:6px}
++.pm-btns{display:flex;gap:8px;margin-top:4px}
++.pm-btns .pm-btn{flex:1;padding:0 8px}
++
++/* candidates */
++.pm-search{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:0 14px;color:var(--muted)}
++.pm-search input{flex:1;min-width:0;height:48px;border:0;background:none;font-size:16px;color:var(--ink)}
++.pm-search input:focus-visible{outline:none}
++.pm-search:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px rgba(18,87,224,.2)}
++.pm-people{display:grid;gap:10px}
++.pm-people button{width:100%;display:flex;align-items:center;gap:14px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:20px;padding:12px 14px 12px 12px;color:var(--muted)}
++.pm-people button>span{flex:1;min-width:0;display:grid}
++.pm-people strong{color:var(--ink);font-size:16px}
++.pm-people em{font-style:normal;font-weight:700;font-size:13px}
++.pm-people small{font-size:12.5px}
++
++/* sheets */
++.pm-sheet-wrap{position:fixed;inset:0;z-index:50;background:rgba(10,31,68,.5);display:flex;align-items:flex-end}
++.pm-sheet{position:relative;width:100%;max-height:86dvh;overflow:auto;background:#fff;border-radius:28px 28px 0 0;padding:22px 20px calc(env(safe-area-inset-bottom,0px) + 24px);display:grid;gap:10px;animation:pm-up .22s ease-out}
++.pm-sheet::before{content:"";justify-self:center;width:42px;height:5px;border-radius:99px;background:#d3dbe9;margin-bottom:4px}
++@keyframes pm-up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
++.pm-x{position:absolute;right:14px;top:14px;display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:50%;background:var(--paper)}
++.pm-sheet h2{font-size:22px;font-weight:800}
++.pm-sheet h3{font-size:14px;color:var(--muted);margin-top:6px;font-weight:700}
++.pm-prof{display:flex;gap:14px;align-items:center;padding-right:40px}
++.pm-prof div{display:grid}.pm-prof span{font-weight:700}.pm-prof small{color:var(--muted)}
++.pm-sheet blockquote{background:var(--sky);border-radius:14px;padding:12px 14px;font-weight:700;color:var(--blue)}
++.pm-check{display:grid;gap:8px}
++.pm-check li{display:flex;gap:9px;align-items:flex-start;font-size:14.5px}
++.pm-check svg{flex:none;margin-top:3px;color:var(--green)}
++.pm-check.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px}
++.pm-more{display:grid;grid-template-columns:1fr 1fr;gap:10px}
++.pm-more a{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 14px;background:var(--paper);border-radius:16px;font-weight:700;font-size:14px;color:var(--ink)}
++.pm-more svg{color:var(--blue);flex:none}
++
++/* how to vote */
++.pm-steps{position:relative;display:grid;gap:0;counter-reset:s;padding-left:6px}
++.pm-steps::before{content:"";position:absolute;left:19px;top:16px;bottom:16px;width:2px;background:#cdd8ec}
++.pm-steps li{position:relative;counter-increment:s;padding:0 0 18px 50px}
++.pm-steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;margin-left:6px;border-radius:50%;display:grid;place-items:center;background:var(--blue);color:#fff;font-weight:800;font-size:14px;box-shadow:0 0 0 5px var(--paper)}
++.pm-steps h2{font-size:16.5px;font-weight:800;padding-top:3px}
++.pm-steps p{font-size:14px;color:var(--muted)}
++.pm-faq{display:grid;gap:8px}
++.pm-faq details{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
++.pm-faq p{margin-top:8px;font-size:14px;color:var(--muted)}
++
++/* vote now */
++
++/* contact */
++.pm-actions3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
++.pm-actions3 a{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--blue);color:#fff;border-radius:18px;padding:14px 4px;font-weight:700;font-size:13px}
++.pm-org{grid-template-columns:auto 1fr;align-items:center}
++.pm-org>span{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:var(--sky);color:var(--blue)}
++.pm-org p,.pm-org small{color:var(--muted);display:block;font-size:13px}
++.pm-form{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:12px}
++.pm-form label{display:grid;gap:5px;font-size:13.5px;font-weight:700}
++.pm-form label small{font-weight:400;color:var(--muted);justify-self:end;margin-top:-18px}
++.pm-form input,.pm-form select,.pm-form textarea{width:100%;border:1.5px solid #c9d7ee;border-radius:13px;padding:12px;font-size:16px;font-weight:400;background:#fbfcff}
++.pm-form em{font-style:normal;font-weight:600;color:var(--red);font-size:12.5px}
++.pm-note-ok{color:#13794a;font-weight:700;font-size:14px}
++.pm-note-bad{color:var(--red);font-weight:700;font-size:14px}
++
++/* results / about */
++.pm-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
++.pm-tiles div{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;display:grid}
++.pm-tiles small{color:var(--muted)}.pm-tiles strong{font-size:26px;font-weight:800}
++
++@media (prefers-reduced-motion:reduce){.pm-sheet{animation:none}}
++
++.pm-avatar.ph{display:grid;place-items:center;background:var(--sky);color:var(--blue);font-weight:800}
++.pm-elect.paused{border-left-color:var(--gold)}
++.pm-elect.paused .pm-pill{background:#b57a00}
++.pm-feat{width:62%;padding:16px 14px 14px;display:grid;gap:10px;justify-items:start}
++.pm-feat span{color:var(--blue)}
++.pm-people em,.pm-prof span{color:var(--blue)}
++.pm-actions3>span{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--blue);color:#fff;border-radius:18px;padding:14px 4px;font-weight:700;font-size:12px;text-align:center}
++.pm-empty{border:1px dashed #c3cfe6;background:transparent}
+diff --git a/src/components/public/public-site.tsx b/src/components/public/public-site.tsx
+index 8d82222..f1d3be8 100644
+--- a/src/components/public/public-site.tsx
++++ b/src/components/public/public-site.tsx
+@@ -9,6 +9,8 @@ import VoteNowPage from './vote-now-page';
+ import ElectionsPage from './elections-page';
+ import CandidatesPage from './candidates-page';
+ import ContactUsPage from './contact-us-page';
++import MobileSite from './mobile/mobile-site';
++import type {MobileData} from '@/lib/public-mobile-data';
+ import './public-site.css';
+ const navigation=[['Home','/'],['Elections','/elections'],['Candidates','/candidates'],['How to Vote','/how-to-vote'],['Live Results','/live-results'],['Announcements','/announcements'],['About','/about'],['Contact Us','/contact-us']];
+ const socials=[['Facebook',process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK,Facebook],['X',process.env.NEXT_PUBLIC_SOCIAL_X,Twitter],['Instagram',process.env.NEXT_PUBLIC_SOCIAL_INSTAGRAM,Instagram],['YouTube',process.env.NEXT_PUBLIC_SOCIAL_YOUTUBE,Youtube]] as const;
+@@ -20,7 +22,7 @@ const steps=['Enter Student ID','Verify Email OTP','Confirm Student Information'
+ function Stats(){return <div className="p5-stats">{[['Eligible Students','2,500'],['Students Voted','1,842'],['Not Yet Voted','658'],['Turnout','73.7%']].map(([k,v])=><div className="p5-card" key={k}><small>{k}</small><strong>{v}</strong><small>Sample data</small></div>)}</div>}
+ function CandidateCards({items}:{items:typeof candidates}){return <div className="p5-candidates">{items.map((c,i)=><article className="p5-card" key={c.name}><div className="p5-candidate-image"><Users size={54}/><span>#{i+1}</span></div><h3>{c.name}</h3><p>{c.position} · {c.party}</p><small>“{c.slogan}”</small><Link href="/candidates" className="p5-outline">View Profile</Link></article>)}</div>}
+ function Results(){return <section className="p5-card"><h2><ChartNoAxesColumnIncreasing size={23}/> Live Results Preview</h2>{[['Sample Candidate A',46],['Sample Candidate B',35],['Sample Candidate C',19]].map(([n,v])=><div className="p5-result" key={n}><span>{n}</span><div><i style={{width:`${v}%`}}/></div><b>{v}%</b></div>)}<p>Demonstration figures only. Live counting is scheduled for Phase 10.</p></section>}
+-export default function PublicSite({page}:{page:string}){const pathname=usePathname(),[mobile,setMobile]=useState(false),[filter,setFilter]=useState('All'),[position,setPosition]=useState('All Positions'),[query,setQuery]=useState(''),[message,setMessage]=useState('');const [title,kicker,description]=content[page]||content.home;const unavailable=()=>setMessage('This feature is not enabled in Phase 5. No data or votes have been submitted.');return <div className={page==='home'?'p5-site is-home':['how-to-vote','vote-now','elections','candidates'].includes(page)?'p5-site is-custom':'p5-site'}><header className="p5-header"><div className="p5-container p5-headrow"><Link href="/" className="p5-brand"><span className="p5-logo"><GraduationCap size={27}/></span><span><b>School Voting</b><small>Your School. Your Voice. Our Future.</small></span></Link><nav className={mobile?'p5-nav open':'p5-nav'} aria-label="Public navigation">{navigation.map(([name,url])=><Link key={url} href={url} onClick={()=>setMobile(false)} aria-current={pathname===url?'page':undefined}>{name}</Link>)}</nav><div className="p5-actions"><Link className="p5-primary p5-votebtn" href="/vote-now"><Vote size={20}/> Vote Now</Link><button type="button" className="p5-menu" aria-label="Toggle navigation" aria-expanded={mobile} onClick={()=>setMobile(!mobile)}>{mobile?<X/>:<Menu/>}</button></div></div></header><main>{page==='home'?<HomePage/>:page==='contact-us'?<ContactUsPage/>:page==='how-to-vote'?<HowToVotePage/>:page==='vote-now'?<VoteNowPage/>:page==='elections'?<ElectionsPage/>:page==='candidates'?<CandidatesPage/>:<><section className="p5-hero"><div className="p5-container p5-hero-grid"><div><span className="p5-kicker">{kicker}</span><h1>{title}</h1><p>{description}</p><div className="p5-buttons"><Link className="p5-primary" href="/elections">View Elections</Link><Link className="p5-outline" href="/how-to-vote">How to Vote</Link></div></div><div className="p5-art"><GraduationCap size={90}/><strong>Your School.<br/>Your Voice.<br/>Our Future.</strong></div></div></section><div className="p5-container"><p className="p5-warning"><ShieldCheck size={18}/> <b>PHASE 5 DEVELOPMENT PREVIEW:</b> All names, dates, figures and election content below are fictional demonstration data. No real voting, OTP, or contact submission is enabled.</p>
++function DesktopSite({page}:{page:string}){const pathname=usePathname(),[mobile,setMobile]=useState(false),[filter,setFilter]=useState('All'),[position,setPosition]=useState('All Positions'),[query,setQuery]=useState(''),[message,setMessage]=useState('');const [title,kicker,description]=content[page]||content.home;const unavailable=()=>setMessage('This feature is not enabled in Phase 5. No data or votes have been submitted.');return <div className={page==='home'?'p5-site is-home':['how-to-vote','vote-now','elections','candidates'].includes(page)?'p5-site is-custom':'p5-site'}><header className="p5-header"><div className="p5-container p5-headrow"><Link href="/" className="p5-brand"><span className="p5-logo"><GraduationCap size={27}/></span><span><b>School Voting</b><small>Your School. Your Voice. Our Future.</small></span></Link><nav className={mobile?'p5-nav open':'p5-nav'} aria-label="Public navigation">{navigation.map(([name,url])=><Link key={url} href={url} onClick={()=>setMobile(false)} aria-current={pathname===url?'page':undefined}>{name}</Link>)}</nav><div className="p5-actions"><Link className="p5-primary p5-votebtn" href="/vote-now"><Vote size={20}/> Vote Now</Link><button type="button" className="p5-menu" aria-label="Toggle navigation" aria-expanded={mobile} onClick={()=>setMobile(!mobile)}>{mobile?<X/>:<Menu/>}</button></div></div></header><main>{page==='home'?<HomePage/>:page==='contact-us'?<ContactUsPage/>:page==='how-to-vote'?<HowToVotePage/>:page==='vote-now'?<VoteNowPage/>:page==='elections'?<ElectionsPage/>:page==='candidates'?<CandidatesPage/>:<><section className="p5-hero"><div className="p5-container p5-hero-grid"><div><span className="p5-kicker">{kicker}</span><h1>{title}</h1><p>{description}</p><div className="p5-buttons"><Link className="p5-primary" href="/elections">View Elections</Link><Link className="p5-outline" href="/how-to-vote">How to Vote</Link></div></div><div className="p5-art"><GraduationCap size={90}/><strong>Your School.<br/>Your Voice.<br/>Our Future.</strong></div></div></section><div className="p5-container"><p className="p5-warning"><ShieldCheck size={18}/> <b>PHASE 5 DEVELOPMENT PREVIEW:</b> All names, dates, figures and election content below are fictional demonstration data. No real voting, OTP, or contact submission is enabled.</p>
+ {page==='elections'&&<><Stats/><div className="p5-filters">{['All','Ongoing','Upcoming','Completed'].map(f=><button type="button" className={filter===f?'active':''} onClick={()=>setFilter(f)} key={f}>{f}</button>)}<input aria-label="Search elections" placeholder="Search elections" value={query} onChange={e=>setQuery(e.target.value)}/></div>{elections.filter(e=>(filter==='All'||filter===e.status)&&e.title.toLowerCase().includes(query.toLowerCase())).map(e=><article className="p5-card p5-election" key={e.title}><div className="p5-banner"><CalendarDays size={40}/></div><div><h2>{e.title}</h2><p>{e.dates}</p><small>{e.status} · Illustrative election</small></div><div><Link className="p5-primary" href={e.status==='Ongoing'?'/vote-now':'/live-results'}>{e.status==='Ongoing'?'Vote Now':'View Details'}</Link><Link className="p5-outline" href="/candidates">View Candidates</Link></div></article>)}</>}
+ {page==='candidates'&&<><div className="p5-filters"><input aria-label="Search candidates" placeholder="Search candidates" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Position filter" value={position} onChange={e=>setPosition(e.target.value)}>{['All Positions','President','Vice President','Secretary','Treasurer','Auditor','Public Information Officer','Grade-Level Representative'].map(p=><option key={p}>{p}</option>)}</select></div>{['President','Vice President','Secretary'].filter(p=>position==='All Positions'||position===p).map(p=><section key={p}><h2>{p}</h2><CandidateCards items={candidates.filter(c=>c.position===p&&c.name.toLowerCase().includes(query.toLowerCase()))}/></section>)}</>}
+ {page==='how-to-vote'&&<><h2>How to Vote: Step-by-Step</h2><div className="p5-steps">{steps.map((s,i)=><article className="p5-card" key={s}><span className="p5-step">{i+1}</span><h3>{s}</h3><p>Follow your school&apos;s authorized instructions when this step becomes available.</p></article>)}</div><div className="p5-three"><section className="p5-card"><h2>Important Reminders</h2><p>One eligible student, one ballot per election.</p></section><section className="p5-card"><h2>Privacy</h2><p>Ballot privacy requires an independently reviewed design.</p></section><section className="p5-card"><h2>Need Assistance?</h2><Link href="/contact-us">Contact Organizer</Link></section></div></>}
+@@ -28,4 +30,5 @@ export default function PublicSite({page}:{page:string}){const pathname=usePathn
+ {page==='announcements'&&<><div className="p5-filters">{['All','Election Updates','Reminders','Schedule','Guidelines','Results','General'].map(f=><button type="button" className={filter===f?'active':''} onClick={()=>setFilter(f)} key={f}>{f}</button>)}<input aria-label="Search announcements" placeholder="Search announcements" value={query} onChange={e=>setQuery(e.target.value)}/></div><div className="p5-two"><section>{announcements.filter(a=>(filter==='All'||filter===a.category)&&a.title.toLowerCase().includes(query.toLowerCase())).map(a=><article className="p5-card" key={a.title}><h2>{a.title}</h2><p>{a.category} · {a.date}</p><p>Sample announcement. Details will be managed in a later phase.</p></article>)}</section><aside className="p5-card"><h2>Pinned Announcement</h2><p>School Voting student council election preview.</p></aside></div></>}
+ {page==='about'&&<><div className="p5-three">{[['Mission','Make school participation accessible and secure.'],['Vision','Every student voice is heard.'],['Values','Integrity, transparency and inclusion.']].map(([a,b])=><section className="p5-card" key={a}><h2>{a}</h2><p>{b}</p></section>)}</div><Stats/><section className="p5-card"><h2>Why School Voting?</h2><p>Built to support trustworthy student leadership elections.</p></section></>}
+ {page==='vote-now'&&<><div className="p5-steps">{['Verify Identity','Select Candidates','Review Ballot','Submit Vote','Confirmation'].map((s,i)=><div className="p5-card" key={s}><span className="p5-step">{i+1}</span><b>{s}</b></div>)}</div><div className="p5-vote"><section className="p5-card"><h2>Student Verification</h2><p>Not yet enabled.</p><input disabled placeholder="Student ID verification unavailable"/><button className="p5-primary" type="button" onClick={unavailable}>Verify Student ID</button></section><section className="p5-card"><h2>Candidate Selection</h2><p>Candidate selection requires verified identity and a secure voting protocol.</p></section><aside className="p5-card"><h2>Your Ballot</h2><p>No selections</p><button className="p5-outline" type="button" onClick={unavailable}>Review My Ballot</button></aside></div></>}
+-</div></>}</main><footer className="p5-footer"><div className="p5-container p5-footrow"><Link href="/" className="p5-brand"><span className="p5-logo"><GraduationCap size={27}/></span><span><b>School Voting</b><small>Your School. Your Voice. Our Future.</small></span></Link><nav className="p5-footnav" aria-label="Footer"><Link href="/privacy-policy">Privacy Policy</Link><Link href="/terms">Terms of Use</Link><Link href="/faq">FAQ</Link><Link href="/contact-us">Contact Us</Link></nav><div className="p5-social">{socials.map(([label,href,Icon])=><a key={label} href={href||'#'} aria-label={label} {...(href?{target:'_blank',rel:'noopener noreferrer'}:{})}><Icon size={22}/></a>)}</div><span className="p5-script">Stronger Students<br/>A Brighter Tomorrow</span></div></footer>{message&&<div className="p5-toast" role="status">{message}<button type="button" onClick={()=>setMessage('')} aria-label="Dismiss">×</button></div>}</div>}
+\ No newline at end of file
++</div></>}</main><footer className="p5-footer"><div className="p5-container p5-footrow"><Link href="/" className="p5-brand"><span className="p5-logo"><GraduationCap size={27}/></span><span><b>School Voting</b><small>Your School. Your Voice. Our Future.</small></span></Link><nav className="p5-footnav" aria-label="Footer"><Link href="/privacy-policy">Privacy Policy</Link><Link href="/terms">Terms of Use</Link><Link href="/faq">FAQ</Link><Link href="/contact-us">Contact Us</Link></nav><div className="p5-social">{socials.map(([label,href,Icon])=><a key={label} href={href||'#'} aria-label={label} {...(href?{target:'_blank',rel:'noopener noreferrer'}:{})}><Icon size={22}/></a>)}</div><span className="p5-script">Stronger Students<br/>A Brighter Tomorrow</span></div></footer>{message&&<div className="p5-toast" role="status">{message}<button type="button" onClick={()=>setMessage('')} aria-label="Dismiss">×</button></div>}</div>}
++export default function PublicSite({page,data}:{page:string;data?:MobileData}){return <><div className="pd-only"><DesktopSite page={page}/></div><div className="pm-only"><MobileSite page={page} data={data??{}}/></div></>}
+diff --git a/src/lib/public-mobile-data.ts b/src/lib/public-mobile-data.ts
+new file mode 100644
+index 0000000..c53d678
+--- /dev/null
++++ b/src/lib/public-mobile-data.ts
+@@ -0,0 +1,51 @@
++import 'server-only';
++import { createClient } from '@supabase/supabase-js';
++import { publicCandidates, publicElections } from './public-election-data';
++
++/** Read-only public data for the mobile pages. Each field is null when it could not be loaded. */
++export type MobileData = {
++  elections?: { title: string; status: string; dates: string }[] | null;
++  candidates?: { name: string; position: string; party: string; slogan: string; photo: string | null }[] | null;
++  announcements?: { title: string; body: string; category: string; date: string }[] | null;
++  turnout?: { voted: number; eligible: number } | null;
++};
++type Key = 'elections' | 'candidates' | 'announcements' | 'turnout';
++
++function db() {
++  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
++  if (!url || !key) return null;
++  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
++}
++
++async function announcements() {
++  const c = db(); if (!c) return null;
++  const { data, error } = await c.from('announcements').select('title,body,category,pinned,published_at')
++    .not('published_at', 'is', null).lte('published_at', new Date().toISOString())
++    .order('pinned', { ascending: false }).order('published_at', { ascending: false }).limit(30);
++  if (error) return null;
++  return (data ?? []).map((a) => ({
++    title: a.title as string, body: a.body as string, category: (a.category as string) || 'General',
++    date: new Date(a.published_at as string).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
++  }));
++}
++
++async function turnout() {
++  const c = db(); if (!c) return null;
++  const { data: live } = await c.from('elections').select('id').eq('status', 'ongoing').limit(100);
++  const ids = (live ?? []).map((e) => e.id as string);
++  if (!ids.length) return null;
++  const { data, error } = await c.from('election_statistics').select('eligible_count,voted_count').in('election_id', ids);
++  if (error || !data?.length) return null;
++  const eligible = data.reduce((s, r) => s + (r.eligible_count as number), 0);
++  const voted = data.reduce((s, r) => s + (r.voted_count as number), 0);
++  return eligible > 0 ? { voted, eligible } : null;
++}
++
++export async function getMobileData(keys: Key[]): Promise<MobileData> {
++  const run = { elections: publicElections, candidates: publicCandidates, announcements, turnout } as const;
++  const out: MobileData = {};
++  await Promise.all(keys.map(async (k) => {
++    try { (out as Record<string, unknown>)[k] = await run[k](); } catch { (out as Record<string, unknown>)[k] = null; }
++  }));
++  return out;
++}
