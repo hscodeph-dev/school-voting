@@ -128,16 +128,23 @@ function Home({data}: {data: MobileData}) {
 }
 
 /* ---------- Elections ---------- */
+const FILTERS = [['All', 'All Elections', ''], ['Ongoing', 'Ongoing', '#17a05d'], ['Upcoming', 'Upcoming', '#1257e0'], ['Paused', 'Paused', '#f5b82e'], ['Completed', 'Completed', '#6b7280']] as const;
 function Elections({data}: {data: MobileData}) {
   const all = data.elections ?? [];
-  const statuses = ['All', ...Array.from(new Set(all.map(e => e.status)))];
   const [f, setF] = useState('All');
+  const count = (k: string) => (k === 'All' ? all.length : all.filter(e => e.status === k).length);
   const list = all.filter(e => f === 'All' || e.status === f);
-  if (!all.length) return <Empty data={data.elections} none="No elections have been published yet." />;
   return (
     <>
-      <Chips items={statuses} value={f} onChange={setF} label="Filter elections" />
-      <div className="pm-stack">{list.map(e => <ElectionCard key={e.title + e.dates} e={e} />)}</div>
+      <div className={count('Paused') > 0 ? 'pm-filt five' : 'pm-filt'} role="tablist" aria-label="Filter elections">
+        {FILTERS.filter(([k]) => k !== 'Paused' || count(k) > 0).map(([k, label, dot]) => (
+          <button key={k} type="button" role="tab" aria-selected={f === k} className={f === k ? 'on' : ''} onClick={() => setF(k)}>
+            {dot && <i style={{background: dot}} aria-hidden="true" />}
+            {k === 'All' ? label : `${label} (${count(k)})`}
+          </button>))}
+      </div>
+      {list.length ? <div className="pm-stack">{list.map(e => <ElectionCard key={e.title + e.dates} e={e} />)}</div>
+        : <Empty data={all.length ? [] : data.elections} none={all.length ? `No ${f.toLowerCase()} elections.` : 'No elections have been published yet.'} />}
     </>
   );
 }

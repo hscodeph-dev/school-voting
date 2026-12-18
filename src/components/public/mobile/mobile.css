@@ -194,3 +194,12 @@
 .pm-people em,.pm-prof span{color:var(--blue)}
 .pm-actions3>span{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--blue);color:#fff;border-radius:18px;padding:14px 4px;font-weight:700;font-size:12px;text-align:center}
 .pm-empty{border:1px dashed #c3cfe6;background:transparent}
+
+/* elections filter bar: wraps into a grid so every filter is visible */
+.pm{overflow-x:clip}
+.pm-filt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pm-filt.five button:first-child{grid-column:1/-1}
+.pm-filt button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;padding:8px 10px;border:1px solid #d3dcec;border-radius:12px;background:#fff;font-size:14.5px;font-weight:700;line-height:1.2;text-align:center;color:var(--ink)}
+.pm-filt button i{width:11px;height:11px;border-radius:50%;flex:none}
+.pm-filt button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.pm-filt button.on i{box-shadow:0 0 0 2px #fff}
