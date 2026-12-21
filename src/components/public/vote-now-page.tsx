@@ -1,58 +1,165 @@
 'use client';
 import Image from 'next/image';
-import {useState} from 'react';
+import Link from 'next/link';
+import {useRouter} from 'next/navigation';
+import {useEffect, useMemo, useState} from 'react';
 import {
-  CalendarDays, Check, ChevronRight, CircleCheck, FileText, Info, Lightbulb, Lock,
-  ChartNoAxesColumnIncreasing, ScanQrCode, ShieldCheck, Users, UserRound,
+  CalendarDays, Check, ChevronRight, CircleCheck, ClipboardCheck, ChartNoAxesColumnIncreasing,
+  FileText, Info, Lightbulb, Lock, ScanQrCode, ShieldCheck, UserRound, Users,
 } from 'lucide-react';
+import {validateBallot, type CandidateRef, type PositionRule} from '@/lib/voting/ballot-rules';
+import {loadDraft, saveDraft} from '@/lib/voting/ballot-draft';
+import {hasPending} from '@/lib/voting/pending-submission';
 import './vote-now-page.css';
+import './vote-now-ballot.css';
 
-const stepsList = ['Verify Identity', 'Select Candidates', 'Review Ballot', 'Submit Vote', 'Confirmation'];
-
-const positions = [
-  'President', 'Vice President', 'Secretary', 'Treasurer', 'Auditor',
-  'Public Information Officer', 'Grade 12 Representative',
-];
-
-// Demonstration data only. Replace with real candidate data in a later phase.
-const candidates = [
-  {id: 'juan', name: 'Juan Dela Cruz', party: 'STEM Party', slogan: ['A Stronger', 'Student Community'], img: '/images/home/juan.jpg'},
-  {id: 'maria', name: 'Maria Santos', party: 'Unity Party', slogan: ['Progress', 'With You'], img: '/images/home/maria.jpg'},
-  {id: 'pedro', name: 'Pedro Reyes', party: 'Forward Party', slogan: ['A New Vision', 'A Brighter Tomorrow'], img: '/images/home/pedro.jpg'},
-];
-
-const shortPos: Record<string, string> = {
-  'Public Information Officer': 'P.I.O.',
-  'Grade 12 Representative': 'Grade 12 Rep',
-};
+const steps = ['Verify Identity', 'Select Candidates', 'Review Ballot', 'Submit Vote', 'Confirmation'];
 
 const features = [
   {icon: ShieldCheck, title: 'Secure & Fair', text: 'One student, one vote'},
   {icon: Lock, title: 'Anonymous', text: 'Your identity and vote are private'},
   {icon: ChartNoAxesColumnIncreasing, title: 'Real-Time Results', text: 'See live counts after voting'},
-  {icon: Users, title: 'Your Voice Matters', text: 'Help build a better school'},
+  {icon: CircleCheck, title: 'Your Voice Matters', text: 'Help build a better school'},
 ];
 
-const verifiedInfo = [
-  ['Student ID', '2026-00125'],
-  ['Grade Level', 'Grade 12'],
-  ['Section', 'STEM-A'],
-  ['Status', 'Eligible to Vote'],
-];
+const countdownLabels = ['Days', 'Hours', 'Minutes', 'Seconds'];
+const SESSION_KEY = 'sv_prefill_student_id';
+const CARD_TINTS = ['#8cc4f7', '#f6a7bb', '#9fd9b3', '#f7d38c', '#c9b8f5', '#f5c2a8'];
+
+type Position = {id: string; title: string; minSelections: number; maxSelections: number; allowAbstain: boolean};
+type Candidate = {
+  id: string; candidateNumber: number; name: string; party: string; slogan: string;
+  photoUrl: string | null; positionIds: string[];
+};
+type BallotData = {
+  votingEnabled: boolean;
+  issued: boolean;
+  profile: {fullName: string; studentCode: string; grade: string; section: string};
+  open: boolean;
+  election: {id: string; title: string; status: string; startsAt: string | null; endsAt: string | null};
+  positions: Position[];
+  candidates: Candidate[];
+};
+type Load =
+  | {status: 'loading'}
+  | {status: 'verify'}
+  | {status: 'error'; message: string}
+  | {status: 'ready'; data: BallotData};
+
+const dateRange = (a: string | null, b: string | null) => {
+  const o: Intl.DateTimeFormatOptions = {month: 'short', day: 'numeric', year: 'numeric'};
+  const f = (s: string | null) => (s ? new Date(s).toLocaleDateString('en-US', o) : '');
+  return [f(a), f(b)].filter(Boolean).join(' - ') || 'Dates not set yet';
+};
+
+function countdown(endsAt: string | null, now: number) {
+  if (!endsAt) return null;
+  const s = Math.floor(Math.max(0, new Date(endsAt).getTime() - now) / 1000);
+  return [
+    String(Math.floor(s / 86400)).padStart(2, '0'),
+    String(Math.floor((s % 86400) / 3600)).padStart(2, '0'),
+    String(Math.floor((s % 3600) / 60)).padStart(2, '0'),
+    String(s % 60).padStart(2, '0'),
+  ];
+}
+
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase() ?? '').join('');
 
 export default function VoteNowPage() {
-  const [activePosition, setActivePosition] = useState('President');
-  const [selected, setSelected] = useState<Record<string, string>>({});
+  const router = useRouter();
+  const [load, setLoad] = useState<Load>({status: 'loading'});
+  const [studentId, setStudentId] = useState('');
+  const [hint, setHint] = useState('');
+  const [pickHint, setPickHint] = useState('');
+  const [activePosition, setActivePosition] = useState('');
+  const [selected, setSelected] = useState<Record<string, string[]>>({});
+  const [now, setNow] = useState<number>(() => Date.now());
 
-  const selectedCount = Object.keys(selected).length;
+  // The ballot is only served to a verified student session (Phase 7); otherwise we show the verify form.
+  useEffect(() => {
+    // A ballot was issued but never confirmed: finish it on the review page instead of asking to verify again.
+    if (hasPending()) { router.replace('/vote/review'); return; }
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/vote/ballot', {cache: 'no-store', credentials: 'same-origin'});
+        if (cancelled) return;
+        if (res.status === 401 || res.status === 403) { setLoad({status: 'verify'}); return; }
+        if (!res.ok) { setLoad({status: 'error', message: 'The ballot could not be loaded. Please try again later.'}); return; }
+        const data = (await res.json()) as BallotData;
+        const draft = loadDraft();
+        if (draft && draft.electionId === data.election.id) {
+          const valid = new Set(data.positions.map(p => p.id));
+          const kept: Record<string, string[]> = {};
+          for (const [pos, ids] of Object.entries(draft.selections)) if (valid.has(pos)) kept[pos] = ids;
+          setSelected(kept);
+        }
+        setActivePosition(data.positions[0]?.id ?? '');
+        setLoad({status: 'ready', data});
+      } catch {
+        if (!cancelled) setLoad({status: 'error', message: 'The ballot could not be loaded. Please check your connection.'});
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [router]);
 
-  function toggle(position: string, id: string) {
-    setSelected(prev => {
-      const next = {...prev};
-      if (next[position] === id) delete next[position];
-      else next[position] = id;
-      return next;
-    });
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const data = load.status === 'ready' ? load.data : null;
+
+  const rules: PositionRule[] = useMemo(() => (data?.positions ?? []).map(p => ({
+    id: p.id, minSelections: p.minSelections, maxSelections: p.maxSelections, allowAbstain: p.allowAbstain,
+  })), [data]);
+  const refs: CandidateRef[] = useMemo(() => (data?.candidates ?? []).map(c => ({
+    id: c.id, positionIds: c.positionIds, approved: true,
+  })), [data]);
+  const problems = useMemo(() => (data ? validateBallot(rules, refs, selected) : []), [data, rules, refs, selected]);
+
+  // Selections are kept in this browser tab only (session storage) so the review page can read them.
+  useEffect(() => {
+    if (data) saveDraft({electionId: data.election.id, selections: selected});
+  }, [data, selected]);
+
+  function verify() {
+    const id = studentId.trim();
+    if (id.length < 3) { setHint('Enter your Student ID to continue.'); return; }
+    try { sessionStorage.setItem(SESSION_KEY, id.slice(0, 60)); } catch { /* the verify page asks again */ }
+    router.push('/student/verify');
+  }
+
+  if (load.status === 'loading') {
+    return <div className="vnp"><div className="vnp-wrap vnp-status"><p>Loading your ballot...</p></div></div>;
+  }
+  if (load.status === 'error') {
+    return <div className="vnp"><div className="vnp-wrap vnp-status"><p role="alert">{load.message}</p></div></div>;
+  }
+
+  const positions = data?.positions ?? [];
+  const candidates = data?.candidates ?? [];
+  const active = positions.find(p => p.id === activePosition) ?? positions[0];
+  const activeCandidates = active ? candidates.filter(c => c.positionIds.includes(active.id)) : [];
+  const selectedCount = positions.filter(p => (selected[p.id]?.length ?? 0) > 0).length;
+  const clock = data ? countdown(data.election.endsAt, now) : null;
+  const locked = !data || !data.open || data.issued || !data.votingEnabled;
+  const activeStep = data ? 1 : 0;
+
+  function toggle(p: Position, candidateId: string) {
+    const cur = selected[p.id] ?? [];
+    let next: string[];
+    if (cur.includes(candidateId)) next = cur.filter(x => x !== candidateId);
+    else if (p.maxSelections === 1) next = [candidateId];
+    else if (cur.length < p.maxSelections) next = [...cur, candidateId];
+    else { setPickHint(`You can select up to ${p.maxSelections} candidates for ${p.title}. Deselect one first.`); return; }
+    setPickHint('');
+    setSelected(prev => ({...prev, [p.id]: next}));
+  }
+
+  function review() {
+    if (problems.length > 0 || !data) return;
+    router.push('/vote/review');
   }
 
   return (
@@ -61,111 +168,132 @@ export default function VoteNowPage() {
       <section className="vnp-hero">
         <div className="vnp-wrap vnp-hero-grid">
           <div className="vnp-hero-copy">
-            <p className="vnp-kicker">Student Council Election 2026</p>
+            <p className="vnp-kicker">{data ? data.election.title : 'Your School Election'}</p>
             <h1>Vote <span>Now</span></h1>
             <p className="vnp-lead">Choose today. A brighter tomorrow.</p>
             <p className="vnp-sub">Select your student leaders and help shape a stronger, more united school community.</p>
           </div>
           <div className="vnp-hero-art" aria-hidden="true">
             <Image
-              src="/images/how-to-vote/hero.jpg"
+              src="/images/vote-now/hero-building.jpg"
               alt=""
               fill
               priority
-              sizes="(max-width: 900px) 100vw, 55vw"
+              sizes="(max-width: 900px) 100vw, 60vw"
               className="vnp-hero-photo"
             />
-            <span className="vnp-handwrite">Your Vote<br />Builds<br />a Better<br />Tomorrow</span>
-            <blockquote className="vnp-quote">
-              <span className="vnp-quote-mark">&ldquo;</span>
-              <p>Same Students.<br />Brighter Tomorrows.</p>
-            </blockquote>
+            <span className="vnp-handwrite">Your Vote Builds<br />a Better<br />Tomorrow</span>
           </div>
         </div>
       </section>
 
-      {/* ---------- Progress stepper ---------- */}
       <div className="vnp-wrap">
+        {/* ---------- Progress stepper ---------- */}
         <ol className="vnp-stepper" aria-label="Voting progress">
-          {stepsList.map((s, i) => (
-            <li key={s} className={i === 0 ? 'vnp-step is-active' : 'vnp-step'}>
+          {steps.map((s, i) => (
+            <li key={s} className={i === activeStep ? 'vnp-step is-active' : 'vnp-step'}>
               <span className="vnp-step-num">{i + 1}</span>
               <span className="vnp-step-label">{s}</span>
             </li>
           ))}
         </ol>
 
-        {/* ---------- Main three-column layout ---------- */}
         <div className="vnp-layout">
           {/* Left: student verification */}
           <aside className="vnp-card vnp-verify">
             <div className="vnp-card-head">
-              <span className="vnp-icon-lg"><UserRound size={24} /></span>
+              <span className="vnp-icon-lg"><UserRound size={22} /></span>
               <div>
                 <h2>Student Verification</h2>
-                <p>Enter your Student ID to start voting.</p>
+                <p>{data ? 'Your identity has been verified.' : 'Enter your Student ID to start voting.'}</p>
               </div>
             </div>
 
             <label className="vnp-label" htmlFor="vnp-student-id">Student ID</label>
             <div className="vnp-input">
               <UserRound size={18} />
-              <input id="vnp-student-id" defaultValue="2026-00125" readOnly />
-              <CircleCheck size={18} className="vnp-input-ok" />
+              <input
+                id="vnp-student-id"
+                value={data ? data.profile.studentCode : studentId}
+                placeholder="e.g. 2026-00125"
+                autoComplete="off"
+                spellCheck={false}
+                readOnly={!!data}
+                onChange={e => { setStudentId(e.target.value); setHint(''); }}
+                onKeyDown={e => { if (!data && e.key === 'Enter') verify(); }}
+              />
+              {data && <CircleCheck size={18} className="vnp-input-ok" />}
             </div>
-            <button type="button" className="vnp-btn-primary" disabled>Verify Student ID</button>
+            {hint && <p className="vnp-hint" role="alert">{hint}</p>}
+            {data
+              ? <button type="button" className="vnp-btn-primary" disabled>Verified</button>
+              : <button type="button" className="vnp-btn-primary" onClick={verify}>Verify Student ID</button>}
 
             <div className="vnp-or"><span>or</span></div>
-            <button type="button" className="vnp-btn-outline" disabled>
+            <button type="button" className="vnp-btn-outline" disabled title="Not available yet">
               <ScanQrCode size={18} /> Scan Student ID (QR Code)
             </button>
 
-            <div className="vnp-verified">
-              <div className="vnp-verified-head">
-                <span className="vnp-check-lg"><Check size={22} strokeWidth={3} /></span>
+            {data ? (
+              <div className="vnp-verified">
+                <div className="vnp-verified-head">
+                  <span className="vnp-check-lg"><Check size={22} strokeWidth={3} /></span>
+                  <div>
+                    <strong>Identity Verified!</strong>
+                    <p>Welcome, <b>{data.profile.fullName}</b></p>
+                  </div>
+                </div>
+                <dl>
+                  <div><dt>Student ID</dt><dd>{data.profile.studentCode}</dd></div>
+                  <div><dt>Grade Level</dt><dd>{data.profile.grade || '—'}</dd></div>
+                  <div><dt>Section</dt><dd>{data.profile.section || '—'}</dd></div>
+                  <div><dt>Status</dt><dd>{data.issued ? 'Ballot already received' : 'Eligible to Vote'}</dd></div>
+                </dl>
+              </div>
+            ) : (
+              <div className="vnp-unverified">
+                <Info size={16} />
                 <div>
-                  <strong>Identity Verified!</strong>
-                  <p>Welcome, <b>Juan Dela Cruz</b></p>
+                  <strong>Not verified yet</strong>
+                  <p>You will be asked to confirm your identity with a one-time code sent to your school email.</p>
                 </div>
               </div>
-              <dl>
-                {verifiedInfo.map(([k, v]) => (
-                  <div key={k}>
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
+            )}
 
-            <div className="vnp-notyou">
-              <Info size={18} />
-              <div>
-                <strong>Not you?</strong>
-                <a href="#" onClick={e => e.preventDefault()}>Use a different Student ID</a>
+            {data && (
+              <div className="vnp-notyou">
+                <Info size={18} />
+                <div>
+                  <strong>Not you?</strong>
+                  <Link href="/student/verify">Use a different Student ID</Link>
+                </div>
               </div>
-            </div>
+            )}
           </aside>
 
-          {/* Center: election info, positions, candidates */}
+          {/* Center: election header, positions, candidates */}
           <main className="vnp-center">
             <section className="vnp-card vnp-election">
               <div className="vnp-election-main">
-                <span className="vnp-icon-lg vnp-icon-soft"><Users size={28} /></span>
+                <span className="vnp-icon-soft"><Users size={24} /></span>
                 <div>
                   <div className="vnp-election-title">
-                    <h2>Student Council Election 2026</h2>
-                    <span className="vnp-badge-ongoing">Ongoing</span>
+                    <h2>{data ? data.election.title : 'Election'}</h2>
+                    {data && (
+                      <span className={data.open ? 'vnp-badge-ongoing' : 'vnp-badge-closed'}>
+                        {data.open ? 'Ongoing' : 'Closed'}
+                      </span>
+                    )}
                   </div>
-                  <p><CalendarDays size={16} /> Dec 1, 2026 - Dec 5, 2026</p>
-                  <p><Users size={16} /> All Students (Grades 7 - 12)</p>
+                  <p><CalendarDays size={15} /> {data ? dateRange(data.election.startsAt, data.election.endsAt) : 'Verify to see the election dates'}</p>
+                  <p><ClipboardCheck size={15} /> {data ? `${candidates.length} approved candidates` : 'Eligible students only'}</p>
                 </div>
               </div>
               <div className="vnp-countdown">
                 <span>Voting Ends In</span>
                 <div>
-                  {[['03', 'Days'], ['12', 'Hours'], ['28', 'Minutes'], ['45', 'Seconds']].map(([n, l]) => (
-                    <div key={l}><b>{n}</b><small>{l}</small></div>
+                  {countdownLabels.map((label, i) => (
+                    <div key={label}><b>{clock ? clock[i] : '--'}</b><small>{label}</small></div>
                   ))}
                 </div>
               </div>
@@ -173,55 +301,67 @@ export default function VoteNowPage() {
 
             <section className="vnp-card vnp-positions">
               <div className="vnp-card-head">
-                <span className="vnp-icon-lg vnp-icon-soft"><Users size={24} /></span>
+                <span className="vnp-icon-lg"><Users size={22} /></span>
                 <div>
                   <h2>Select a Position</h2>
                   <p>Choose a position to view the candidates running for it.</p>
                 </div>
               </div>
 
-              <div className="vnp-tabs" role="tablist" aria-label="Positions">
-                {positions.map(p => (
-                  <button
-                    key={p}
-                    type="button"
-                    role="tab"
-                    aria-selected={activePosition === p}
-                    className={activePosition === p ? 'vnp-tab is-active' : 'vnp-tab'}
-                    onClick={() => setActivePosition(p)}
-                  >
-                    {shortPos[p] ?? p}
-                  </button>
-                ))}
-              </div>
+              {!data && <p className="vnp-empty">Verify your Student ID to see your ballot.</p>}
+              {data && positions.length === 0 && <p className="vnp-empty">No positions have been published yet.</p>}
 
-              <div className="vnp-cands-head">
-                <h3>Candidates for <span>{activePosition}</span></h3>
-                <small>Select 1 candidate</small>
-                <span className="vnp-required">Required</span>
-              </div>
+              {positions.length > 0 && (
+                <div className="vnp-tabs" role="tablist" aria-label="Positions">
+                  {positions.map(p => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active?.id === p.id}
+                      className={active?.id === p.id ? 'vnp-tab is-active' : 'vnp-tab'}
+                      onClick={() => setActivePosition(p.id)}
+                    >
+                      {p.title}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {active && (
+                <div className="vnp-cands-head">
+                  <h3>Candidates for <span>{active.title}</span></h3>
+                  <small>{active.maxSelections === 1 ? 'Select 1 candidate' : `Select up to ${active.maxSelections}`}</small>
+                  {active.minSelections > 0 && <span className="vnp-required">Required</span>}
+                </div>
+              )}
+              {pickHint && <p className="vnp-hint" role="status">{pickHint}</p>}
+              {active && activeCandidates.length === 0 && (
+                <p className="vnp-empty">No approved candidates are listed for this position yet.</p>
+              )}
 
               <div className="vnp-cands">
-                {candidates.map((c, i) => {
-                  const isSel = selected[activePosition] === c.id;
+                {active && activeCandidates.map((c, i) => {
+                  const isSel = (selected[active.id] ?? []).includes(c.id);
                   return (
                     <article key={c.id} className={isSel ? 'vnp-cand is-selected' : 'vnp-cand'}>
-                      <div className="vnp-cand-photo" style={{background: ['#8cc4f7', '#f6a7bb', '#9fd9b3'][i]}}>
-                        <Image src={c.img} alt={c.name} fill sizes="(max-width: 900px) 60vw, 220px" className="vnp-cand-img" />
-                        <span className="vnp-cand-num">#{i + 1}</span>
+                      <div className="vnp-cand-photo" style={{background: CARD_TINTS[i % CARD_TINTS.length]}}>
+                        {c.photoUrl
+                          // eslint-disable-next-line @next/next/no-img-element
+                          ? <img src={c.photoUrl} alt={c.name} className="vnp-cand-img" loading="lazy" />
+                          : <span className="vnp-cand-initials" aria-hidden="true">{initials(c.name)}</span>}
+                        <span className="vnp-cand-num">#{c.candidateNumber}</span>
                         {isSel && <span className="vnp-cand-check"><Check size={16} strokeWidth={3} /></span>}
                       </div>
                       <h4>{c.name}</h4>
-                      <p className="vnp-party">{c.party}</p>
-                      <p className="vnp-slogan">&ldquo;{c.slogan[0]}<br />{c.slogan[1]}&rdquo;</p>
-                      <button type="button" className="vnp-profile-btn" disabled>
-                        <FileText size={15} /> View Profile
-                      </button>
+                      <p className="vnp-party">{c.party || '\u00a0'}</p>
+                      {c.slogan && <p className="vnp-slogan">&ldquo;{c.slogan}&rdquo;</p>}
                       <button
                         type="button"
                         className={isSel ? 'vnp-select-btn is-on' : 'vnp-select-btn'}
-                        onClick={() => toggle(activePosition, c.id)}
+                        onClick={() => toggle(active, c.id)}
                         aria-pressed={isSel}
+                        disabled={locked}
                       >
                         {isSel ? <><CircleCheck size={17} /> Selected</> : <><span className="vnp-radio" /> Select Candidate</>}
                       </button>
@@ -229,63 +369,80 @@ export default function VoteNowPage() {
                   );
                 })}
               </div>
+
+              {data && !data.open && <p className="vnp-notice">Voting is not open for this election right now.</p>}
+              {data && data.issued && <p className="vnp-notice">You have already received your ballot for this election. Thank you for voting.</p>}
+              {data && !data.votingEnabled && <p className="vnp-notice">Online voting is not open yet. Your selections are saved only on this device.</p>}
             </section>
           </main>
 
           {/* Right: ballot summary */}
           <aside className="vnp-card vnp-ballot">
             <div className="vnp-ballot-head">
-              <h2><FileText size={24} /> Your Ballot</h2>
+              <div className="vnp-ballot-title">
+                <span className="vnp-icon-lg"><FileText size={22} /></span>
+                <h2>Your Ballot</h2>
+              </div>
               <span className="vnp-count">{selectedCount} of {positions.length} selected</span>
             </div>
-            <ul className="vnp-ballot-list">
-              {positions.map(p => {
-                const pick = candidates.find(c => c.id === selected[p]);
-                return (
-                  <li key={p}>
-                    <button type="button" className="vnp-ballot-row" onClick={() => setActivePosition(p)}>
-                      <span className={pick ? 'vnp-radio-sm is-on' : 'vnp-radio-sm'} />
-                      <span className="vnp-ballot-text">
-                        <b>{p}</b>
-                        <small>{pick ? pick.name : <><CircleCheck size={13} className="vnp-dot" /> Not selected</>}</small>
-                      </span>
-                      <ChevronRight size={18} />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+
+            {positions.length > 0 && (
+              <ul className="vnp-ballot-list">
+                {positions.map(p => {
+                  const picks = (selected[p.id] ?? []).map(id => candidates.find(c => c.id === id)).filter(Boolean) as Candidate[];
+                  return (
+                    <li key={p.id}>
+                      <button type="button" className="vnp-ballot-row" onClick={() => setActivePosition(p.id)}>
+                        <span className={picks.length ? 'vnp-radio-sm is-on' : 'vnp-radio-sm'} />
+                        <span className="vnp-ballot-text">
+                          <b>{p.title}</b>
+                          <small>
+                            {picks.length
+                              ? picks.map(c => c.name).join(', ')
+                              : <><CircleCheck size={13} className="vnp-dot" /> {p.minSelections > 0 && !p.allowAbstain ? 'Required' : 'Not selected'}</>}
+                          </small>
+                        </span>
+                        <ChevronRight size={18} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
 
             <div className="vnp-reminder">
-              <div className="vnp-reminder-head"><Lightbulb size={18} /> <b>Reminder:</b></div>
+              <div className="vnp-reminder-head"><Lightbulb size={16} /> <b>Reminder:</b></div>
               <ul>
-                <li>Select one (1) candidate per position.</li>
+                <li>Select one (1) candidate per position, unless the rules say otherwise.</li>
                 <li>You can review your selections before submitting.</li>
                 <li>Your vote is anonymous and cannot be changed once submitted.</li>
               </ul>
             </div>
 
-            <button type="button" className="vnp-review-btn" disabled>
+            <button type="button" className="vnp-review-btn" onClick={review} disabled={problems.length > 0 || locked}>
               Review My Ballot <ChevronRight size={18} />
             </button>
+            {data && locked && !data.votingEnabled && (
+              <p className="vnp-review-note">Online voting is not open yet, so ballot review is turned off.</p>
+            )}
           </aside>
-        </div>
 
-        {/* ---------- Feature strip ---------- */}
-        <section className="vnp-features" aria-label="Voting assurances">
-          {features.map(f => {
-            const Icon = f.icon;
-            return (
-              <div key={f.title} className="vnp-feature">
-                <span className="vnp-feature-icon"><Icon size={24} /></span>
-                <div>
-                  <b>{f.title}</b>
-                  <small>{f.text}</small>
+          {/* Feature strip */}
+          <section className="vnp-features" aria-label="Voting assurances">
+            {features.map(f => {
+              const Icon = f.icon;
+              return (
+                <div key={f.title} className="vnp-feature">
+                  <span className="vnp-feature-icon"><Icon size={22} /></span>
+                  <div>
+                    <b>{f.title}</b>
+                    <small>{f.text}</small>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </section>
+              );
+            })}
+          </section>
+        </div>
       </div>
     </div>
   );

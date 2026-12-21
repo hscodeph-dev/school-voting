@@ -1,0 +1,97 @@
+# File manifest: School Voting Phase 9 (blind-signature design)
+
+Regenerated after the organizer password-change and sign-in redesign pass. Verify a file with `sha256sum <file>`.
+Removed: `src/lib/voting.ts`, migration `202612170001` (hashed tokens), its SQL and concurrency tests,
+`docs/PHASE9_PRIVACY_REVIEW.md`, `MANIFEST.sha256`, `install-phase9.sh`, `CLAUDE_PHASE9_COMPLETION_PROMPT.md`, `mobile-view.patch`.
+Added: `202612200001_phase9_remove_option_b.sql`, `202612210001_phase9_vote_tracking.sql`, the vote tracking and
+completion routes, the Voting status panel, and their tests.
+
+| File | SHA-256 |
+|---|---|
+| `.env.example` | `98190d8ee170ca7a631621b3bd6426ae8671f635edbcf5d93a3c346167db4ae5` |
+| `PHASE9_COMPLETION_GUIDE.md` | `75bdbf16f5d4d428dd95ffc69d8ac252b7f01f2c94bcd58dfa8c3b200ccdff47` |
+| `README.md` | `743307b747dff2ddac3f15858abc1801abaf734cc07cf0bc295fdbccd12dbc93` |
+| `docs/PHASE9_INSTALL.md` | `96e13a2712176791c0a682abafc55b41e1f2718af52a918423553a127ac57a36` |
+| `docs/PHASE9_PRIVACY_DESIGN.md` | `a4c4bcedf37b3de79f4eafa1c71141cfd725b5993fe0506621ad66edee88403b` |
+| `docs/PHASE9_TEST_RESULTS.md` | `cb13d6ab8b2c284c7cc7adc0189fa0190b3bdb26cfbc0b2bc67f111c0b75bf2e` |
+| `package-lock.json` | `51d6e71fcc04e3cd45cf27bf094286b2101c59f4319fc942939de906d1f5dd0c` |
+| `package.json` | `83de0c61cc7d6bdc26e4dd17e1b5e6d7328e51e9c728797b37f92822670c8c27` |
+| `scripts/generate-election-ballot-key.ts` | `4bef8979d6c07adf581aa0ca6bfe62f7fb52c3f716af935922cd79da0b0057de` |
+| `src/app/admin/elections/[id]/election-detail.tsx` | `d35a145ae504fa01bfad8d985bebde8b9a3b65628b26f6727e7a7172df892383` |
+| `src/app/admin/elections/[id]/voting-status-panel.tsx` | `a84623f1b2118276196bc7b12b67a0dfc1c241090d1486b1d928d73f2a4a96aa` |
+| `src/app/admin/elections/[id]/voting-status.css` | `21287983bbd35c3d9347e7421845a0c0e593645119954134fcecf9cef54d7e6f` |
+| `src/app/admin/organizer-assignments/organizer-assignments.tsx` | `3bbb08a60226b4ec2eac0a659b5635327f5c714f0454d49ffcc14e2e200b4cc7` |
+| `src/app/admin/organizer-assignments/page.tsx` | `eb08273b5f82fc3a738ed89b0d13e90897976d23011be13761a24aec1e6e928f` |
+| `src/app/admin/organizers/organizer-management.css` | `23bea13f5e9074792cd2206ea5beca06dcbf03f41213f40b726e5a34f528dd75` |
+| `src/app/admin/organizers/organizer-manager.tsx` | `a7fc8491cf9003889c1cd8e4fb35d6e38f2e699167836e8b32225218849f6db2` |
+| `src/app/admin/organizers/page.tsx` | `0a23ca1d0e737428a1489e23855883fa84b0737dd9263e821f8cbc049575a6c0` |
+| `src/app/api/admin/elections/[id]/route.ts` | `f2d6d0e429f8eb80ecf8c5f273d36ad9a98a6b7cc68f9674c57a5d4b25993254` |
+| `src/app/api/admin/elections/[id]/voting/clear/route.ts` | `2304236c98534d24535fe9bb9d6f295e46f895a865c2e0e437b284766aeb540e` |
+| `src/app/api/admin/elections/[id]/voting/route.ts` | `b9f08f5201c1bfd1ca799a4c0601bb1903a337084ae75326fe098771f5d7af33` |
+| `src/app/api/admin/organizers/[id]/reset-password/route.ts` | `f6b8aa111b0dcaf5d23a328894cc6fe098fdf6bb21125c88d7ae458cf497a00f` |
+| `src/app/api/admin/organizers/[id]/route.ts` | `ad54a721490e922e1fe9eb7bb93aa2075f216f35933c3ec843aa2799d46a6c05` |
+| `src/app/api/admin/organizers/route.ts` | `fe4760022822a116d48f604a1cfcb1c73a1241bbd3b7fffebd9b87a155a32f6c` |
+| `src/app/api/auth/change-password/route.ts` | `156033b0f67d177796f11e3844a19f43332cde0a47716f5a2d7803f3b90db72a` |
+| `src/app/api/auth/update-password/route.ts` | `faafe41d78b10995a43ecc7e511a11116da497e5a02bf0c6fbf7f80b2b25373f` |
+| `src/app/api/vote/ballot/route.ts` | `6ad50ba4b4bf266220fd8def964a223dc5d8a63ac121c2d7f79cf2e3f998eb3d` |
+| `src/app/api/vote/complete/route.ts` | `6881b9dc706d19c8a7d428606e19ef3cf759567c7b387e0e8b9624023a520f00` |
+| `src/app/api/vote/submit/route.ts` | `6423c06db284fbd2defb2b654641cdeb9a17de3749c4e0cbcc9eb654043b0e84` |
+| `src/app/api/vote/token/route.ts` | `66b5bc75e1cdea02d25ed5135c617ea3fc50988bfaa059f386ec0a50272f52e8` |
+| `src/app/auth-form.tsx` | `c224d8c82d0c23150bb754064e96adb5d5a4cce0f446dafc60de70bae990bef5` |
+| `src/app/auth-styles.css` | `521bdf25fda69fc94569fde83b47fd2af1faff089552c561392663894453dea5` |
+| `src/app/forgot-password/page.tsx` | `e5d61649387b8a738fbb6adee02bae4db4cbb8423f63be1eb8bea0078abaae0b` |
+| `src/app/organizer/layout.tsx` | `cdf760d81c5cddc08845aace7ec092909e3866ebb2c1b2e98003a0e7fb0febf8` |
+| `src/app/reset-password/page.tsx` | `2e2cb31a1d8502b25e8c5380330e6d2008aa1df23807b70327be5adc2f2b94fa` |
+| `src/app/student/_components/student-flow.css` | `20acce644c12dff956ea8f50f5f7fbea40ced552cc869c37d7b79f55cbd082ac` |
+| `src/app/student/identity/page.tsx` | `053c2a48d2eb914d1d2399136f10348055f926ad9d9447e8a0c39e0cbab1d0dd` |
+| `src/app/vote/confirmation/page.tsx` | `343d2d11efabda55d13c4ce28cb3544c85c7210822ca36a5ecdeada4a008e34a` |
+| `src/app/vote/review/page.tsx` | `6d80138a66370597e2fe39fb6c571932dc9850d158b0505bf40a68aa8c9bafd9` |
+| `src/components/admin/api.ts` | `ded6bddcf7a58555496ee85c731afe51ed329ebe2d1731c4a4c4c2fa8e987b1d` |
+| `src/components/admin/super-admin-frame.tsx` | `150e14d4e910046568b637dc6d92e2a2aecc528ab11ca874fb5a32e33fde8e38` |
+| `src/components/auth/auth-shell.tsx` | `1ca23be4d21ffa09cb8880f00400e31199cfc0084608865b0790339b235ca494` |
+| `src/components/auth/force-password-change.tsx` | `0c6c6f120f3dc1d9b0049faffd1ac7acff6202721271c430b00067b933465862` |
+| `src/components/auth/password-fields.tsx` | `099273fe2fa955c261531dce8a661ea0c8ed184ede21c3242b413f78611b1e46` |
+| `src/components/public/vote-now-ballot.css` | `6ffbbd991eb67560d1316101f7c7f8317721b38a9ad707f9eb20c0d787a61938` |
+| `src/components/public/vote-now-page.css` | `773a0f360385f7add3eac30f55a75dd8f5b52ac80ab10e76a81392b1b959b173` |
+| `src/components/public/vote-now-page.tsx` | `d793fa558e62d617a88fbb89d5591d9073a4cffd5d49e754591e2f3d7f7e45b8` |
+| `src/components/voting/ballot-review.tsx` | `ff6d757335a6ff6a52ca4523f701968af4e8459078ef5c14b371991ec55ad3a0` |
+| `src/components/voting/vote-confirmation.tsx` | `9da1a68848370d315594ee41276c3ee3d48f7a54e9613d03478e14cd53dd3388` |
+| `src/components/voting/voting-flow.css` | `cb5352071f3c35484e34648deac0d712263928fab6ec3d53ca7109742c5d08ef` |
+| `src/lib/auth-server.ts` | `1bd6e93063a63b8abd2189b72a68b0304437c137020188227cb04131c609005e` |
+| `src/lib/election-admin.ts` | `e3f88303db288fdb0bc7ea5f3a88888c2e19e62f97c240cf566aa9ab2ad8c2e9` |
+| `src/lib/password-change.ts` | `01def9c64583b3bd2a2739cd684050064fbb86031361376bb086b0a989a3a13e` |
+| `src/lib/password-policy.ts` | `6eb08eec909bf6b22b173c3b173f8946784d707b40666f3c6130b06177a13518` |
+| `src/lib/voting/ballot-client.ts` | `544b28aa01e725b3bcea736e53ef4d4a9206a469b6f04a5dec043d145acf73aa` |
+| `src/lib/voting/ballot-draft.ts` | `8d06f90f22906f9ffed933ba21480e02195db90da1ef4e5209cd69cca47ec5a0` |
+| `src/lib/voting/ballot-keys.ts` | `cf75762f0a1cdd2cc3b6c1e204e2bee2fb08eefb0801868f416569a90f80114f` |
+| `src/lib/voting/ballot-options.ts` | `54c7bd1f3faeca0311088a6fc2a0b26d3c9bb5a3a61601516e5fd85ac0f86291` |
+| `src/lib/voting/ballot-rules.ts` | `9b5dd66ca188c47f33fb3bdd62251776bb7ef58331ed9a3019bd06d4b6f0309e` |
+| `src/lib/voting/blind-ballot-token.ts` | `fece2a7422a2dcbeb297ebbb87d90ecda3d7ef9270ab06d72050b93e43a9d5e8` |
+| `src/lib/voting/completion-cookie.ts` | `cfaaca1f1bd3045f652c24a1702553bc69dd86f7d742c9e7da854486ef919c6f` |
+| `src/lib/voting/completion-token.ts` | `4f5e95fbc3af995c7fbfa46636c661d8e8f5b898bb4f0ea48bce5d3887ce147d` |
+| `src/lib/voting/pending-submission.ts` | `8849c375a89c87e1a5c58f08cbfcbba60c737bff3faed6b8ca328895b069b8f4` |
+| `src/lib/voting/request-origin.ts` | `3d53c970424c4c3c8fc226d49bd76dbc4bbe0a0133ed0ed321bb57a077a1b0aa` |
+| `supabase/migrations/202612170010_phase9_anonymous_ballots.sql` | `ea90baad6ef238048ff13175834971c03264959065050a905de4f9a68d8acf42` |
+| `supabase/migrations/202612200001_phase9_remove_option_b.sql` | `cde35c2884be7e6e212adf53d3891f028d4c5817effafb98ee4a113cc73b96ee` |
+| `supabase/migrations/202612210001_phase9_vote_tracking.sql` | `2011903a1900087f0c3eafd576e7b8fe27acec02612e6bd399da1ad7c705017e` |
+| `supabase/migrations/202612220001_organizer_force_password_change.sql` | `f629b79f0bdee79eb608e40a2d8fdee108c1dc604e0e9ccf90ea6e907fe5eef3` |
+| `supabase/tests/phase9_concurrency_test.sh` | `8b194449ae279fa752ea6629dd01c30430c61977906061ddc2591c12e4a2b418` |
+| `supabase/tests/phase9_local_sql_tests.sql` | `44db48b28598d535e1ca16e5f88c0c5bd5ff012df01f2eb220608f59055a2870` |
+| `supabase/tests/phase9_tracking_concurrency_test.sh` | `d9cb1015bac4100a0ddaf7c5ead13803642a273b2cbc7a5010ed86797c8b8dbf` |
+| `supabase/tests/phase9_tracking_sql_tests.sql` | `d82c6bb864de3b6b8beabfeaa17b9b9860466c993faff7296836dc795cc9bf4f` |
+| `tests/e2e/vote-now-ui-mock.mjs` | `d6f9852054ee28992e6864daeaa793fb26a191523534412373f30489722972c7` |
+| `tests/e2e/voting-browser.test.ts` | `0680a7bc37372a2cb95c5d81dec26d63d363af82ad3dedc6fc1eca962421372a` |
+| `tests/e2e/voting-live.test.ts` | `5b7b18f41d24b5ea7723464e363752a1e2a7782dd111f1f21cfe8747fe133a7a` |
+| `tests/local-stack/README.md` | `1abe9b23a932ec4f1f8ba956efdae8af5de7be3a79267001fb9d2935790507cd` |
+| `tests/local-stack/pgrst.conf.example` | `61259b7dca9cf1b40106017866c6c787c09d59c73dfab26abf83c9053b34059c` |
+| `tests/local-stack/proxy.mjs` | `d76f6df27657737a2b941b12c7042b5b1a8f554c87f1b8d0e82a507cd8953923` |
+| `tests/local-stack/stub-auth.sql` | `026a5510ebe8171216024848bc9fbf15517ce546f1d630b01e2e10bf0087d2fd` |
+| `tests/voting/ballot-client.test.ts` | `e6f6f186d6c9e55ccf3899eb5938c396faea2aed8143dce888d04b300ac3dd94` |
+| `tests/voting/ballot-draft.test.ts` | `46fa43af26a7b4b5ecfa3496229128e98b6f73d36f4f0d3681da59d344491c95` |
+| `tests/voting/ballot-rules.test.ts` | `a818b3ad3e07b7d79ce81228196c3840095fe1f4286c1d32010d5ebcac6c2c24` |
+| `tests/voting/blind-ballot-token.test.ts` | `e331efdc1dd011e13db16bbe8c43325e6b43d80308b2f614850e3d6d6cc7f270` |
+| `tests/voting/completion-token.test.ts` | `fa315f443c7d6056823a6db324b40d08577325691101cc22ff2c3c8c9afb168e` |
+| `tests/voting/password-change.test.ts` | `c04515661a5255889234e963437d4b347e70edda5a45e3da223fab3d3646b98a` |
+| `tests/voting/password-policy.test.ts` | `18355d04ac13fa3f884a84e2fb69749f5f6a073d8c488438d25d996af5dbbc9e` |
+| `tests/voting/pending-resume.test.ts` | `58bf7175f9db29c00b605b7d349e7fa868d862780cf02e5e8bdde2044f7b81ff` |
+| `tests/voting/request-origin.test.ts` | `03d7d0fb285b459c23221d48bb25066668dd781106a7e41c9873a9fe31a296d2` |

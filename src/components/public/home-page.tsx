@@ -1,114 +1,240 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState, type FormEvent } from 'react';
+import {useRouter} from 'next/navigation';
+import {useEffect, useMemo, useState, type ComponentType, type FormEvent} from 'react';
 import {
-  ArrowRight, CalendarDays, ChartNoAxesColumnIncreasing, CircleCheck, CirclePlay, Clock, Headset,
-  Lock, Mail, MapPin, Megaphone, Phone, RefreshCw, ScanQrCode, ShieldCheck, Star, UserRound, Users,
+  ArrowRight, CalendarDays, CirclePlay, Clock, Headset, Lock, Mail, MapPin, Megaphone, Phone,
+  ScanQrCode, ShieldCheck, Star, UserRound, Users, BarChart3, RefreshCw,
 } from 'lucide-react';
 import './home-page.css';
 
-/* ------------------------------------------------------------------ */
-/* Demonstration data. Replace with real election data in a later phase. */
-/* ------------------------------------------------------------------ */
-const TOTAL_ELIGIBLE = 2500;
-const TOTAL_VOTED = 1842;
-const NOT_VOTED = TOTAL_ELIGIBLE - TOTAL_VOTED;
-const TURNOUT = ((TOTAL_VOTED / TOTAL_ELIGIBLE) * 100).toFixed(1);
-const REMAINING = (100 - Number(TURNOUT)).toFixed(1);
+type Icon = ComponentType<{size?: number}>;
+type Candidate = {id: string; number: number; name: string; slogan: string; party: string; photo: string | null};
+type Position = {id: string; title: string; candidates: Candidate[]};
+type Directory = {election: {title: string; status: string; startsAt: string | null; endsAt: string | null} | null; schoolName: string | null; positions: Position[]};
+type Election = {id: string; status: string; schoolYear: string; eligibleCount: number | null; endsAt: string | null; startsAt: string | null; title: string};
+type Announcement = {id: string; title: string; body: string; published_at: string};
 
-const featured = [
-  { name: 'Juan Dela Cruz', position: 'President', slogan: ['A Stronger', 'Student Community'], img: '/images/home/juan.jpg', tone: 'blue' },
-  { name: 'Maria Santos', position: 'Vice President', slogan: ['Progress', 'With You'], img: '/images/home/maria.jpg', tone: 'red' },
-  { name: 'Pedro Reyes', position: 'Secretary', slogan: ['Service', 'Beyond Limits'], img: '/images/home/pedro.jpg', tone: 'green' },
-  { name: 'Anna Villanueva', position: 'Treasurer', slogan: ['Transparent', 'And Accountable'], img: '/images/home/anna.jpg', tone: 'gold' },
-] as const;
-
-const results: Record<string, { name: string; votes: number; pct: number; img: string; tone: string }[]> = {
-  President: [
-    { name: 'Juan Dela Cruz', votes: 850, pct: 45.9, img: '/images/home/juan.jpg', tone: 'blue' },
-    { name: 'Maria Santos', votes: 650, pct: 35.1, img: '/images/home/maria.jpg', tone: 'red' },
-    { name: 'Pedro Reyes', votes: 350, pct: 18.9, img: '/images/home/pedro.jpg', tone: 'green' },
-  ],
-  'Vice President': [
-    { name: 'Maria Santos', votes: 790, pct: 42.9, img: '/images/home/maria.jpg', tone: 'red' },
-    { name: 'Anna Villanueva', votes: 610, pct: 33.1, img: '/images/home/anna.jpg', tone: 'gold' },
-    { name: 'Juan Dela Cruz', votes: 442, pct: 24.0, img: '/images/home/juan.jpg', tone: 'blue' },
-  ],
-  Secretary: [
-    { name: 'Pedro Reyes', votes: 905, pct: 49.1, img: '/images/home/pedro.jpg', tone: 'green' },
-    { name: 'Anna Villanueva', votes: 560, pct: 30.4, img: '/images/home/anna.jpg', tone: 'gold' },
-    { name: 'Maria Santos', votes: 377, pct: 20.5, img: '/images/home/maria.jpg', tone: 'red' },
-  ],
-  Treasurer: [
-    { name: 'Anna Villanueva', votes: 870, pct: 47.2, img: '/images/home/anna.jpg', tone: 'gold' },
-    { name: 'Juan Dela Cruz', votes: 640, pct: 34.7, img: '/images/home/juan.jpg', tone: 'blue' },
-    { name: 'Pedro Reyes', votes: 332, pct: 18.0, img: '/images/home/pedro.jpg', tone: 'green' },
-  ],
-  Auditor: [
-    { name: 'Pedro Reyes', votes: 820, pct: 44.5, img: '/images/home/pedro.jpg', tone: 'green' },
-    { name: 'Maria Santos', votes: 700, pct: 38.0, img: '/images/home/maria.jpg', tone: 'red' },
-    { name: 'Juan Dela Cruz', votes: 322, pct: 17.5, img: '/images/home/juan.jpg', tone: 'blue' },
-  ],
+const NOT_PUBLISHED = 'Not published';
+const dateLabel = (iso: string | null | undefined) => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
 };
-
-const announcements = [
-  { date: 'Dec 1, 2026', title: 'Voting Period Is Now Open!', text: 'Cast your vote now using your Student ID.' },
-  { date: 'Nov 28, 2026', title: 'Meet the Candidates', text: 'Candidate profiles are now available.' },
-  { date: 'Nov 25, 2026', title: 'Election Guidelines', text: 'Please read the updated voting guidelines.' },
-];
-
-const schedule = [
-  { date: 'Nov 15, 2026', label: 'Candidate Filing Period', status: 'Completed', state: 'done' },
-  { date: 'Nov 28, 2026', label: 'Campaign Period', status: 'Completed', state: 'done' },
-  { date: 'Dec 1, 2026', label: 'Start of Online Voting', status: 'Ongoing', state: 'live' },
-  { date: 'Dec 5, 2026', label: 'End of Online Voting', status: '11:59 PM', state: 'next' },
-  { date: 'Dec 6, 2026', label: 'Announcement of Results', status: 'To be announced', state: 'next' },
-] as const;
-
-const pillars = [
-  { icon: ShieldCheck, title: 'Secure & Fair', text: ['One student,', 'one vote'] },
-  { icon: ChartNoAxesColumnIncreasing, title: 'Transparent', text: ['Live and real-time', 'results'] },
-  { icon: Lock, title: 'Anonymous', text: ['Your identity and vote,', 'always protected'] },
-];
-
-const pad = (n: number) => String(Math.max(0, n)).padStart(2, '0');
-
-/** Seconds left until voting closes. Uses NEXT_PUBLIC_VOTING_ENDS_AT when set, otherwise a demo countdown. */
-function useCountdown() {
-  const [left, setLeft] = useState<number | null>(null);
-  useEffect(() => {
-    const configured = Date.parse(process.env.NEXT_PUBLIC_VOTING_ENDS_AT ?? '');
-    const target = Number.isFinite(configured) ? configured : Date.now() + ((3 * 24 + 12) * 3600 + 28 * 60 + 45) * 1000;
-    const tick = () => setLeft(Math.max(0, Math.floor((target - Date.now()) / 1000)));
-    tick();
-    const id = window.setInterval(tick, 1000);
-    return () => window.clearInterval(id);
-  }, []);
-  return left;
+const pad = (n: number) => String(n).padStart(2, '0');
+function countdown(target: string | null, now: number) {
+  if (!target) return null;
+  const t = new Date(target).getTime();
+  if (Number.isNaN(t)) return null;
+  const s = Math.max(0, Math.floor((t - now) / 1000));
+  return {days: Math.floor(s / 86400), hours: Math.floor((s % 86400) / 3600), minutes: Math.floor((s % 3600) / 60), seconds: s % 60};
 }
+const TINTS = ['#8cc4f7', '#f7a1b4', '#7fd1a4', '#fcd34d'];
 
-function Countdown() {
-  const left = useCountdown();
-  const parts: [string, string][] = [
-    [left === null ? '--' : pad(Math.floor(left / 86400)), 'Days'],
-    [left === null ? '--' : pad(Math.floor((left % 86400) / 3600)), 'Hours'],
-    [left === null ? '--' : pad(Math.floor((left % 3600) / 60)), 'Minutes'],
-    [left === null ? '--' : pad(left % 60), 'Seconds'],
-  ];
+export default function HomePage() {
+  const [dir, setDir] = useState<Directory | null>(null);
+  const [elections, setElections] = useState<Election[] | null>(null);
+  const [announcements, setAnnouncements] = useState<Announcement[] | null>(null);
+  const [selectedPos, setSelectedPos] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    const load = async () => {
+      try {
+        const [c, e, a] = await Promise.all([
+          fetch('/api/candidates', {cache: 'no-store'}).then((r) => r.json()),
+          fetch('/api/elections', {cache: 'no-store'}).then((r) => r.json()),
+          fetch('/api/announcements', {cache: 'no-store'}).then((r) => r.json()),
+        ]);
+        if (!live) return;
+        setDir(c.positions ? (c as Directory) : null);
+        setElections((e.elections ?? []) as Election[]);
+        setAnnouncements((a.items ?? []) as Announcement[]);
+        setError(null);
+      } catch {
+        if (live) setError('Some information could not be loaded right now.');
+      }
+    };
+    load();
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      live = false;
+      clearInterval(tick);
+    };
+  }, []);
+
+  const current = useMemo(
+    () => (elections ?? []).find((e) => e.status === 'ongoing') ?? (elections ?? [])[0] ?? null,
+    [elections],
+  );
+  const positions = useMemo(() => dir?.positions ?? [], [dir]);
+  const featured = useMemo(() => {
+    const seen = new Set<string>();
+    const out: Candidate[] = [];
+    for (const p of positions) for (const c of p.candidates) if (!seen.has(c.id) && out.length < 4) { seen.add(c.id); out.push(c); }
+    return out;
+  }, [positions]);
+  const selected = positions[selectedPos] ?? null;
+  const cd = countdown(current?.endsAt ?? null, now);
+  const isLive = current?.status === 'ongoing';
+  const endLabel = dateLabel(current?.endsAt);
+  const startLabel = dateLabel(current?.startsAt);
+
   return (
-    <section className="hp-panel hp-countdown" aria-label="Voting ends in">
-      <span className="hp-round hp-round-lg" aria-hidden="true"><Clock size={34} /></span>
-      <div className="hp-countdown-body">
-        <h2>Voting Ends In</h2>
-        <div className="hp-timer" role="timer">
-          {parts.map(([value, label]) => (
-            <div key={label}><strong>{value}</strong><span>{label}</span></div>
-          ))}
+    <div className="hp">
+      {/* Hero */}
+      <section className="hp-hero">
+        <div className="hp-hero-art" aria-hidden="true">
+          <Image src="/home/hero-students.jpg" alt="" fill sizes="(max-width:980px) 100vw, 1096px" priority className="hp-hero-photo" />
+          <p className="hp-script">Students Today<br />Leaders Tomorrow</p>
         </div>
+        <div className="hp-wrap hp-hero-inner">
+          <div className="hp-hero-copy">
+            <p className="hp-kicker">{current?.title ?? 'School Elections'}</p>
+            <h1><span className="hp-h1-navy">Your Vote.</span><span className="hp-h1-blue">Your School.</span><span className="hp-h1-blue">Our Future.</span></h1>
+            <p className="hp-lead">A secure, transparent, and modern voting platform that empowers every student to make a difference.</p>
+            <ul className="hp-features">
+              <li><span className="hp-feat-icon"><ShieldCheck size={20} /></span><div><b>Secure &amp; Fair</b><small>One student,<br />one vote</small></div></li>
+              <li><span className="hp-feat-icon"><BarChart3 size={20} /></span><div><b>Transparent</b><small>Live and real-time<br />results</small></div></li>
+              <li><span className="hp-feat-icon"><Lock size={20} /></span><div><b>Anonymous</b><small>Your identity and vote,<br />always protected</small></div></li>
+            </ul>
+            <div className="hp-cta">
+              <Link href="/elections" className="hp-btn primary">View Elections <ArrowRight size={19} /></Link>
+              <Link href="/how-to-vote" className="hp-btn ghost"><CirclePlay size={22} /> Learn How to Vote</Link>
+            </div>
+          </div>
+          <VerifyCard />
+        </div>
+      </section>
+
+      <div className="hp-wrap hp-body">
+        {error && <p className="hp-error" role="alert">{error}</p>}
+
+        {/* Summary band */}
+        <section className="hp-summary">
+          <div className="hp-panel hp-figures">
+            <Figure icon={Users} label="Total Eligible Students" value={current?.eligibleCount != null ? current.eligibleCount.toLocaleString() : '—'} note={current?.schoolYear || 'Not set'} />
+            <Figure icon={ShieldCheck} tone="ok" label="Students Who Voted" value={NOT_PUBLISHED} note="Shown after results are published" muted />
+            <Figure icon={UserRound} label="Students Not Yet Voted" value={NOT_PUBLISHED} note="Shown after results are published" muted />
+          </div>
+          <div className="hp-panel hp-ends">
+            <div className="hp-ends-head"><Clock size={26} /><strong>{current?.status === 'scheduled' ? 'Voting Starts In' : 'Voting Ends In'}</strong></div>
+            <div className="hp-boxes">
+              {(() => {
+                const t = current?.status === 'scheduled' ? countdown(current.startsAt, now) : cd;
+                const items: [string, string][] = t
+                  ? [['Days', pad(t.days)], ['Hours', pad(t.hours)], ['Minutes', pad(t.minutes)], ['Seconds', pad(t.seconds)]]
+                  : [['Days', '--'], ['Hours', '--'], ['Minutes', '--'], ['Seconds', '--']];
+                return items.map(([l, v]) => <div className="hp-box" key={l}><strong>{v}</strong><span>{l}</span></div>);
+              })()}
+            </div>
+          </div>
+        </section>
+
+        {/* Featured candidates + live results */}
+        <section className="hp-middle">
+          <div className="hp-panel hp-featured">
+            <header className="hp-section-head">
+              <Star size={24} className="hp-star" />
+              <div><h2>Featured Candidates</h2><p>Meet the candidates and learn about their platforms.</p></div>
+              <Link href="/candidates" className="hp-small-btn">View All Candidates <ArrowRight size={16} /></Link>
+            </header>
+            {dir === null && !error && <p className="hp-state">Loading candidates…</p>}
+            {dir !== null && featured.length === 0 && <p className="hp-state">No approved candidates have been published yet.</p>}
+            <div className="hp-cands">
+              {featured.map((c, i) => {
+                const pos = positions.find((p) => p.candidates.some((x) => x.id === c.id))?.title ?? '';
+                return (
+                  <article className="hp-cand" key={c.id}>
+                    <div className="hp-cand-photo" style={{background: TINTS[i % TINTS.length]}}>
+                      {c.photo ? <Image src={c.photo} alt={c.name} fill sizes="200px" unoptimized className="hp-img" /> : <span>{c.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}</span>}
+                      <span className="hp-rank">#{c.number}</span>
+                    </div>
+                    <div className="hp-cand-body">
+                      <h3>{c.name}</h3>
+                      <p className="hp-cand-pos">{pos}</p>
+                      {c.slogan && <p className="hp-cand-slogan">“{c.slogan}”</p>}
+                      <Link href="/candidates" className="hp-view">View Profile <ArrowRight size={13} /></Link>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="hp-panel hp-results">
+            <header className="hp-results-head">
+              <BarChart3 size={24} />
+              <h2>Live Election Results</h2>
+              {isLive && <span className="hp-live"><i /> LIVE</span>}
+              <span className="hp-updated">Results not published</span>
+              <RefreshCw size={18} className="hp-refresh-icon" aria-hidden="true" />
+            </header>
+            <div className="hp-tabs" role="tablist">
+              {positions.map((p, i) => (
+                <button key={p.id} type="button" role="tab" aria-selected={i === selectedPos} className={i === selectedPos ? 'hp-tab active' : 'hp-tab'} onClick={() => setSelectedPos(i)}>{p.title}</button>
+              ))}
+              {positions.length === 0 && <span className="hp-muted">No positions published yet.</span>}
+            </div>
+            <ul className="hp-rows">
+              {(selected?.candidates ?? []).map((c, i) => (
+                <li key={c.id}>
+                  <span className={`hp-pos-badge b${i + 1}`}>{i + 1}</span>
+                  {c.photo ? <Image src={c.photo} alt="" width={40} height={44} unoptimized className="hp-row-photo" /> : <span className="hp-row-photo blank"><Users size={16} /></span>}
+                  <div className="hp-row-name"><strong>{c.name}</strong><span>{NOT_PUBLISHED}</span></div>
+                  <div className="hp-bar"><span style={{width: '0%'}} /></div>
+                  <b className="hp-pct">—</b>
+                </li>
+              ))}
+            </ul>
+            <Link href="/live-results" className="hp-detail-link"><BarChart3 size={18} /> View Detailed Results <ArrowRight size={16} /></Link>
+          </div>
+        </section>
+
+        {/* Bottom row */}
+        <section className="hp-bottom">
+          <div className="hp-panel">
+            <header className="hp-card-head"><Megaphone size={22} /><h2>Latest Announcements</h2><Link href="/announcements" className="hp-more">View All <ArrowRight size={14} /></Link></header>
+            {announcements === null && <p className="hp-muted">Loading…</p>}
+            {announcements !== null && announcements.length === 0 && <p className="hp-muted">No announcements have been published yet.</p>}
+            <ul className="hp-ann">
+              {(announcements ?? []).slice(0, 3).map((a) => (
+                <li key={a.id}><span className="hp-date">{dateLabel(a.published_at)}</span><strong>{a.title}</strong><span className="hp-ann-body">{a.body.length > 80 ? `${a.body.slice(0, 80).trimEnd()}…` : a.body}</span></li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="hp-panel">
+            <header className="hp-card-head"><CalendarDays size={22} /><h2>Important Dates</h2><Link href="/elections" className="hp-more">View Full Schedule <ArrowRight size={14} /></Link></header>
+            {startLabel || endLabel ? (
+              <ul className="hp-dates">
+                {startLabel && <li><i className="blue" /><span>{startLabel}</span><b>Start of Voting</b></li>}
+                {endLabel && <li><i className="red" /><span>{endLabel}</span><b>End of Voting</b></li>}
+              </ul>
+            ) : <p className="hp-muted">Election dates have not been set yet.</p>}
+          </div>
+
+          <div className="hp-panel hp-organizer">
+            <header className="hp-card-head"><Headset size={24} /><div><h2>School Election Organizer</h2><p>Need assistance? Contact the School Election Organizer.</p></div></header>
+            <div className="hp-org">
+              <div className="hp-org-person">
+                <Image src="/about/organizer.jpg" alt="Mr. HS code" width={70} height={70} className="hp-org-photo" />
+                <div><strong>Mr. HS code</strong><span>School Election Coordinator</span><span>Student Affairs Office</span></div>
+              </div>
+              <ul className="hp-org-contact">
+                <li><Phone size={15} /><a href="tel:09XXXXXXXXX">09XX-XXX-XXXX</a></li>
+                <li><Mail size={15} /><a href="mailto:elections@school.edu.ph">elections@school.edu.ph</a></li>
+                <li><MapPin size={15} /><span>Student Affairs Office</span></li>
+                <li><Clock size={15} /><span>Mon - Fri, 8:00 AM - 5:00 PM</span></li>
+              </ul>
+            </div>
+          </div>
+        </section>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -128,200 +254,27 @@ function VerifyCard() {
       <p>No account needed. Verify your Student ID to get started.</p>
       <form onSubmit={submit}>
         <label className="hp-input">
-          <span className="sr-only">Student ID</span>
-          <UserRound size={20} aria-hidden="true" />
-          <input
-            value={studentId} onChange={(e) => setStudentId(e.target.value)} placeholder="Enter your Student ID"
-            autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={60}
-          />
+          <UserRound size={20} />
+          <input value={studentId} onChange={(e) => setStudentId(e.target.value)} placeholder="Enter your Student ID" autoComplete="off" aria-label="Student ID" maxLength={60} />
         </label>
-        <button type="submit" className="hp-btn hp-btn-primary hp-btn-block">Verify Student ID <ArrowRight size={19} aria-hidden="true" /></button>
+        <button type="submit" className="hp-verify-btn">Verify Student ID <ArrowRight size={18} /></button>
       </form>
       <div className="hp-or"><span>or</span></div>
-      <button type="button" className="hp-btn hp-btn-ghost hp-btn-block" disabled title="QR scanning is not available yet">
-        <ScanQrCode size={21} aria-hidden="true" /> Scan Student ID (QR Code)
-      </button>
-      <small>
-        Only registered and eligible students can vote.<br />
-        If your Student ID is not recognized, please contact the School Election Organizer.
-      </small>
+      <Link href="/student/verify" className="hp-qr-btn"><ScanQrCode size={20} /> Scan Student ID (QR Code)</Link>
+      <p className="hp-fine">Only registered and eligible students can vote.</p>
+      <p className="hp-fine">If your Student ID is not recognized, please contact the School Election Organizer.</p>
     </aside>
   );
 }
 
-function LiveResults() {
-  const tabs = Object.keys(results);
-  const [tab, setTab] = useState(tabs[0]);
-  const [updated, setUpdated] = useState('');
-  const stamp = () => new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  useEffect(() => {
-    const id = window.setTimeout(() => setUpdated(stamp()), 0); // client-only timestamp, avoids a hydration mismatch
-    return () => window.clearTimeout(id);
-  }, []);
+function Figure({icon: I, label, value, note, tone, muted}: {icon: Icon; label: string; value: string; note: string; tone?: 'ok'; muted?: boolean}) {
   return (
-    <section className="hp-panel hp-results" aria-labelledby="hp-results-title">
-      <div className="hp-head hp-head-wrap">
-        <ChartNoAxesColumnIncreasing size={24} className="hp-accent" aria-hidden="true" />
-        <h2 id="hp-results-title">Live Election Results</h2>
-        <span className="hp-live" title="Figures on this preview are fictional">Sample data</span>
-        <span className="hp-updated">Last updated: {updated || '--:--:--'}</span>
-        <button type="button" className="hp-icon-btn" aria-label="Refresh results" onClick={() => setUpdated(stamp())}><RefreshCw size={18} /></button>
-      </div>
-      <div className="hp-tabs" role="tablist" aria-label="Position">
-        {tabs.map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>
-        ))}
-      </div>
-      <ol className="hp-rank">
-        {results[tab].map((r, i) => (
-          <li key={r.name}>
-            <span className={`hp-medal m${i + 1}`} aria-label={`Rank ${i + 1}`}>{i + 1}</span>
-            <Image className={`hp-avatar ${r.tone}`} src={r.img} alt="" width={44} height={44} />
-            <div className="hp-rank-name"><strong>{r.name}</strong><span>{r.votes.toLocaleString('en-US')} votes</span></div>
-            <div className="hp-bar" aria-hidden="true"><i className={r.tone} style={{ width: `${r.pct}%` }} /></div>
-            <b>{r.pct.toFixed(1)}%</b>
-          </li>
-        ))}
-      </ol>
-      <Link href="/live-results" className="hp-link-bar"><ChartNoAxesColumnIncreasing size={18} aria-hidden="true" /> View Detailed Results</Link>
-    </section>
-  );
-}
-
-export default function HomePage() {
-  return (
-    <div className="hp">
-      {/* ---------- Hero ---------- */}
-      <section className="hp-hero">
-        <div className="hp-photo" aria-hidden="true">
-          <Image src="/images/home/hero.jpg" alt="" width={532} height={377} priority sizes="(max-width: 900px) 100vw, 640px" />
-        </div>
-        <div className="hp-tagline" aria-hidden="true"><span>Students Today</span><span>Leaders Tomorrow</span></div>
-        <div className="hp-wrap hp-hero-grid">
-          <div className="hp-hero-copy">
-            <p className="hp-kicker">School Elections 2026</p>
-            <h1>Your Vote.<br /><em>Your School.<br />Our Future.</em></h1>
-            <p className="hp-lede">A secure, transparent, and modern voting platform that empowers every student to make a difference.</p>
-            <ul className="hp-pillars">
-              {pillars.map(({ icon: Icon, title, text }) => (
-                <li key={title}>
-                  <span className="hp-tile" aria-hidden="true"><Icon size={22} /></span>
-                  <span><strong>{title}</strong>{text.map((t) => <small key={t}>{t}</small>)}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="hp-actions">
-              <Link href="/elections" className="hp-btn hp-btn-primary">View Elections <ArrowRight size={19} aria-hidden="true" /></Link>
-              <Link href="/how-to-vote" className="hp-btn hp-btn-ghost"><CirclePlay size={24} aria-hidden="true" /> Learn How to Vote</Link>
-            </div>
-          </div>
-          <VerifyCard />
-        </div>
-      </section>
-
-      <div className="hp-wrap hp-body">
-        {/* ---------- Stats + countdown ---------- */}
-        <div className="hp-top">
-          <section className="hp-panel hp-stats" aria-label="Voter turnout">
-            <div className="hp-stat">
-              <span className="hp-round hp-round-blue" aria-hidden="true"><Users size={32} /></span>
-              <div><span>Total Eligible Students</span><strong>{TOTAL_ELIGIBLE.toLocaleString('en-US')}</strong><small>For SY 2026 - 2027</small></div>
-            </div>
-            <div className="hp-stat">
-              <span className="hp-round hp-round-green" aria-hidden="true"><CircleCheck size={34} /></span>
-              <div>
-                <span>Students Who Voted</span><strong>{TOTAL_VOTED.toLocaleString('en-US')}</strong><small>{TURNOUT}% turnout</small>
-                <div className="hp-meter green" aria-hidden="true"><i style={{ width: `${TURNOUT}%` }} /></div>
-              </div>
-            </div>
-            <div className="hp-stat">
-              <span className="hp-round hp-round-blue" aria-hidden="true"><UserRound size={32} /></span>
-              <div>
-                <span>Students Not Yet Voted</span><strong>{NOT_VOTED.toLocaleString('en-US')}</strong><small>{REMAINING}% remaining</small>
-                <div className="hp-meter" aria-hidden="true"><i style={{ width: `${REMAINING}%` }} /></div>
-              </div>
-            </div>
-          </section>
-          <Countdown />
-        </div>
-
-        {/* ---------- Main grid ---------- */}
-        <div className="hp-grid">
-          <section className="hp-featured" aria-labelledby="hp-feat-title">
-            <div className="hp-head hp-head-split">
-              <Star size={30} className="hp-star" fill="currentColor" aria-hidden="true" />
-              <div><h2 id="hp-feat-title">Featured Candidates</h2><p>Meet the candidates and learn about their platforms.</p></div>
-              <Link href="/candidates" className="hp-btn hp-btn-small">View All Candidates <ArrowRight size={16} aria-hidden="true" /></Link>
-            </div>
-            <div className="hp-cands">
-              {featured.map((c, i) => (
-                <article key={c.name} className="hp-cand">
-                  <div className={`hp-cand-photo ${c.tone}`}>
-                    <Image src={c.img} alt={`Portrait of ${c.name}`} width={378} height={190} />
-                    <span>#{i + 1}</span>
-                  </div>
-                  <div className="hp-cand-body">
-                    <h3>{c.name}</h3>
-                    <b>{c.position}</b>
-                    <p>“{c.slogan[0]}<br />{c.slogan[1]}”</p>
-                    <Link href="/candidates">View Profile <ArrowRight size={13} aria-hidden="true" /></Link>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-
-          <LiveResults />
-
-          <div className="hp-pair">
-            <section className="hp-panel" aria-labelledby="hp-ann-title">
-              <div className="hp-head hp-head-between">
-                <h2 id="hp-ann-title"><Megaphone size={26} className="hp-accent" aria-hidden="true" /> Latest Announcements</h2>
-                <Link href="/announcements" className="hp-more">View All <ArrowRight size={14} aria-hidden="true" /></Link>
-              </div>
-              <ul className="hp-news">
-                {announcements.map((a) => (
-                  <li key={a.title}><time>{a.date}</time><p><strong>{a.title}</strong> {a.text}</p></li>
-                ))}
-              </ul>
-            </section>
-
-            <section className="hp-panel" aria-labelledby="hp-dates-title">
-              <div className="hp-head hp-head-between">
-                <h2 id="hp-dates-title"><CalendarDays size={26} className="hp-accent" aria-hidden="true" /> Important Dates</h2>
-                <Link href="/elections" className="hp-more">View Full Schedule <ArrowRight size={14} aria-hidden="true" /></Link>
-              </div>
-              <ol className="hp-dates">
-                {schedule.map((s) => (
-                  <li key={s.label} className={s.state}>
-                    <i aria-hidden="true" /><time>{s.date}</time><span>{s.label}</span><em>{s.status}</em>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          </div>
-
-          <section className="hp-panel hp-organizer" aria-labelledby="hp-org-title">
-            <div className="hp-head">
-              <Headset size={30} className="hp-accent" aria-hidden="true" />
-              <div><h2 id="hp-org-title">School Election Organizer</h2><p>Need assistance? Contact the School Election Organizer.</p></div>
-            </div>
-            <div className="hp-org-row">
-              <div className="hp-org-person">
-                <span className="hp-org-avatar" aria-hidden="true"><UserRound size={44} /></span>
-                <div><strong>To Be Announced</strong><span>School Election Coordinator</span><span>Student Affairs Office</span></div>
-              </div>
-              <ul className="hp-contact">
-                <li><Phone size={17} aria-hidden="true" /> 09XX-XXX-XXXX</li>
-                <li><Mail size={17} aria-hidden="true" /> elections@school.edu.ph</li>
-                <li><MapPin size={17} aria-hidden="true" /> Student Affairs Office</li>
-                <li><Clock size={17} aria-hidden="true" /> Mon - Fri, 8:00 AM - 5:00 PM</li>
-              </ul>
-            </div>
-          </section>
-        </div>
-
-        <p className="hp-note">Preview: candidate names, photos, figures, dates and contact details on this page are fictional demonstration data.</p>
+    <div className="hp-figure">
+      <span className={tone === 'ok' ? 'hp-fig-icon ok' : 'hp-fig-icon'}><I size={26} /></span>
+      <div>
+        <span className="hp-fig-label">{label}</span>
+        <strong className={muted ? 'hp-fig-value muted' : 'hp-fig-value'}>{value}</strong>
+        <small>{note}</small>
       </div>
     </div>
   );

@@ -18,7 +18,7 @@ const MAX_MESSAGE = 500;
 
 // Organizer details as shown on the approved design. Replace the phone placeholder before launch.
 const ORGANIZER = {
-  name: 'Mr. Ramil J. Raqueño',
+  name: 'Mr. HS code',
   position: 'School Election Coordinator',
   office: 'Student Affairs Office',
   school: 'San Isidro National High School',
@@ -108,12 +108,8 @@ export default function ContactUsPage() {
       {/* Hero: photo sits at its natural size on the right; overlays use photo coordinates so they line up with the design. */}
       <section className="cu-hero">
         <div className="cu-hero-art" aria-hidden="true">
-          <Image src="/contact-us/hero-building.jpg" alt="" fill sizes="(max-width:980px) 100vw, 836px" priority className="cu-hero-photo" />
+          <Image src="/contact-us/hero-building-v2.jpg" alt="" fill sizes="(max-width:980px) 100vw, 836px" priority className="cu-hero-photo" />
           <p className="cu-script">Your<br />Questions<br />Our Support<br />A Better School</p>
-          <blockquote className="cu-quote">
-            <span className="cu-quote-mark">“</span>
-            <p>Be informed.<br />Be involved.<br />Make a difference.</p>
-          </blockquote>
         </div>
         <div className="cu-wrap cu-hero-inner">
           <div className="cu-hero-copy">
@@ -138,9 +134,6 @@ export default function ContactUsPage() {
                 <span><b>A Fairer Election</b><small>Together for a better school</small></span>
               </li>
             </ul>
-            <blockquote className="cu-quote-inline">
-              <p>Be informed. Be involved. Make a difference.</p>
-            </blockquote>
           </div>
         </div>
       </section>

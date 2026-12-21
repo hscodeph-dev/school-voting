@@ -1,6 +1,27 @@
 'use client';
-import { useEffect, useState, type FormEvent } from 'react';
-import { btn, btnAlt, card, input } from '@/components/admin/api';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  Activity,
+  Check,
+  ChevronDown,
+  CloudUpload,
+  Download,
+  Ellipsis,
+  GraduationCap,
+  IdCard,
+  Landmark,
+  LayoutGrid,
+  List,
+  Mail,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Search,
+  User,
+  UserPlus,
+  type LucideIcon,
+} from 'lucide-react';
+import './student-management.css';
 
 type Student = {
   id: string;
@@ -31,30 +52,47 @@ const empty: FormState = {
   section: '',
   department: '',
   school_email: '',
-  enrollment_status: 'inactive',
+  enrollment_status: 'active',
 };
 const REQUIRED = ['student_id', 'full_name', 'school_email'];
-const FIELDS: { key: keyof FormState; label: string }[] = [
-  { key: 'student_id', label: 'Student ID' },
-  { key: 'full_name', label: 'Full name' },
-  { key: 'grade', label: 'Grade' },
-  { key: 'section', label: 'Section' },
-  { key: 'department', label: 'Department' },
-  { key: 'school_email', label: 'School email' },
-  { key: 'enrollment_status', label: 'Enrollment status' },
+const TEXT_FIELDS: { key: Exclude<keyof FormState, 'enrollment_status'>; label: string; placeholder: string; icon: LucideIcon }[] = [
+  { key: 'student_id', label: 'Student ID', placeholder: 'Enter student ID', icon: IdCard },
+  { key: 'full_name', label: 'Full Name', placeholder: 'Enter full name', icon: User },
+  { key: 'grade', label: 'Grade', placeholder: 'Enter grade', icon: GraduationCap },
+  { key: 'section', label: 'Section', placeholder: 'Enter section', icon: LayoutGrid },
+  { key: 'department', label: 'Department', placeholder: 'Enter department', icon: Landmark },
+  { key: 'school_email', label: 'School Email', placeholder: 'Enter school email', icon: Mail },
 ];
 const STATUSES = ['inactive', 'active', 'graduated', 'suspended'];
 
-const STATUS_STYLE: Record<string, { bg: string; fg: string }> = {
-  active: { bg: '#e6f7ef', fg: '#067647' },
-  inactive: { bg: '#eef2f7', fg: '#42566f' },
-  graduated: { bg: '#e8f1ff', fg: '#0b5cc9' },
-  suspended: { bg: '#fdecec', fg: '#b42318' },
-};
+const capitalize = (v: string) => (v ? v.charAt(0).toUpperCase() + v.slice(1) : v);
 
-const fieldLabel = { display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13, fontWeight: 700, color: '#42566f' } as const;
-const sectionTitle = { margin: '0 0 4px', fontSize: 17 } as const;
-const sectionText = { margin: '0 0 16px', color: '#52739c', fontSize: 13 } as const;
+function Illustration() {
+  return (
+    <>
+      <span className="sm-dots" aria-hidden="true" />
+      <svg className="sm-illustration" viewBox="0 0 230 170" aria-hidden="true">
+        <rect x="30" y="128" width="172" height="24" rx="5" fill="#1f5bd1" />
+        <rect x="40" y="104" width="160" height="22" rx="5" fill="#4f8df0" />
+        <rect x="26" y="82" width="170" height="20" rx="5" fill="#2f6fe0" />
+        <rect x="52" y="150" width="140" height="16" rx="5" fill="#8fb8f7" />
+        <polygon points="112,18 200,54 112,90 24,54" fill="#0b2c5f" />
+        <path d="M66 70 V100 Q112 118 158 100 V70 L112 90 Z" fill="#12396f" />
+        <line x1="186" y1="58" x2="186" y2="96" stroke="#f5b400" strokeWidth="3" />
+        <rect x="181" y="92" width="10" height="16" rx="2" fill="#f5b400" />
+      </svg>
+    </>
+  );
+}
+
+function Label({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return (
+    <span className="sm-label">
+      <Icon size={16} aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
 
 export default function StudentManager() {
   const [rows, setRows] = useState<Student[]>([]);
@@ -67,6 +105,7 @@ export default function StudentManager() {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   async function load(p = 1, query = q) {
     try {
@@ -135,6 +174,7 @@ export default function StudentManager() {
       setMsg(`${result.imported} students imported.`);
       setErr('');
       setFile(null);
+      if (fileInput.current) fileInput.current.value = '';
       await load(1);
     } else {
       setMsg('');
@@ -158,127 +198,227 @@ export default function StudentManager() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function clearForm() {
+    setEditing('');
+    setForm(empty);
+    setMsg('');
+    setErr('');
+  }
+
   const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const rangeFrom = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const rangeTo = Math.min(page * PAGE_SIZE, total);
 
   return (
-    <div style={{ display: 'grid', gap: 18 }}>
-      <section style={card}>
-        <h2 style={sectionTitle}>{editing ? 'Edit student' : 'Add student'}</h2>
-        <p style={sectionText}>{editing ? 'Update the record below, then save your changes.' : 'Enter a student record. Required fields are marked by the browser.'}</p>
-        <form onSubmit={save} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 14, alignItems: 'end' }}>
-          {FIELDS.map(({ key, label: text }) => (
-            <label key={key} style={fieldLabel}>
-              {text}
-              {key === 'enrollment_status' ? (
-                <select style={input} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })}>
-                  {STATUSES.map((v) => (
-                    <option key={v} value={v}>{v}</option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  style={input}
-                  required={REQUIRED.includes(key)}
-                  type={key === 'school_email' ? 'email' : 'text'}
-                  value={form[key]}
-                  onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                />
-              )}
+    <div className="sm-page">
+      <header className="sm-header">
+        <span className="sm-header-icon" aria-hidden="true">
+          <GraduationCap size={36} />
+        </span>
+        <div>
+          <h1>Student Management</h1>
+          <p>Manage student records, import data, and track information efficiently.</p>
+        </div>
+        <Illustration />
+      </header>
+
+      {err && <p role="alert" className="sm-alert err">{err}</p>}
+      {msg && <p role="status" className="sm-alert ok">{msg}</p>}
+
+      {/* Add / edit student */}
+      <section className="sm-card sm-card-accent">
+        <div className="sm-card-head">
+          <span className="sm-circle" aria-hidden="true">
+            <UserPlus size={26} />
+          </span>
+          <div>
+            <h2>{editing ? 'Edit Student' : 'Add Student'}</h2>
+            <p>{editing ? 'Update the record below, then save your changes.' : 'Enter student details below to add a new record.'}</p>
+          </div>
+        </div>
+
+        <form onSubmit={save} className="sm-form">
+          {TEXT_FIELDS.map(({ key, label, placeholder, icon }) => (
+            <label key={key} className="sm-field">
+              <Label icon={icon}>{label}</Label>
+              <input
+                className="sm-input"
+                placeholder={placeholder}
+                required={REQUIRED.includes(key)}
+                type={key === 'school_email' ? 'email' : 'text'}
+                value={form[key]}
+                onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+              />
             </label>
           ))}
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="submit" style={btn} disabled={busy}>
-              {editing ? 'Save changes' : 'Add student'}
-            </button>
-            <button
-              type="button"
-              style={btnAlt}
-              onClick={() => {
-                setEditing('');
-                setForm(empty);
-                setMsg('');
-                setErr('');
-              }}
-            >
+
+          <label className="sm-field">
+            <Label icon={Activity}>Enrollment Status</Label>
+            <span className="sm-select-wrap">
+              <span className={`sm-select-dot ${form.enrollment_status}`} aria-hidden="true" />
+              <select
+                className="sm-input sm-select has-dot"
+                value={form.enrollment_status}
+                onChange={(e) => setForm({ ...form, enrollment_status: e.target.value })}
+              >
+                {STATUSES.map((v) => (
+                  <option key={v} value={v}>
+                    {capitalize(v)}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={18} className="sm-select-chevron" aria-hidden="true" />
+            </span>
+          </label>
+
+          <div className="sm-form-actions">
+            <button type="button" className="sm-btn sm-btn-clear" onClick={clearForm}>
+              <RotateCcw size={17} aria-hidden="true" />
               {editing ? 'Cancel' : 'Clear'}
+            </button>
+            <button type="submit" className="sm-btn sm-btn-primary" disabled={busy}>
+              <Plus size={18} aria-hidden="true" />
+              {editing ? 'Save changes' : 'Add Student'}
             </button>
           </div>
         </form>
       </section>
 
-      <section style={card}>
-        <h2 style={sectionTitle}>Import from CSV or Excel</h2>
-        <p style={sectionText}>Maximum 500 rows and 2 MB. Required headers: student_id, full_name, school_email.</p>
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-          <input type="file" accept=".csv,.xlsx" onChange={(e) => setFile(e.target.files?.[0] || null)} style={{ fontSize: 13 }} />
-          <button type="button" style={btn} disabled={!file || busy} onClick={upload}>
-            {busy ? 'Working…' : 'Validate and import'}
+      {/* Import */}
+      <section className="sm-card sm-import">
+        <span className="sm-import-icon" aria-hidden="true">
+          <CloudUpload size={34} />
+        </span>
+        <div className="sm-import-text">
+          <h2>Import Students</h2>
+          <p>Import from CSV or Excel file (Max: 500 rows, 2 MB).</p>
+        </div>
+        <span className="sm-divider" aria-hidden="true" />
+        <div className="sm-file">
+          <label className="sm-file-btn">
+            <Download size={18} aria-hidden="true" />
+            Choose File
+            <input
+              ref={fileInput}
+              className="sm-file-input"
+              type="file"
+              accept=".csv,.xlsx"
+              onChange={(e) => setFile(e.target.files?.[0] || null)}
+            />
+          </label>
+          <span className="sm-file-name">{file ? file.name : 'No file chosen'}</span>
+        </div>
+        <div className="sm-import-action">
+          <button type="button" className="sm-btn sm-btn-primary" disabled={!file || busy} onClick={upload}>
+            <Check size={18} aria-hidden="true" />
+            {busy ? 'Working…' : 'Validate and Import'}
           </button>
         </div>
       </section>
 
-      <section style={{ ...card, marginBottom: 0 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
-          <h2 style={{ margin: 0, fontSize: 17 }}>
-            Student records <span style={{ color: '#647a9b', fontWeight: 400, fontSize: 14 }}>({total})</span>
-          </h2>
+      {/* Records */}
+      <section className="sm-card">
+        <div className="sm-records-head">
+          <div className="sm-records-title">
+            <span className="sm-square" aria-hidden="true">
+              <List size={24} />
+            </span>
+            <div>
+              <h2>
+                Student Records <span>({total})</span>
+              </h2>
+              <p>View and manage all student records.</p>
+            </div>
+          </div>
           <form
+            className="sm-search"
             onSubmit={(e) => {
               e.preventDefault();
               void load(1);
             }}
-            style={{ display: 'flex', gap: 8 }}
           >
-            <input style={{ ...input, minWidth: 240, margin: 0 }} placeholder="Search ID or name" aria-label="Search students" value={q} onChange={(e) => setQ(e.target.value)} />
-            <button type="submit" style={btn}>Search</button>
+            <label className="sm-search-field">
+              <span className="sm-sr">
+                Search students
+              </span>
+              <Search size={18} aria-hidden="true" />
+              <input
+                className="sm-input"
+                placeholder="Search by ID or name..."
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+            </label>
+            <button type="submit" className="sm-btn sm-btn-primary">
+              Search
+            </button>
           </form>
         </div>
 
-        {err && <p role="alert" style={{ color: '#b42318', fontSize: 13, margin: '0 0 12px' }}>{err}</p>}
-        {msg && <p role="status" style={{ color: '#067647', fontSize: 13, margin: '0 0 12px' }}>{msg}</p>}
-
         {rows.length === 0 ? (
-          <p style={{ color: '#647a9b', margin: 0 }}>No students found.</p>
+          <p className="sm-empty">No students found.</p>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, minWidth: 760 }}>
+          <div className="sm-table-wrap">
+            <table className="sm-table">
               <thead>
-                <tr style={{ textAlign: 'left', color: '#647a9b', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                  {['Student ID', 'Name', 'Grade', 'Section', 'Email', 'Status', ''].map((h, i) => (
-                    <th key={i} style={{ padding: '10px 8px' }}>{h}</th>
-                  ))}
+                <tr>
+                  <th>#</th>
+                  <th>Student ID</th>
+                  <th>Name</th>
+                  <th>Grade</th>
+                  <th>Section</th>
+                  <th>Email</th>
+                  <th>Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((s) => {
-                  const st = STATUS_STYLE[s.enrollment_status] ?? STATUS_STYLE.inactive;
-                  return (
-                    <tr key={s.id} style={{ borderTop: '1px solid #e6eefb' }}>
-                      <td style={{ padding: '12px 8px', fontFamily: 'monospace' }}>{s.student_id}</td>
-                      <td style={{ padding: '12px 8px', fontWeight: 700 }}>{s.full_name}</td>
-                      <td style={{ padding: '12px 8px' }}>{s.grade}</td>
-                      <td style={{ padding: '12px 8px' }}>{s.section}</td>
-                      <td style={{ padding: '12px 8px', color: '#42566f' }}>{s.school_email}</td>
-                      <td style={{ padding: '12px 8px' }}>
-                        <span style={{ background: st.bg, color: st.fg, borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 700 }}>
-                          {s.enrollment_status}
-                        </span>
-                      </td>
-                      <td style={{ padding: '12px 8px', textAlign: 'right' }}>
-                        <button type="button" style={btnAlt} onClick={() => startEdit(s)}>Edit</button>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {rows.map((s, i) => (
+                  <tr key={s.id}>
+                    <td className="sm-num">{(page - 1) * PAGE_SIZE + i + 1}</td>
+                    <td className="sm-id">{s.student_id}</td>
+                    <td className="sm-name">{s.full_name}</td>
+                    <td>{s.grade}</td>
+                    <td>{s.section}</td>
+                    <td>{s.school_email}</td>
+                    <td>
+                      <span className={`sm-badge s-${STATUSES.includes(s.enrollment_status) ? s.enrollment_status : 'inactive'}`}>
+                        {capitalize(s.enrollment_status)}
+                      </span>
+                    </td>
+                    <td className="sm-actions-cell">
+                      <div className="sm-row-actions">
+                        <button type="button" className="sm-edit" onClick={() => startEdit(s)}>
+                          <Pencil size={14} aria-hidden="true" />
+                          Edit
+                        </button>
+                        <button type="button" className="sm-more" disabled aria-label="More options" title="More options are not available yet">
+                          <Ellipsis size={18} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10, marginTop: 16, fontSize: 14 }}>
-          <button type="button" style={btnAlt} disabled={page === 1} onClick={() => void load(page - 1)}>Previous</button>
-          <span>Page {page} of {lastPage}</span>
-          <button type="button" style={btnAlt} disabled={page >= lastPage} onClick={() => void load(page + 1)}>Next</button>
+        <div className="sm-footer">
+          <span>
+            Showing {rangeFrom} to {rangeTo} of {total} records
+          </span>
+          <div className="sm-pager">
+            <button type="button" className="sm-page-btn" disabled={page === 1} onClick={() => void load(page - 1)}>
+              Previous
+            </button>
+            <button type="button" className="sm-page-btn current" aria-current="page">
+              {page}
+            </button>
+            <button type="button" className="sm-page-btn" disabled={page >= lastPage} onClick={() => void load(page + 1)}>
+              Next
+            </button>
+          </div>
         </div>
       </section>
     </div>

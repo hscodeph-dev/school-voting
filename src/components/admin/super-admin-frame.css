@@ -52,9 +52,13 @@
   .sa-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
   .sa-header{position:static;padding:10px 14px;flex-wrap:wrap}
   .sa-search{order:3;flex-basis:100%;max-width:none}
-  .sa-page{padding:20px 16px 32px}
 }
 @media (max-width:520px){
   .sa-nav{grid-template-columns:1fr}
   .sa-user{display:none}
 }
+
+/* Page content is drawn at one fixed design width and scaled to fill the window
+   (see fit-to-design.tsx). Its layout does not change when the window is resized. */
+.sa-fit{width:100%;min-width:0;overflow:hidden}
+.sa-fit-inner{width:1600px}

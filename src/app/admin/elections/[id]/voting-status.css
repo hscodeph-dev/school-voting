@@ -1,0 +1,38 @@
+/* Voting status panel (who voted, who failed). Shared by the Super Admin and organizer election pages. */
+.vs-card{background:#fff;border:1px solid #DCE5F5;border-radius:16px;padding:22px 24px;box-shadow:0 10px 28px rgba(18,50,106,.06);margin-bottom:20px;min-width:0}
+.vs-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.vs-head h2{margin:0;font-size:18px;font-weight:700;color:#101F45}
+.vs-sub{margin:4px 0 0;font-size:14px;color:#71809D}
+.vs-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:18px 0 14px}
+.vs-tile{border:1px solid #DCE5F5;border-radius:12px;padding:12px 14px;background:#F8FAFF}
+.vs-tile small{display:block;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#71809D}
+.vs-tile strong{display:block;margin-top:4px;font-size:24px;font-weight:800;color:#101F45}
+.vs-tile.failed{background:#FEF3F2;border-color:#F8CFCB}.vs-tile.failed strong{color:#B42318}
+.vs-tile.complete strong{color:#067647}
+.vs-tile.progress strong{color:#B45309}
+.vs-note{padding:12px 14px;border-radius:10px;font-size:14px;margin:0 0 14px;line-height:1.45}
+.vs-note.safe{background:#E8F7EE;color:#14663A}
+.vs-note.risk{background:#FEF3C7;color:#7A4A06}
+.vs-note.info{background:#EAF2FF;color:#1D4DA3}
+.vs-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.vs-chip{height:34px;padding:0 12px;border:1px solid #C9D7EE;border-radius:999px;background:#fff;color:#304565;font-size:13px;font-weight:600;cursor:pointer}
+.vs-chip[aria-pressed="true"]{background:#0B57D0;border-color:#0B57D0;color:#fff}
+.vs-search{flex:1;min-width:200px;max-width:320px;margin-left:auto}
+.vs-wrap{overflow-x:auto;border:1px solid #DCE5F5;border-radius:12px}
+.vs-table{width:100%;border-collapse:collapse;min-width:680px}
+.vs-table th{background:#EAF0FB;color:#101F45;font-size:12px;letter-spacing:.4px;text-transform:uppercase;text-align:left;padding:11px 14px}
+.vs-table td{padding:12px 14px;border-top:1px solid #E4ECF8;color:#101F45;vertical-align:middle;font-size:14px}
+.vs-table td small{display:block;color:#71809D;margin-top:2px;font-size:12px}
+.vs-badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.vs-badge.complete{background:#E8F7EE;color:#14663A}
+.vs-badge.failed{background:#FEE2E2;color:#B42318}
+.vs-badge.in_progress{background:#FEF3C7;color:#B45309}
+.vs-badge.not_voted{background:#EEF1F6;color:#52607C}
+.vs-empty{padding:22px;text-align:center;color:#71809D}
+.vs-confirm{background:#FFF8F0;border-top:1px solid #F3D9B8}
+.vs-confirm td{padding:14px}
+.vs-confirm-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.vs-confirm-row .ed-input{flex:1;min-width:220px}
+.vs-more{display:block;margin:12px auto 0}
+.vs-foot{margin:14px 0 0;font-size:12px;color:#71809D}
+@media (max-width:900px){.vs-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.vs-search{max-width:none;margin-left:0}}

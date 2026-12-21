@@ -17,6 +17,7 @@
 .svf-btn{background:#0866f5;color:#fff;border:0;border-radius:8px;padding:13px 16px;font-weight:700;font-size:15px;cursor:pointer;width:100%}
 .svf-btn:disabled{opacity:.55;cursor:not-allowed}
 .svf-btn.alt{background:#fff;color:#0866f5;border:1px solid #0866f5}
+.svf-btn.link{display:block;text-align:center;text-decoration:none;margin-top:14px}
 .svf-btn.danger{background:#fff;color:#b42318;border:1px solid #f1b0aa}
 .svf-row{display:grid;gap:10px}
 .svf-note{background:#fff8e6;border:1px solid #f3dca0;color:#6b4e00;border-radius:8px;padding:10px 12px;font-size:13px}

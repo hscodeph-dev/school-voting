@@ -16,9 +16,16 @@ function db() {
   if (!url || !key) return null;
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
-const fmt = (a: string, b: string) => {
+const fmt = (a: string | null, b: string | null) => {
   const o: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' };
-  return `${new Date(a).toLocaleDateString('en-US', o)} – ${new Date(b).toLocaleDateString('en-US', o)}`;
+  const label = (v: string | null) => {
+    if (!v) return null;
+    const d = new Date(v);
+    return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('en-US', o);
+  };
+  const x = label(a), y = label(b);
+  if (x && y) return `${x} – ${y}`;
+  return x ?? y ?? 'Dates not set yet';
 };
 
 export async function publicElections() {
@@ -55,4 +62,157 @@ export async function publicCandidates() {
     }
   }
   return out;
+}
+
+/**
+ * Public snapshot for the Live Results page. It contains NO vote tallies, turnout figures, or voting
+ * activity: those stay unpublished until the privacy safeguards are approved.
+ */
+export async function publicLiveSnapshot() {
+  const c = db(); if (!c) return null;
+  const { data: els, error } = await c.from('elections')
+    .select('id,title,status,starts_at,ends_at')
+    .in('status', PUBLISHED).order('starts_at', { ascending: false }).limit(20);
+  if (error) return null;
+  const list = els ?? [];
+  const el = list.find((e) => e.status === 'ongoing') ?? list[0] ?? null;
+  const updatedAt = new Date().toISOString();
+  if (!el) return { updatedAt, election: null, eligibleCount: null, positions: [] as { title: string; candidates: { name: string; party: string; photo: string | null }[] }[] };
+
+  const [stats, positions, rows] = await Promise.all([
+    c.from('election_statistics').select('eligible_count').eq('election_id', el.id).maybeSingle(),
+    c.from('election_positions').select('id,title,sort_order').eq('election_id', el.id).order('sort_order'),
+    c.from('candidates').select('id,full_name,party,photo_path,candidate_positions(position_id)')
+      .eq('election_id', el.id).eq('approval_status', 'approved').limit(500),
+  ]);
+  const titleById = new Map((positions.data ?? []).map((p) => [p.id as string, p.title as string]));
+  const photoPaths = (rows.data ?? []).map((r) => r.photo_path as string | null).filter((x): x is string => !!x);
+  const urls = new Map<string, string>();
+  if (photoPaths.length) {
+    const { data: signed } = await c.storage.from('candidate-photos').createSignedUrls(photoPaths, 3600);
+    for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
+  }
+  const byTitle = new Map<string, { name: string; party: string; photo: string | null }[]>();
+  for (const r of rows.data ?? []) {
+    const links = (r.candidate_positions as { position_id: string }[]) ?? [];
+    for (const l of links) {
+      const t = titleById.get(l.position_id); if (!t) continue;
+      const list2 = byTitle.get(t) ?? [];
+      list2.push({ name: r.full_name as string, party: (r.party as string) || '', photo: r.photo_path ? urls.get(r.photo_path as string) ?? null : null });
+      byTitle.set(t, list2);
+    }
+  }
+  return {
+    updatedAt,
+    election: { title: el.title as string, status: el.status as string, startsAt: el.starts_at as string, endsAt: el.ends_at as string },
+    eligibleCount: stats.data?.eligible_count ?? null,
+    positions: (positions.data ?? []).map((p) => ({ title: p.title as string, candidates: byTitle.get(p.title as string) ?? [] })),
+  };
+}
+
+/** Approved candidates for the current public election, grouped by position. Only approved rows are read. */
+export async function publicCandidateDirectory() {
+  const c = db(); if (!c) return null;
+  const { data: els, error } = await c.from('elections')
+    .select('id,title,status,starts_at,ends_at,school_id')
+    .in('status', PUBLISHED).order('starts_at', { ascending: false }).limit(20);
+  if (error) return null;
+  const list = els ?? [];
+  const el = list.find((e) => e.status === 'ongoing') ?? list[0] ?? null;
+  if (!el) return { election: null, schoolName: null, positions: [] as { id: string; title: string; candidates: DirectoryCandidate[] }[] };
+
+  const [school, positions, rows] = await Promise.all([
+    c.from('schools').select('name').eq('id', el.school_id).maybeSingle(),
+    c.from('election_positions').select('id,title,sort_order,min_selections,max_selections').eq('election_id', el.id).order('sort_order'),
+    c.from('candidates')
+      .select('id,candidate_number,full_name,grade,section,party,slogan,biography,platform,photo_path,candidate_positions(position_id)')
+      .eq('election_id', el.id).eq('approval_status', 'approved').order('candidate_number').limit(500),
+  ]);
+  const paths = (rows.data ?? []).map((r) => r.photo_path as string | null).filter((x): x is string => !!x);
+  const urls = new Map<string, string>();
+  if (paths.length) {
+    const { data: signed } = await c.storage.from('candidate-photos').createSignedUrls(paths, 3600);
+    for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
+  }
+  const buckets = new Map<string, DirectoryCandidate[]>();
+  for (const r of rows.data ?? []) {
+    const cand: DirectoryCandidate = {
+      id: r.id as string,
+      number: r.candidate_number as number,
+      name: r.full_name as string,
+      grade: (r.grade as string) || '',
+      section: (r.section as string) || '',
+      party: (r.party as string) || '',
+      slogan: (r.slogan as string) || '',
+      biography: (r.biography as string) || '',
+      platform: (r.platform as string) || '',
+      photo: r.photo_path ? urls.get(r.photo_path as string) ?? null : null,
+    };
+    for (const l of (r.candidate_positions as { position_id: string }[]) ?? []) {
+      const arr = buckets.get(l.position_id) ?? [];
+      arr.push(cand);
+      buckets.set(l.position_id, arr);
+    }
+  }
+  return {
+    election: { title: el.title as string, status: el.status as string, startsAt: el.starts_at as string, endsAt: el.ends_at as string },
+    schoolName: (school.data?.name as string) ?? null,
+    positions: (positions.data ?? []).map((p) => ({ id: p.id as string, title: p.title as string, minSelections: (p.min_selections as number) ?? 0, maxSelections: (p.max_selections as number) ?? 1, candidates: buckets.get(p.id as string) ?? [] })),
+  };
+}
+
+export type DirectoryCandidate = {
+  id: string; number: number; name: string; grade: string; section: string; party: string;
+  slogan: string; biography: string; platform: string; photo: string | null;
+};
+
+/**
+ * Public election list. Drafts, cancelled and archived elections are never selected.
+ * Turnout and voted counts are NOT returned: they stay unpublished until approved.
+ */
+export async function publicElectionDirectory() {
+  const c = db(); if (!c) return null;
+  const { data: els, error } = await c.from('elections')
+    .select('id,title,description,category,status,starts_at,ends_at,school_year,banner_path')
+    .in('status', PUBLISHED).order('starts_at', { ascending: true }).limit(100);
+  if (error) return null;
+  const list = els ?? [];
+  const ids = list.map((e) => e.id as string);
+
+  const [positions, stats, approved, school] = await Promise.all([
+    ids.length ? c.from('election_positions').select('election_id,title,sort_order').in('election_id', ids).order('sort_order') : Promise.resolve({ data: [] as { election_id: string; title: string }[] }),
+    ids.length ? c.from('election_statistics').select('election_id,eligible_count').in('election_id', ids) : Promise.resolve({ data: [] as { election_id: string; eligible_count: number }[] }),
+    ids.length ? c.from('candidates').select('election_id').in('election_id', ids).eq('approval_status', 'approved') : Promise.resolve({ data: [] as { election_id: string }[] }),
+    c.from('schools').select('name').limit(2),
+  ]);
+
+  const banners = list.map((e) => e.banner_path as string | null).filter((x): x is string => !!x);
+  const urls = new Map<string, string>();
+  if (banners.length) {
+    const { data: signed } = await c.storage.from('election-banners').createSignedUrls(banners, 3600);
+    for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
+  }
+  const posBy = new Map<string, string[]>();
+  for (const p of positions.data ?? []) posBy.set(p.election_id, [...(posBy.get(p.election_id) ?? []), p.title]);
+  const eligibleBy = new Map((stats.data ?? []).map((s) => [s.election_id, s.eligible_count]));
+  const candCount = new Map<string, number>();
+  for (const a of approved.data ?? []) candCount.set(a.election_id, (candCount.get(a.election_id) ?? 0) + 1);
+
+  return {
+    schoolName: school.data?.length === 1 ? (school.data[0].name as string) : null,
+    elections: list.map((e) => ({
+      id: e.id as string,
+      title: e.title as string,
+      description: (e.description as string) || '',
+      category: (e.category as string) || '',
+      status: e.status as string,
+      startsAt: e.starts_at as string | null,
+      endsAt: e.ends_at as string | null,
+      schoolYear: (e.school_year as string) || '',
+      banner: e.banner_path ? urls.get(e.banner_path as string) ?? null : null,
+      positions: posBy.get(e.id as string) ?? [],
+      eligibleCount: eligibleBy.get(e.id as string) ?? null,
+      approvedCandidates: candCount.get(e.id as string) ?? 0,
+    })),
+  };
 }

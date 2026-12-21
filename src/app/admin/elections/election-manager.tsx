@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { api, STATUS_LABEL, btn, card, input } from '@/components/admin/api';
+import { api, STATUS_LABEL } from '@/components/admin/api';
+import './election-management.css';
 
 type Election = {
   id: string;
@@ -15,26 +16,18 @@ type Election = {
 
 const CATEGORIES = ['student_council', 'classroom', 'grade_level', 'club', 'organization', 'custom'];
 
-const STATUS_STYLE: Record<string, { bg: string; fg: string }> = {
-  draft: { bg: '#eef2f7', fg: '#42566f' },
-  scheduled: { bg: '#e8f1ff', fg: '#0b5cc9' },
-  ongoing: { bg: '#e6f7ef', fg: '#067647' },
-  paused: { bg: '#fff6e0', fg: '#8a5a00' },
-  completed: { bg: '#f1ecff', fg: '#5b3bb0' },
-  cancelled: { bg: '#fdecec', fg: '#b42318' },
-  archived: { bg: '#eef2f7', fg: '#42566f' },
-};
-
 function Pill({ status }: { status: string }) {
-  const s = STATUS_STYLE[status] ?? STATUS_STYLE.draft;
-  return (
-    <span style={{ background: s.bg, color: s.fg, borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>
-      {STATUS_LABEL[status] ?? status}
-    </span>
-  );
+  return <span className={`em-status s-${status}`}>{STATUS_LABEL[status] ?? status}</span>;
 }
 
-const label = { display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13, fontWeight: 700, color: '#42566f' } as const;
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="em-stat">
+      <small>{label}</small>
+      <strong>{value}</strong>
+    </div>
+  );
+}
 
 export default function ElectionManager() {
   const router = useRouter();
@@ -70,6 +63,11 @@ export default function ElectionManager() {
     );
   }, [items, q, status]);
 
+  const counts = useMemo(() => {
+    const by = (s: string) => items.filter((e) => e.status === s).length;
+    return { total: items.length, ongoing: by('ongoing'), scheduled: by('scheduled'), draft: by('draft') };
+  }, [items]);
+
   async function create(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -93,51 +91,68 @@ export default function ElectionManager() {
   }
 
   return (
-    <div style={{ display: 'grid', gap: 18 }}>
-      <section style={card}>
-        <h2 style={{ margin: '0 0 4px', fontSize: 17 }}>Create draft election</h2>
-        <p style={{ margin: '0 0 16px', color: '#52739c', fontSize: 13 }}>
-          New elections start as drafts. Add positions and candidates, then publish when ready.
-        </p>
-        <form onSubmit={create} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 14, alignItems: 'end' }}>
-          <label style={label}>
-            Election name
-            <input style={input} required minLength={3} maxLength={160} placeholder="e.g. Student Council 2026" value={title} onChange={(e) => setTitle(e.target.value)} />
+    <div className="em-page">
+      <header className="em-header">
+        <div>
+          <h1>Elections</h1>
+          <p>Create draft elections, then open one to manage its positions and candidates.</p>
+        </div>
+      </header>
+
+      <section className="em-stats">
+        <Stat label="Total elections" value={counts.total} />
+        <Stat label="Ongoing" value={counts.ongoing} />
+        <Stat label="Scheduled" value={counts.scheduled} />
+        <Stat label="Drafts" value={counts.draft} />
+      </section>
+
+      <section className="em-card">
+        <div className="em-card-head">
+          <div>
+            <h2>Create draft election</h2>
+            <p>New elections start as drafts. Add positions and candidates, then publish when ready.</p>
+          </div>
+        </div>
+        <form onSubmit={create} className="em-form">
+          <label className="em-field">
+            <span>Election name</span>
+            <input className="em-input" required minLength={3} maxLength={160} placeholder="e.g. Student Council 2026" value={title} onChange={(e) => setTitle(e.target.value)} />
           </label>
-          <label style={label}>
-            Category
-            <select style={input} value={category} onChange={(e) => setCategory(e.target.value)}>
+          <label className="em-field">
+            <span>Category</span>
+            <select className="em-input" value={category} onChange={(e) => setCategory(e.target.value)}>
               {CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c.replace(/_/g, ' ')}
-                </option>
+                <option key={c} value={c}>{c.replace(/_/g, ' ')}</option>
               ))}
             </select>
           </label>
-          <label style={label}>
-            Starts
-            <input style={input} required type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} />
+          <label className="em-field">
+            <span>Starts</span>
+            <input className="em-input" required type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} />
           </label>
-          <label style={label}>
-            Ends
-            <input style={input} required type="datetime-local" value={end} onChange={(e) => setEnd(e.target.value)} />
+          <label className="em-field">
+            <span>Ends</span>
+            <input className="em-input" required type="datetime-local" value={end} onChange={(e) => setEnd(e.target.value)} />
           </label>
-          <div>
-            <button type="submit" style={btn} disabled={busy}>
+          <div className="em-form-action">
+            <button type="submit" className="em-btn" disabled={busy}>
               {busy ? 'Creating…' : 'Create draft'}
             </button>
           </div>
         </form>
-        {err && <p role="alert" style={{ color: '#b42318', fontSize: 13, margin: '12px 0 0' }}>{err}</p>}
-        {msg && <p role="status" style={{ color: '#067647', fontSize: 13, margin: '12px 0 0' }}>{msg}</p>}
+        {err && <p role="alert" className="em-alert err">{err}</p>}
+        {msg && <p role="status" className="em-alert ok">{msg}</p>}
       </section>
 
-      <section style={{ ...card, marginBottom: 0 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
-          <h2 style={{ margin: 0, fontSize: 17 }}>All elections <span style={{ color: '#647a9b', fontWeight: 400, fontSize: 14 }}>({visible.length})</span></h2>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <input style={{ ...input, minWidth: 220, margin: 0 }} placeholder="Search elections" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search elections" />
-            <select style={{ ...input, margin: 0 }} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status">
+      <section className="em-card">
+        <div className="em-card-head em-list-head">
+          <h2>All elections <span className="em-count">({visible.length})</span></h2>
+          <div className="em-toolbar">
+            <label className="em-search">
+              <span className="em-sr">Search elections</span>
+              <input className="em-input" placeholder="Search elections" value={q} onChange={(e) => setQ(e.target.value)} />
+            </label>
+            <select className="em-input em-select" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status">
               <option value="">All statuses</option>
               {Object.entries(STATUS_LABEL).map(([k, v]) => (
                 <option key={k} value={k}>{v}</option>
@@ -147,40 +162,36 @@ export default function ElectionManager() {
         </div>
 
         {loading ? (
-          <p style={{ color: '#647a9b', margin: 0 }}>Loading elections…</p>
+          <p className="em-empty">Loading elections…</p>
         ) : visible.length === 0 ? (
-          <p style={{ color: '#647a9b', margin: 0 }}>
+          <p className="em-empty">
             {items.length === 0 ? 'No elections yet. Create a draft above to get started.' : 'No elections match your search.'}
           </p>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, minWidth: 620 }}>
+          <div className="em-table-wrap">
+            <table className="em-table">
               <thead>
-                <tr style={{ textAlign: 'left', color: '#647a9b', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                  <th style={{ padding: '10px 8px' }}>Election</th>
-                  <th style={{ padding: '10px 8px' }}>Status</th>
-                  <th style={{ padding: '10px 8px' }}>Voting window</th>
-                  <th style={{ padding: '10px 8px' }} />
+                <tr>
+                  <th>Election</th>
+                  <th>Status</th>
+                  <th>Voting window</th>
+                  <th className="em-col-action"><span className="em-sr">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
                 {visible.map((e) => (
-                  <tr key={e.id} style={{ borderTop: '1px solid #e6eefb' }}>
-                    <td style={{ padding: '14px 8px' }}>
-                      <strong>{e.title}</strong>
-                      <br />
-                      <small style={{ color: '#647a9b', textTransform: 'capitalize' }}>{e.category.replace(/_/g, ' ')}</small>
+                  <tr key={e.id}>
+                    <td>
+                      <strong className="em-name">{e.title}</strong>
+                      <small className="em-sub">{e.category.replace(/_/g, ' ')}</small>
                     </td>
-                    <td style={{ padding: '14px 8px' }}><Pill status={e.status} /></td>
-                    <td style={{ padding: '14px 8px', color: '#42566f' }}>
-                      {new Date(e.starts_at).toLocaleString()}
-                      <br />
-                      <small style={{ color: '#647a9b' }}>to {new Date(e.ends_at).toLocaleString()}</small>
+                    <td className="em-col-status"><Pill status={e.status} /></td>
+                    <td>
+                      <span className="em-window">{new Date(e.starts_at).toLocaleString()}</span>
+                      <small className="em-sub">to {new Date(e.ends_at).toLocaleString()}</small>
                     </td>
-                    <td style={{ padding: '14px 8px', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      <Link href={`/admin/elections/${e.id}`} style={{ color: '#0866f5', fontWeight: 700, textDecoration: 'none' }}>
-                        Manage →
-                      </Link>
+                    <td className="em-col-action">
+                      <Link href={`/admin/elections/${e.id}`} className="em-manage">Manage</Link>
                     </td>
                   </tr>
                 ))}

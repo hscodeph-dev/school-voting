@@ -10,6 +10,8 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Confirm Identity | School Voting', robots: { index: false, follow: false } };
 
 export default async function Page() {
+  // Same server-side flag the ballot API uses. Voting stays off unless it is exactly 'true'.
+  const votingEnabled = process.env.PHASE9_VOTING_ENABLED === 'true';
   let session = null, profile = null, electionTitle = '';
   try {
     const db = serviceDb();
@@ -34,8 +36,13 @@ export default async function Page() {
             <h1>Identity Confirmed</h1>
             <p className="svf-info" role="status">
               Thank you, {profile.fullName}. Your identity for <strong>{electionTitle || 'this election'}</strong> is confirmed.
-              Online voting is not enabled in this development preview yet, so no ballot can be cast.
+              {votingEnabled
+                ? ' You can now choose your candidates.'
+                : ' Online voting is not enabled in this development preview yet, so no ballot can be cast.'}
             </p>
+            <Link className="svf-btn link" href="/vote-now">
+              {votingEnabled ? 'Continue to Ballot' : 'View Ballot (preview only)'}
+            </Link>
           </>
         ) : (
           <>
