@@ -168,3 +168,56 @@
 @media (max-width:1024px){.cu-hero-inner{padding-left:32px;padding-right:32px}}
 @media (max-width:640px){.cu-hero-inner{padding-left:20px;padding-right:20px}}
 @media (max-width:640px){.cu-hero{height:auto;min-height:400px}}
+
+/* Phones only: follows the approved mobile mockup */
+@media (max-width:768px){
+html body .cu .cu-wrap{padding:0 12px}
+html body .cu section.cu-hero{display:block!important;position:relative;height:auto!important;min-height:0!important;margin:4px 12px 0;border-radius:18px;overflow:hidden}
+html body .cu .cu-hero-art{display:block;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;opacity:1!important;z-index:0;background:url('/elections/hero-campus-v2.jpg') right center/cover no-repeat}
+html body .cu .cu-hero-art>*{display:none}
+html body .cu .cu-hero-art::before{display:block;background:linear-gradient(90deg,#edf4fc 0%,rgba(237,244,252,.9) 48%,rgba(237,244,252,.1) 100%)!important}
+html body .cu .cu-hero-inner{display:block;position:relative;z-index:2;min-height:0;padding:18px 16px!important}
+html body .cu .cu-hero h1{font-size:30px;line-height:1.1}
+html body .cu .cu-subhead{font-size:13.5px}
+html body .cu .cu-sub{font-size:11.5px;max-width:240px}
+html body .cu .cu-quote-inline{display:none}
+html body .cu .cu-highlights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:14px;padding:8px 2px;background:rgba(255,255,255,.95);border-radius:14px}
+html body .cu .cu-highlights li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:0 4px;font-size:10px}
+html body .cu .cu-highlights li :is(p,small){display:none}
+
+/* One stack, with FAQ and Visit side by side */
+html body .cu .cu-main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-top:10px;align-items:stretch}
+html body .cu .cu-col{display:contents}
+html body .cu .cu-card{min-width:0;margin:0;padding:12px;border-radius:16px;box-shadow:0 6px 18px rgba(9,43,112,.06)}
+html body .cu .cu-main .cu-card{grid-column:1/-1;order:5}
+html body .cu .cu-main form.cu-card{order:1}
+html body .cu .cu-main .cu-card:has(.cu-profile){order:2}
+html body .cu .cu-main .cu-card:has(.cu-faq-list){grid-column:1;order:3}
+html body .cu .cu-main .cu-visit-card{grid-column:2;order:4;display:flex;flex-direction:column;gap:8px}
+html body .cu .cu-card-head{gap:8px}
+html body .cu .cu-card-head h2{font-size:13.5px}
+html body .cu .cu-card-head p{font-size:10.5px}
+
+/* Form: two columns, message full width */
+html body .cu .cu-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html body .cu .cu-fields>*{min-width:0}
+html body .cu .cu-fields>:has(textarea){grid-column:1/-1}
+html body .cu .cu-fields label{font-size:11px}
+html body .cu .cu-fields :is(input,select,textarea){min-width:0;max-width:100%;font-size:16px}
+html body .cu .cu-fields ::placeholder{font-size:11.5px}
+html body .cu .cu-submit{width:100%;min-height:44px;border-radius:99px}
+
+/* Organizer: person beside contacts */
+html body .cu .cu-card:has(.cu-profile) .cu-profile{flex-direction:column;align-items:flex-start;font-size:11px}
+html body .cu .cu-contact-grid{grid-template-columns:minmax(0,1fr);gap:6px;font-size:11px;overflow-wrap:anywhere}
+
+html body .cu .cu-faq-list{grid-template-columns:minmax(0,1fr);gap:5px}
+html body .cu .cu-faq-q{font-size:10.5px;text-align:left;gap:4px}
+html body .cu .cu-faq-a,html body .cu .cu-address{font-size:10.5px;overflow-wrap:anywhere}
+html body .cu .cu-map{height:110px;width:100%}
+
+html body .cu .cu-others{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+html body .cu .cu-other{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:8px 4px;min-width:0;font-size:10px;overflow-wrap:anywhere}
+html body .cu .cu-other :is(h3,p,span,strong){font-size:10px}
+html body .cu .cu-btn{width:100%;font-size:10px;padding:5px 2px}
+}

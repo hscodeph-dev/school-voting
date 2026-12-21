@@ -122,3 +122,69 @@
 @media (max-width:1024px){.el-hero-inner{padding-left:32px;padding-right:32px}}
 @media (max-width:640px){.el-hero-inner{padding-left:20px;padding-right:20px}}
 @media (max-width:640px){.el-hero{height:auto;min-height:400px}}
+
+/* Phones: follows the approved mobile mockup */
+@media (max-width:768px){
+html body .el .el-wrap{padding:0 12px}
+/* Hero: building behind, fading into the text */
+html body .el .el-hero{display:block!important;position:relative;height:auto!important;min-height:0!important;margin:4px 12px 0;border-radius:16px;overflow:hidden}
+html body .el .el-hero-art{display:block;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;opacity:1!important;order:0}
+html body .el .el-hero-art img{object-fit:cover;object-position:right center!important}
+html body .el .el-hero-art::before{display:block;background:linear-gradient(90deg,#eaf4fe 0%,rgba(234,244,254,.88) 48%,rgba(234,244,254,.15) 100%)!important}
+html body .el .el-script,html body .el .el-kicker{display:none}
+html body .el .el-hero-inner{position:relative;padding:16px 16px 18px!important}
+html body .el .el-hero-inner::before{content:"Students Today\A Leaders Tomorrow";white-space:pre;display:block;width:max-content;font:italic 600 15px/1.2 "Segoe Script","Snell Roundhand",cursive;color:#12306b;transform:rotate(-4deg);border-bottom:2px solid #3b8cf5;padding-bottom:4px;margin-bottom:18px}
+html body .el .el-hero h1{font-size:28px!important}
+html body .el .el-tagline{font-size:13.5px;font-weight:700;margin-top:8px}
+html body .el .el-lead{font-size:11.5px;color:#33476b;max-width:270px}
+
+/* Stats: two by two */
+html body .el .el-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html body .el .el-stat{gap:8px;padding:10px 8px;border-radius:12px}
+html body .el .el-stat-icon{width:38px;height:38px}
+html body .el .el-stat-icon svg{width:19px;height:19px}
+html body .el .el-stat>div{min-width:0}
+html body .el .el-stat-label{font-size:11px;line-height:1.3}
+html body .el .el-stat-value{font-size:18px}
+html body .el .el-stat-value.muted{font-size:13px;color:var(--navy);padding-top:0}
+html body .el .el-stat small{font-size:10px;line-height:1.3}
+
+/* Filters in one row */
+html body .el .el-pills{width:100%;flex-wrap:nowrap;gap:5px;overflow-x:auto}
+html body .el .el-pill{flex:1 0 auto;justify-content:center;gap:4px;padding:0 7px;font-size:10.5px;border-radius:9px}
+html body .el .el-dot{width:7px;height:7px}
+html body .el .el-search{width:100%}
+
+/* Card: banner beside details, countdown beside buttons */
+html body .el .el-card{grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;padding:8px;border-radius:14px;align-items:stretch}
+html body .el .el-banner{grid-column:1/span 4;width:100%;height:auto;min-height:100px;aspect-ratio:auto}
+html body .el .el-banner-fallback{font-size:13px;padding:6px}
+html body .el .el-status{top:6px;right:6px;padding:2px 7px;font-size:10px}
+html body .el .el-info{grid-column:5/-1;padding:0 0 0 2px}
+html body .el .el-info h2{font-size:16px}
+html body .el .el-desc,html body .el .el-meta li{font-size:11px;overflow-wrap:anywhere}
+html body .el .el-meta{gap:3px;margin-top:5px}
+html body .el .el-meta svg{width:13px;height:13px}
+html body .el .el-timer{grid-column:1/span 7;margin:0;padding:8px;border-radius:10px}
+html body .el .el-timer-title{font-size:12.5px}
+html body .el .el-boxes{gap:3px;margin-top:6px}
+html body .el .el-box{height:46px}
+html body .el .el-box strong{font-size:16px}
+html body .el .el-box span{font-size:8.5px}
+html body .el .el-turnout{font-size:10px;margin-top:8px;gap:4px}
+html body .el .el-turnout b{font-size:10px}
+html body .el .el-actions{grid-column:8/-1;grid-template-columns:1fr;align-content:center;gap:6px;padding:0}
+html body .el .el-btn{height:auto;min-height:34px;gap:4px;padding:4px;font-size:11px;white-space:normal;text-align:center}
+html body .el .el-btn svg{width:14px;height:14px;flex:none}
+}
+
+/* Phones: keep the hero title and text visible, above the photo */
+@media (max-width:768px){
+html body .el section.el-hero{display:block!important;height:auto!important;max-height:none!important;overflow:hidden}
+html body .el .el-hero .el-hero-art{position:absolute!important;inset:0!important;height:100%!important;z-index:0!important}
+html body .el .el-hero .el-hero-inner{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:3!important;height:auto!important}
+html body .el .el-hero :is(h1,.el-tagline,.el-lead){display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;text-indent:0;clip:auto;clip-path:none}
+html body .el .el-hero h1{color:#0b1f5c!important;font-size:28px!important;margin:0!important}
+html body .el .el-hero .el-tagline{color:#0b1f5c!important;font-size:13.5px!important;margin-top:8px!important}
+html body .el .el-hero .el-lead{color:#33476b!important;font-size:11.5px!important;line-height:1.5;max-width:270px;margin-top:6px!important}
+}

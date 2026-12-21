@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect, useMemo, useState, type ComponentType, type FormEvent} from 'react';
 import {
-  ArrowRight, CalendarDays, CirclePlay, Clock, Headset, Lock, Mail, MapPin, Megaphone, Phone,
+  ArrowRight, CalendarDays, CirclePlay, Clock, Eye, EyeOff, Headset, Lock, Mail, MapPin, Megaphone, Phone,
   ScanQrCode, ShieldCheck, Star, UserRound, Users, BarChart3, RefreshCw,
 } from 'lucide-react';
 import './home-page.css';
@@ -33,6 +33,7 @@ function countdown(target: string | null, now: number) {
 const TINTS = ['#8cc4f7', '#f7a1b4', '#7fd1a4', '#fcd34d'];
 
 export default function HomePage() {
+  const [orgOpen, setOrgOpen] = useState(false);
   const [dir, setDir] = useState<Directory | null>(null);
   const [elections, setElections] = useState<Election[] | null>(null);
   const [announcements, setAnnouncements] = useState<Announcement[] | null>(null);
@@ -88,6 +89,8 @@ export default function HomePage() {
       {/* Hero */}
       <section className="hp-hero">
         <div className="hp-hero-art" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="hp-mobile-photo" src="/home/hero-mobile.jpg" alt="" />
           <Image src="/home/hero-students.jpg" alt="" fill sizes="(max-width:980px) 100vw, 1096px" priority className="hp-hero-photo" />
           <p className="hp-script">Students Today<br />Leaders Tomorrow</p>
         </div>
@@ -217,8 +220,8 @@ export default function HomePage() {
             ) : <p className="hp-muted">Election dates have not been set yet.</p>}
           </div>
 
-          <div className="hp-panel hp-organizer">
-            <header className="hp-card-head"><Headset size={24} /><div><h2>School Election Organizer</h2><p>Need assistance? Contact the School Election Organizer.</p></div></header>
+          <div className={orgOpen ? "hp-panel hp-organizer open" : "hp-panel hp-organizer"}>
+            <header className="hp-card-head"><Headset size={24} /><div><h2>School Election Organizer</h2><button type="button" className="hp-org-toggle" style={{transform: 'none'}} aria-expanded={orgOpen} aria-label={orgOpen ? 'Hide organizer contact' : 'Show organizer contact'} onClick={() => setOrgOpen(!orgOpen)}>{orgOpen ? <EyeOff size={22} aria-hidden="true" /> : <Eye size={22} aria-hidden="true" />}</button><p>Need assistance? Contact the School Election Organizer.</p></div></header>
             <div className="hp-org">
               <div className="hp-org-person">
                 <Image src="/about/organizer.jpg" alt="Mr. HS code" width={70} height={70} className="hp-org-photo" />

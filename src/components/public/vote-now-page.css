@@ -145,3 +145,52 @@
 .vnp-ballot-title{gap:6px;min-width:0}
 .vnp-ballot-title h2{white-space:nowrap;font-size:14px}
 .vnp-ballot .vnp-count{font-size:10px;padding:3px 6px;flex:none}
+
+/* Phones: follows the approved mobile mockup */
+@media (max-width:768px){
+html body .vnp .vnp-wrap{padding:0 12px}
+/* Hero */
+html body .vnp section.vnp-hero{display:block!important;position:relative;height:auto!important;min-height:0!important;margin:4px 12px 0;border-radius:16px;overflow:hidden}
+html body .vnp .vnp-hero-grid{display:block!important;position:static;padding:0!important;min-height:0}
+html body .vnp .vnp-hero-art{display:block;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0;margin:0!important;z-index:0}
+html body .vnp .vnp-hero-art img{object-fit:cover;object-position:right center!important;-webkit-mask-image:none;mask-image:none}
+html body .vnp .vnp-hero-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#eef6ff 0%,rgba(238,246,255,.9) 45%,rgba(238,246,255,.1) 100%)}
+html body .vnp .vnp-handwrite,html body .vnp .vnp-kicker{display:none}
+html body .vnp .vnp-hero-copy{display:block!important;position:relative;z-index:2;max-width:none;padding:16px}
+html body .vnp .vnp-hero-copy::before{content:"Your Vote Builds\A a Better Tomorrow";white-space:pre;display:block;width:max-content;font:italic 600 15px/1.2 "Segoe Script","Snell Roundhand",cursive;color:#12306b;transform:rotate(-4deg);border-bottom:2px solid #3b8cf5;padding-bottom:4px;margin-bottom:14px}
+html body .vnp .vnp-hero h1{font-size:40px}
+html body .vnp .vnp-lead{font-size:13.5px;font-weight:700;color:var(--navy)}
+html body .vnp .vnp-sub{font-size:11.5px;max-width:240px}
+
+/* Five steps in one row */
+html body .vnp .vnp-stepper{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:10px 4px;margin:10px 0;overflow:visible;border-radius:14px}
+html body .vnp .vnp-step{flex-direction:column;gap:4px;text-align:center;white-space:normal;font-size:10px;line-height:1.25}
+html body .vnp .vnp-step:not(:last-child)::after{display:block;left:calc(50% + 18px);width:calc(100% - 36px);top:13px}
+
+/* Verification and cards */
+html body .vnp .vnp-layout{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"verify verify" "center center" "ballot ballot" "features features";gap:8px}
+html body .vnp .vnp-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html body .vnp .vnp-verify .vnp-icon-lg{width:48px;height:48px;border-radius:12px;background:var(--blue);color:#fff}
+html body .vnp .vnp-election{flex-direction:column}
+
+/* Before verification: two small cards side by side */
+html body .vnp .vnp-layout:has(.vnp-unverified){grid-template-areas:"verify verify" "center ballot" "features features"}
+html body .vnp .vnp-layout:has(.vnp-unverified) :is(.vnp-positions,.vnp-countdown){display:none}
+html body .vnp .vnp-layout:has(.vnp-unverified) .vnp-center{display:flex;min-width:0}
+html body .vnp .vnp-layout:has(.vnp-unverified) .vnp-election{flex:1;justify-content:center}
+html body .vnp .vnp-layout:has(.vnp-unverified) .vnp-election-main{gap:6px;padding:10px 8px;min-width:0}
+html body .vnp .vnp-layout:has(.vnp-unverified) .vnp-election-main p{font-size:10px}
+html body .vnp .vnp-layout:has(.vnp-unverified) .vnp-election-main p svg{display:none}
+html body .vnp .vnp-layout:has(.vnp-unverified) .vnp-ballot{display:flex;flex-direction:column;justify-content:center;padding:10px;min-width:0}
+html body .vnp .vnp-layout:has(.vnp-unverified) .vnp-ballot>*{display:none}
+html body .vnp .vnp-layout:has(.vnp-unverified) .vnp-ballot::before{content:"Your Vote Matters";font-size:13px;font-weight:800;color:var(--navy)}
+html body .vnp .vnp-layout:has(.vnp-unverified) .vnp-ballot::after{content:"Help build a better school.";font-size:10px;color:var(--muted);margin-top:2px}
+
+/* Feature strip: four across */
+html body .vnp .vnp-features{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:10px 2px}
+html body .vnp .vnp-feature{flex-direction:column;justify-content:flex-start;text-align:center;gap:4px;padding:0 3px;border-top:0;border-left:1px solid #cfdcef}
+html body .vnp .vnp-feature:first-child{border-left:0}
+html body .vnp .vnp-feature-icon{width:28px;height:28px}
+html body .vnp .vnp-feature b{font-size:10px;white-space:normal}
+html body .vnp .vnp-feature small{font-size:9px}
+}
