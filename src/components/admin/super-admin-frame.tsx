@@ -52,8 +52,8 @@ const NAV: NavGroup[] = [
   {
     title: 'Organizers',
     items: [
-      { label: 'Organizers', icon: UserCog },
-      { label: 'Organizer Assignments', icon: UserCog },
+      { label: 'Organizers', icon: UserCog, href: '/admin/organizers' },
+      { label: 'Organizer Assignments', icon: UserCog, href: '/admin/organizer-assignments' },
     ],
   },
   {

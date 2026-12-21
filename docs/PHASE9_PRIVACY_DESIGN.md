@@ -1,4 +1,4 @@
-# Phase 9: Anonymous Ballot Design (Option B)
+# Phase 9: Anonymous Ballot Design (blind signatures)
 
 Status: **implemented and partly tested, NOT approved for real elections.**
 Independent security and privacy review is required before any real election. This document
@@ -55,11 +55,33 @@ Step 8 stores a hash of `t`, not `t`.
 3. **Consumption happens at issuance, not at submission.** The eligibility flag is set when the
    token is issued. Consuming at submission would require linking the student to the ballot,
    which this design forbids. Consequence: a student who receives a token but never submits
-   loses the vote. The student keeps the token (it stays spendable) until they submit. Losing
-   the token in the browser (e.g. clearing storage) forfeits the vote.
+   would lose the vote. Two things reduce that: (a) the signed ballot is kept in that browser tab until
+   completion is confirmed, so a dropped connection, refresh or restored tab finishes with the SAME token (no second
+   ballot is possible); (b) a student who loses the tab or its storage shows as **Failed** to staff, who can **clear**
+   them (section 3a).
 4. **Signing before claiming.** If the server crashes after claiming but before responding, the
    student loses the vote. The window is small but real.
 5. **The Phase 7 `consumed` flag is untouched.** It keeps its Phase 7 meaning.
+
+## 3a. Vote tracking and clearing failed attempts (migration `202612210001`)
+
+Staff need to see who voted and who failed. The database records, per student and election, only:
+whether a ballot was issued, the issuance time **rounded down to a 10-minute bucket**, whether the student
+**confirmed completion** (a boolean, no time), and how many times staff cleared them.
+Ballot tables (`ballots`, `ballot_selections`, `spent_ballot_tokens`) gain no student link and no column of this kind
+(SQL test P1 and P3 check this).
+
+- **Completion** is a separate request, `/api/vote/complete`, carrying only a signed cookie that was issued with the
+  ballot signature. The submit request still carries no student identity.
+- **Failed** means issued, not confirmed, and 40 minutes since the start of the issuance bucket.
+- **Clearing** resets one failed student so they can verify and vote again. A ballot cannot be tied to a student, so the
+  database cannot prove a failed student's ballot was not recorded. It compares totals instead:
+  accepted ballots versus confirmed completions. If they are equal, no failed student has a recorded ballot and clearing
+  is provably safe, so an assigned organizer may clear. If they differ, a failed student may already have voted, so only a
+  Super Admin may clear, after a warning. Every clear is audit-logged with the actor, the reason, and whether it was
+  forced while ballots were unconfirmed.
+- If a cleared student then votes twice, recorded ballots exceed confirmations and the Voting status panel shows it.
+  That shows the problem exists but not which student caused it.
 
 ## 4. Residual privacy risks (NOT eliminated)
 
@@ -88,14 +110,24 @@ These are the reasons the design must not be called anonymous without independen
    read `BALLOT_SIGNING_KEYS`, rotate keys between elections, and publish reconciliation counts
    (accepted ballots must not exceed claimed tokens, which the database can verify). Independent
    review must address this.
-6. **Browser storage.** The token and signature must be kept in the browser until submission. If
-   stored in `sessionStorage`, any script injected into the page could read them. Keep the token
-   in memory where possible and never log it.
+6. **Browser storage.** From the moment the signature is issued until completion is confirmed, the token, signature
+   and selections are kept in this tab's `sessionStorage` (never `localStorage`) so a failed submission can be finished.
+   Any script injected into the page could read them in that window, and on a shared computer the next person at the
+   same open tab could finish (not change) the previous student's pending submission. They are removed on confirmation
+   and disappear when the tab closes. Students on shared computers should close the tab after voting. Never log them.
 7. **Voter coercion and receipts.** The design gives no receipt that proves how someone voted. A
    student could still show their own token and signature to someone else, which would let that
    person check that the token was spent. Coercion resistance is not claimed.
 8. **Metadata of the submit request.** Selections travel in the request body. Any proxy, WAF or
    APM that records bodies would expose them. Confirm that none is enabled for `/api/vote/*`.
+
+9. **Progress metadata.** Staff can see who received a ballot, a coarse (10-minute) issuance time, and who confirmed.
+   This reveals participation, never choices. The completion request is one more event an observer of platform logs
+   could correlate by time and IP with a submit request, in the same way as risk 1 and 3.
+10. **Clearing can allow a double vote.** If the first ballot was recorded but never confirmed (for example the tab
+    closed in the second between submit and confirm), clearing that student lets them vote again. The totals rule
+    (section 3a) blocks organizers whenever any recorded ballot is unconfirmed, and the panel flags a later excess, but a
+    Super Admin can still force a clear. A student can also falsely confirm without voting, which only forfeits their own vote.
 
 ## 5. Operational controls required before any real election
 

@@ -14,7 +14,11 @@ export function originAllowed(req:Request){const origin=req.headers.get('origin'
  * helpers just get a caller to the database and translate its responses.
  * ------------------------------------------------------------------------ */
 
-export type Actor = { schoolId: string; userId: string; db: SupabaseClient; kind: 'admin' | 'organizer' };
+export type Actor = {
+  schoolId: string; userId: string; db: SupabaseClient; kind: 'admin' | 'organizer';
+  /** An organizer who has not yet replaced their temporary password. Blocked by guard() until they do. */
+  mustChangePassword?: boolean;
+};
 
 function serviceClient(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -27,7 +31,12 @@ export async function currentActor(): Promise<Actor | null> {
   const admin = await activeRole('admin');
   if (admin) return { schoolId: admin.profile.school_id, userId: admin.user.id, db: serviceClient(), kind: 'admin' };
   const organizer = await activeRole('organizer');
-  if (organizer) return { schoolId: organizer.profile.school_id, userId: organizer.user.id, db: serviceClient(), kind: 'organizer' };
+  if (organizer) {
+    return {
+      schoolId: organizer.profile.school_id, userId: organizer.user.id, db: serviceClient(), kind: 'organizer',
+      mustChangePassword: organizer.profile.must_change_password,
+    };
+  }
   return null;
 }
 
@@ -60,6 +69,13 @@ export async function guard(req: Request, opts: GuardOpts = {}): Promise<Actor |
   if (opts.write && !originAllowed(req)) return fail('Request rejected', 403);
   const actor = await currentActor();
   if (!actor) return fail('Unauthorized', 401);
+  // Server-side gate: a signed-in organizer on a temporary password gets nothing until they choose their own.
+  if (actor.mustChangePassword) {
+    return NextResponse.json(
+      { error: 'Please set a new password before continuing.', code: 'password_change_required' },
+      { status: 403 },
+    );
+  }
   if (opts.adminOnly && actor.kind !== 'admin') return fail('You do not have permission to do this.', 403);
   return actor;
 }

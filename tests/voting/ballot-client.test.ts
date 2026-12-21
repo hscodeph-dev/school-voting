@@ -120,19 +120,26 @@ test('election mismatch from the server is refused before any token is created',
   assert.equal(state.issueCalls, 0);
 });
 
-test('nothing is written to browser storage', async () => {
-  const touched: string[] = [];
-  const trap = (name: string) => new Proxy({}, {
-    get(_t, prop) { touched.push(`${name}.${String(prop)}`); return undefined; },
-    set(_t, prop) { touched.push(`${name}.set.${String(prop)}`); return true; },
-  });
+test('browser storage: never localStorage; session storage holds only the pending ballot until it is confirmed', async () => {
+  const touchedLocal: string[] = [];
+  const store = new Map<string, string>();
   const g = globalThis as unknown as Record<string, unknown>;
-  g.localStorage = trap('localStorage');
-  g.sessionStorage = trap('sessionStorage');
+  g.localStorage = new Proxy({}, {
+    get(_t, prop) { touchedLocal.push(`get.${String(prop)}`); return undefined; },
+    set(_t, prop) { touchedLocal.push(`set.${String(prop)}`); return true; },
+  });
+  g.sessionStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => { store.set(k, v); },
+    removeItem: (k: string) => { store.delete(k); },
+  };
   try {
     const { fetchFn } = await makeServer({ submitFailures: ['network'] });
     await submitBallot(SELECTIONS, fetchFn);
-    assert.deepEqual(touched, []);
+    assert.deepEqual(touchedLocal, [], 'localStorage must never be touched');
+    assert.deepEqual([...store.keys()], ['sv_pending_submit_v1'], 'only the pending ballot is stored, and only until confirmed');
+    const kept = JSON.parse(store.get('sv_pending_submit_v1')!) as Record<string, unknown>;
+    assert.deepEqual(Object.keys(kept).sort(), ['electionId', 'selections', 'signature', 'token'], 'no student id, name or session data');
   } finally {
     delete g.localStorage;
     delete g.sessionStorage;

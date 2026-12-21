@@ -1,1 +1,102 @@
-.sv-auth{min-height:85vh;background:linear-gradient(135deg,#eaf4ff,#f8fbff);display:grid;place-items:center;padding:24px;font-family:Arial,sans-serif;color:#092b68}.sv-auth-card{width:min(100%,470px);padding:32px;background:white;border:1px solid #d7e5f5;border-radius:16px;box-shadow:0 15px 35px #1232}.sv-auth-brand{color:#0866f5;font-weight:800;font-size:23px}.sv-auth-card form,.sv-auth-card label{display:flex;flex-direction:column;gap:9px}.sv-auth-card form{margin:24px 0}.sv-auth-card label{font-size:13px;font-weight:700}.sv-auth-card input{padding:13px;border:1px solid #b7cce8;border-radius:7px}.sv-auth-card button{background:#0866f5;color:white;border:0;border-radius:8px;padding:13px;font-weight:700;cursor:pointer}.sv-auth-card a{color:#0866f5}.sv-auth-card small{color:#647a9b}
+/* Staff sign-in, password recovery and the "set your new password" window. Class prefix: svx- */
+.svx-page,.svx-backdrop{--svx-navy:#0b1f4b;--svx-ink:#17294d;--svx-muted:#5b6b8c;--svx-line:#d6e0f0;--svx-blue:#0b57d0;--svx-blue-2:#0866f5;--svx-soft:#eaf2ff;--svx-err:#b42318;--svx-ok:#067647;
+  font-family:Inter,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:var(--svx-ink)}
+.svx-page *,.svx-backdrop *{box-sizing:border-box}
+.svx-page h1,.svx-page h2,.svx-page p,.svx-backdrop h1,.svx-backdrop p{margin:0}
+
+/* ---------- split layout ---------- */
+.svx-page{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:#f6f8fd}
+.svx-brand{position:relative;overflow:hidden;color:#fff;padding:44px 56px;display:flex;flex-direction:column;justify-content:space-between;gap:32px;
+  background:radial-gradient(900px 500px at 105% 105%,rgba(8,102,245,.6),transparent 60%),radial-gradient(700px 420px at -5% -10%,rgba(255,255,255,.13),transparent 60%),linear-gradient(160deg,#08265f 0%,#0a3a8f 55%,#0b57d0 100%)}
+.svx-brand::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.09) 1px,transparent 1px);background-size:24px 24px;-webkit-mask-image:linear-gradient(180deg,transparent,#000 40%,transparent);mask-image:linear-gradient(180deg,transparent,#000 40%,transparent);pointer-events:none}
+.svx-brand>*{position:relative}
+.svx-logo{display:inline-flex;align-items:center;gap:12px;color:#fff;font-size:20px;font-weight:800;letter-spacing:-.2px;text-decoration:none;width:fit-content}
+.svx-logo-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28)}
+.svx-brand-body h2{font-size:clamp(28px,3vw,40px);line-height:1.15;font-weight:800;letter-spacing:-.6px;max-width:15ch}
+.svx-brand-body>p{margin-top:14px;font-size:16px;line-height:1.6;color:rgba(255,255,255,.82);max-width:46ch}
+.svx-points{list-style:none;margin:30px 0 0;padding:0;display:grid;gap:14px}
+.svx-points li{display:flex;align-items:center;gap:12px;font-size:15px;color:rgba(255,255,255,.92)}
+.svx-point-icon{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2)}
+.svx-brand-foot{font-size:13px;color:rgba(255,255,255,.65)}
+
+.svx-main{display:grid;place-items:center;padding:40px 24px}
+.svx-card{width:min(100%,440px);background:#fff;border:1px solid #e3eaf6;border-radius:20px;padding:36px 32px 28px;box-shadow:0 1px 2px rgba(16,31,69,.04),0 28px 56px -28px rgba(16,31,69,.22)}
+.svx-pill{display:inline-flex;align-items:center;padding:5px 12px;border-radius:999px;background:var(--svx-soft);color:var(--svx-blue);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.svx-title{margin-top:16px!important;font-size:28px;line-height:1.2;font-weight:800;letter-spacing:-.4px;color:var(--svx-navy)}
+.svx-sub{margin-top:8px!important;font-size:15px;line-height:1.55;color:var(--svx-muted)}
+
+/* ---------- form ---------- */
+.svx-form{display:grid;gap:18px;margin-top:26px}
+.svx-field{display:grid;gap:7px}
+.svx-field label,.svx-label-row label{font-size:13px;font-weight:600;color:var(--svx-navy)}
+.svx-label-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.svx-input-wrap{position:relative}
+.svx-input-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#8393b2;pointer-events:none}
+.svx-input{width:100%;height:48px;padding:0 14px 0 44px;border:1px solid #c6d3ea;border-radius:12px;background:#fff;color:var(--svx-navy);font:inherit;font-size:15px;outline:none;transition:border-color .15s,box-shadow .15s}
+.svx-input::placeholder{color:#97a4bf}
+.svx-input:hover{border-color:#a9bbde}
+.svx-input:focus{border-color:var(--svx-blue);box-shadow:0 0 0 4px rgba(11,87,208,.15)}
+.svx-input:disabled{background:#f3f6fb;color:#6b7a99}
+.svx-input.has-toggle{padding-right:48px}
+.svx-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:9px;background:transparent;color:#6b7a99;cursor:pointer}
+.svx-toggle:hover{background:#eef3fb;color:var(--svx-navy)}
+.svx-toggle:focus-visible,.svx-btn:focus-visible,.svx-alt:focus-visible,.svx-small-link:focus-visible,.svx-link-btn:focus-visible{outline:3px solid rgba(11,87,208,.45);outline-offset:2px}
+.svx-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;border:0;border-radius:12px;background:linear-gradient(180deg,#1767e6 0%,#0b57d0 100%);color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 10px 20px -8px rgba(11,87,208,.55);transition:filter .15s,transform .05s}
+.svx-btn:hover:not(:disabled){filter:brightness(1.07)}
+.svx-btn:active:not(:disabled){transform:translateY(1px)}
+.svx-btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+.svx-small-link{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--svx-blue);text-decoration:none}
+.svx-small-link:hover{text-decoration:underline}
+.svx-alert{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.45}
+.svx-alert svg{flex:none;margin-top:1px}
+.svx-alert.err{background:#fef3f2;border:1px solid #fecdca;color:var(--svx-err)}
+.svx-alert.ok{background:#ecfdf3;border:1px solid #abefc6;color:var(--svx-ok)}
+.svx-divider{display:flex;align-items:center;gap:12px;margin:22px 0 16px;color:#8393b2;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.svx-divider::before,.svx-divider::after{content:"";flex:1;height:1px;background:#e3eaf6}
+.svx-alt{display:flex;align-items:center;justify-content:center;height:44px;border:1px solid var(--svx-line);border-radius:12px;color:var(--svx-navy);font-size:14px;font-weight:600;text-decoration:none;background:#fff}
+.svx-alt:hover{border-color:#a9bbde;background:#f6f9ff}
+.svx-foot{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:20px!important}
+.svx-note{margin-top:14px!important;text-align:center;font-size:12px;color:#8393b2}
+.svx-link-btn{display:block;margin:14px auto 0;border:0;background:none;color:var(--svx-muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline}
+.svx-link-btn:disabled{opacity:.5;cursor:not-allowed}
+.svx-spin{animation:svx-spin .8s linear infinite}
+@keyframes svx-spin{to{transform:rotate(360deg)}}
+.svx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- strength meter and checklist ---------- */
+.svx-meter{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:2px}
+.svx-meter span{height:5px;border-radius:99px;background:#e3eaf6;transition:background .2s}
+.svx-meter[data-score="0"] span:nth-child(-n+1){background:#e5604d}
+.svx-meter[data-score="1"] span:nth-child(-n+1){background:#e5604d}
+.svx-meter[data-score="2"] span:nth-child(-n+2){background:#f0a020}
+.svx-meter[data-score="3"] span:nth-child(-n+3){background:#7cc242}
+.svx-meter[data-score="4"] span{background:#12a150}
+.svx-meter-label{min-height:18px;font-size:12px;color:var(--svx-muted)}
+.svx-rules{list-style:none;margin:0;padding:12px 14px;display:grid;gap:8px;border-radius:12px;background:#f6f9ff;border:1px solid #e3eaf6}
+.svx-rules li{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.4;color:var(--svx-muted)}
+.svx-rule-dot{display:grid;place-items:center;flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid #b5c3de;color:#fff;background:#fff}
+.svx-rules li.is-ok{color:var(--svx-ink)}
+.svx-rules li.is-ok .svx-rule-dot{background:#12a150;border-color:#12a150}
+
+/* ---------- "set your new password" window ---------- */
+.svx-backdrop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;overflow-y:auto;
+  background:radial-gradient(900px 500px at 100% 100%,rgba(8,102,245,.55),transparent 60%),linear-gradient(160deg,#08265f 0%,#0a3a8f 55%,#0b57d0 100%)}
+.svx-modal{width:min(100%,460px);margin:auto;background:#fff;border-radius:20px;padding:32px 30px 24px;box-shadow:0 40px 80px -24px rgba(5,16,45,.6);animation:svx-pop .22s ease-out}
+.svx-modal form{display:grid;gap:16px;margin-top:22px}
+.svx-modal h1{margin-top:14px;font-size:24px;line-height:1.2;font-weight:800;letter-spacing:-.3px;color:var(--svx-navy)}
+.svx-modal-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--svx-soft);color:var(--svx-blue)}
+.svx-done{display:grid;justify-items:center;gap:10px;padding:28px 0;text-align:center;color:var(--svx-ok)}
+.svx-done h1{margin:4px 0 0;color:var(--svx-navy)}
+.svx-done p{color:var(--svx-muted)}
+@keyframes svx-pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+
+/* ---------- small screens ---------- */
+@media (max-width:960px){
+  .svx-page{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .svx-brand{padding:22px 24px;gap:0}
+  .svx-brand-body,.svx-brand-foot{display:none}
+  .svx-main{padding:28px 16px 40px;align-items:start}
+  .svx-card{padding:28px 22px 22px;border-radius:18px}
+}
+@media (max-width:420px){.svx-title{font-size:25px}.svx-modal{padding:26px 20px 20px}}
+@media (prefers-reduced-motion:reduce){.svx-spin,.svx-modal{animation:none}.svx-input,.svx-btn,.svx-meter span{transition:none}}

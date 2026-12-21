@@ -1,0 +1,23 @@
+Delete these files from your project. They belong to the removed hashed-token experiment or are obsolete.
+(If you already ran migration 202612170001 on Supabase, migration 202612200001 cleans that up.)
+
+CLAUDE_PHASE9_COMPLETION_PROMPT.md
+MANIFEST.sha256
+docs/PHASE9_PRIVACY_REVIEW.md
+install-phase9.sh
+mobile-view.patch
+src/lib/voting.ts
+supabase/migrations/202612170001_phase9_option_b_authorization.sql
+supabase/tests/phase9_option_b_concurrency_test.sh
+supabase/tests/phase9_option_b_local_tests.sql
+
+PowerShell, run from the project root:
+Remove-Item -LiteralPath "CLAUDE_PHASE9_COMPLETION_PROMPT.md" -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath "MANIFEST.sha256" -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath "docs\PHASE9_PRIVACY_REVIEW.md" -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath "install-phase9.sh" -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath "mobile-view.patch" -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath "src\lib\voting.ts" -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath "supabase\migrations\202612170001_phase9_option_b_authorization.sql" -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath "supabase\tests\phase9_option_b_concurrency_test.sh" -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath "supabase\tests\phase9_option_b_local_tests.sql" -ErrorAction SilentlyContinue

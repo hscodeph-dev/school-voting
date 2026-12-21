@@ -1,0 +1,506 @@
+diff --git a/src/app/admin/elections/[id]/election-detail.tsx b/src/app/admin/elections/[id]/election-detail.tsx
+index b1e25f1..34210b1 100644
+--- a/src/app/admin/elections/[id]/election-detail.tsx
++++ b/src/app/admin/elections/[id]/election-detail.tsx
+@@ -438,7 +438,7 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id:
+               <label className="ed-check ed-check-block">
+                 <input type="checkbox" checked={orgEditPerm} onChange={(x) => toggleOrgEdit(x.target.checked)} /> Assigned organizers may edit this school&apos;s election details (off by default)
+               </label>
+-              {orgs.length === 0 && <p className="ed-muted">No organizer accounts exist yet. Create them in Organizer Management first.</p>}
++              {orgs.length === 0 && <p className="ed-muted">No organizer accounts exist yet. <a href="/admin/organizers">Create them in Organizers</a> first.</p>}
+               {orgs.map((o) => (
+                 <div key={o.id} className="ed-org">
+                   <div className="ed-row-info">
+diff --git a/src/app/admin/organizer-assignments/organizer-assignments.tsx b/src/app/admin/organizer-assignments/organizer-assignments.tsx
+new file mode 100644
+index 0000000..6b5cc00
+--- /dev/null
++++ b/src/app/admin/organizer-assignments/organizer-assignments.tsx
+@@ -0,0 +1,117 @@
++'use client';
++import { useEffect, useState } from 'react';
++import Link from 'next/link';
++import { api, STATUS_LABEL } from '@/components/admin/api';
++import '../organizers/organizer-management.css';
++
++type Election = { id: string; title: string; status: string };
++type Org = { id: string; full_name: string; username: string; account_active: boolean; assigned: boolean; can_manage_candidates: boolean; can_manage_students: boolean };
++
++export default function OrganizerAssignments() {
++  const [elections, setElections] = useState<Election[]>([]);
++  const [electionId, setElectionId] = useState('');
++  const [orgs, setOrgs] = useState<Org[]>([]);
++  const [editPerm, setEditPerm] = useState(false);
++  const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
++
++  useEffect(() => {
++    api<{ elections: Election[] }>('GET', '/api/admin/elections').then((r) => {
++      if (!r.ok) { setMsg({ kind: 'err', text: r.error }); return; }
++      setElections(r.data.elections);
++      if (r.data.elections[0]) setElectionId(r.data.elections[0].id);
++    });
++  }, []);
++
++  const [loadedFor, setLoadedFor] = useState('');
++  useEffect(() => {
++    if (!electionId) return;
++    let current = true;
++    api<{ organizers: Org[]; editPermission: boolean }>('GET', `/api/admin/elections/${electionId}/organizers`).then((r) => {
++      if (!current) return;
++      if (!r.ok) setMsg({ kind: 'err', text: r.error });
++      else { setOrgs(r.data.organizers); setEditPerm(r.data.editPermission); }
++      setLoadedFor(electionId);
++    });
++    return () => { current = false; };
++  }, [electionId]);
++  const loading = !!electionId && loadedFor !== electionId;
++
++  const election = elections.find((e) => e.id === electionId);
++  const locked = election?.status === 'archived';
++
++  async function save(o: Org, change: Partial<Pick<Org, 'assigned' | 'can_manage_candidates' | 'can_manage_students'>>) {
++    setMsg(null);
++    const next = { ...o, ...change };
++    const r = await api('POST', `/api/admin/elections/${electionId}/organizers`, {
++      organizer_id: o.id, active: next.assigned,
++      can_manage_candidates: next.can_manage_candidates, can_manage_students: next.can_manage_students,
++    });
++    if (!r.ok) { setMsg({ kind: 'err', text: r.error }); return; }
++    setMsg({ kind: 'ok', text: `${o.full_name} updated.` });
++    setOrgs((list) => list.map((x) => (x.id === o.id ? next : x)));
++  }
++
++  async function toggleEdit(enabled: boolean) {
++    setMsg(null);
++    const r = await api('POST', '/api/admin/organizer-permissions', { enabled });
++    if (!r.ok) { setMsg({ kind: 'err', text: r.error }); return; }
++    setEditPerm(enabled);
++    setMsg({ kind: 'ok', text: `Assigned organizers ${enabled ? 'can now' : 'can no longer'} edit election details.` });
++  }
++
++  const assigned = orgs.filter((o) => o.assigned).length;
++
++  return (
++    <div className="om-page">
++      <header className="om-header">
++        <h1>Organizer Assignments</h1>
++        <p>Choose an election, then assign organizers and set what each may manage. An election needs at least one assigned organizer before it can be published.</p>
++      </header>
++
++      <section className="om-card">
++        <div className="om-head">
++          <label className="om-field" style={{ minWidth: 280 }}>
++            <span>Election</span>
++            <select className="om-input" value={electionId} onChange={(e) => setElectionId(e.target.value)}>
++              {elections.length === 0 && <option value="">No elections yet</option>}
++              {elections.map((e) => <option key={e.id} value={e.id}>{e.title} ({STATUS_LABEL[e.status] ?? e.status})</option>)}
++            </select>
++          </label>
++          <span className="om-badge on">{assigned} assigned</span>
++        </div>
++
++        {locked && <p className="om-alert err" style={{ marginBottom: 14 }}>This election is archived, so assignments can no longer be changed.</p>}
++
++        <div className="om-table-wrap">
++          <table className="om-table">
++            <thead><tr><th>Organizer</th><th>Assigned</th><th>Manage candidates</th><th>Manage students</th></tr></thead>
++            <tbody>
++              {loading && <tr><td colSpan={4} className="om-empty">Loading…</td></tr>}
++              {!loading && orgs.length === 0 && (
++                <tr><td colSpan={4} className="om-empty">No organizer accounts yet. <Link href="/admin/organizers">Create one in Organizers</Link>.</td></tr>
++              )}
++              {orgs.map((o) => (
++                <tr key={o.id}>
++                  <td><b>{o.full_name}</b><small>{o.username}{o.account_active ? '' : ' · account inactive'}</small></td>
++                  <td><label className="om-check"><input type="checkbox" checked={o.assigned} disabled={locked || !o.account_active} onChange={(e) => save(o, { assigned: e.target.checked })} /> Assigned</label></td>
++                  <td><label className="om-check"><input type="checkbox" checked={o.can_manage_candidates} disabled={locked || !o.assigned} onChange={(e) => save(o, { can_manage_candidates: e.target.checked })} /> Allowed</label></td>
++                  <td><label className="om-check"><input type="checkbox" checked={o.can_manage_students} disabled={locked || !o.assigned} onChange={(e) => save(o, { can_manage_students: e.target.checked })} /> Allowed</label></td>
++                </tr>
++              ))}
++            </tbody>
++          </table>
++        </div>
++        {msg && <p className={`om-alert ${msg.kind}`} role="status" style={{ marginTop: 14 }}>{msg.text}</p>}
++      </section>
++
++      <section className="om-card">
++        <h2>School-wide permission</h2>
++        <p className="om-sub">Organizers can never change election status or eligibility rules.</p>
++        <label className="om-check" style={{ marginTop: 14 }}>
++          <input type="checkbox" checked={editPerm} onChange={(e) => toggleEdit(e.target.checked)} />
++          Assigned organizers may edit this school&apos;s election details (off by default)
++        </label>
++      </section>
++    </div>
++  );
++}
+diff --git a/src/app/admin/organizer-assignments/page.tsx b/src/app/admin/organizer-assignments/page.tsx
+new file mode 100644
+index 0000000..fd8258f
+--- /dev/null
++++ b/src/app/admin/organizer-assignments/page.tsx
+@@ -0,0 +1,17 @@
++import { redirect } from 'next/navigation';
++import { activeRole } from '@/lib/auth-server';
++import SuperAdminFrame from '@/components/admin/super-admin-frame';
++import OrganizerAssignments from './organizer-assignments';
++
++export const dynamic = 'force-dynamic';
++
++export default async function Page() {
++  let role = null;
++  try { role = await activeRole('admin'); } catch { /* signed out */ }
++  if (!role) redirect('/admin/login');
++  return (
++    <SuperAdminFrame name={role.profile.full_name}>
++      <OrganizerAssignments />
++    </SuperAdminFrame>
++  );
++}
+diff --git a/src/app/admin/organizers/organizer-management.css b/src/app/admin/organizers/organizer-management.css
+new file mode 100644
+index 0000000..64d0fd1
+--- /dev/null
++++ b/src/app/admin/organizers/organizer-management.css
+@@ -0,0 +1,44 @@
++/* Organizers and Organizer Assignments. Matches the Elections / Students admin look. */
++.om-page{width:100%;padding:28px 24px 40px;min-height:100%;background:#F4F7FF;color:#435477;font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;font-size:14px;display:flex;flex-direction:column;gap:20px}
++.om-page *{box-sizing:border-box}
++.om-page h1,.om-page h2,.om-page p{margin:0}
++.om-page button{font-family:inherit;cursor:pointer}
++.om-page button:disabled{cursor:not-allowed;opacity:.5}
++.om-header h1{font-size:32px;font-weight:800;color:#101F45;letter-spacing:-.4px;line-height:1.15}
++.om-header p{margin-top:6px;font-size:15px;color:#52607C}
++.om-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
++.om-stat{background:#fff;border:1px solid #DCE5F5;border-radius:14px;padding:18px 20px;box-shadow:0 6px 18px rgba(18,50,106,.05)}
++.om-stat small{display:block;font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#71809D}
++.om-stat strong{display:block;margin-top:6px;font-size:28px;font-weight:800;color:#101F45}
++.om-card{background:#fff;border:1px solid #DCE5F5;border-radius:16px;padding:22px 24px;box-shadow:0 10px 28px rgba(18,50,106,.06);min-width:0}
++.om-card h2{font-size:18px;font-weight:700;color:#101F45}
++.om-sub{margin-top:4px;font-size:14px;color:#71809D}
++.om-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
++.om-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px;align-items:end}
++.om-field{display:flex;flex-direction:column;gap:6px;min-width:0}
++.om-field>span{font-size:13px;font-weight:600;color:#101F45}
++.om-input{width:100%;height:44px;padding:0 12px;border:1px solid #C9D7EE;border-radius:10px;background:#fff;color:#101F45;font:inherit;font-size:14px;outline:none}
++.om-input:focus{border-color:#0B57D0;box-shadow:0 0 0 3px rgba(11,87,208,.15)}
++.om-pw{display:flex;gap:8px}
++.om-pw .om-input{flex:1;min-width:0}
++.om-btn{height:44px;padding:0 22px;border:0;border-radius:10px;background:linear-gradient(180deg,#1464e0 0%,#0B57D0 100%);color:#fff;font-size:14px;font-weight:700;box-shadow:0 8px 18px rgba(11,87,208,.22);white-space:nowrap}
++.om-btn-alt{height:44px;padding:0 16px;border:1px solid #0B57D0;border-radius:10px;background:#fff;color:#0B57D0;font-size:14px;font-weight:700;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
++.om-btn-sm{height:34px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:700;border:1px solid #0B57D0;background:#fff;color:#0B57D0}
++.om-btn-sm.danger{border-color:#F1B0AA;color:#B42318}
++.om-actions{grid-column:1/-1;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
++.om-hint{font-size:12px;color:#71809D}
++.om-alert{padding:12px 16px;border-radius:10px;font-size:14px}
++.om-alert.err{background:#FDECEC;color:#B42318}
++.om-alert.ok{background:#E8F7EE;color:#14663A}
++.om-table-wrap{overflow-x:auto;border:1px solid #DCE5F5;border-radius:12px}
++.om-table{width:100%;border-collapse:collapse;min-width:640px}
++.om-table th{background:#EAF0FB;color:#101F45;font-size:12px;letter-spacing:.4px;text-transform:uppercase;text-align:left;padding:12px 16px}
++.om-table td{padding:14px 16px;border-top:1px solid #E4ECF8;color:#101F45;vertical-align:middle}
++.om-table td small{display:block;color:#71809D;margin-top:2px}
++.om-badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
++.om-badge.on{background:#E8F7EE;color:#14663A}
++.om-badge.off{background:#EEF1F6;color:#52607C}
++.om-check{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:#101F45}
++.om-check input{width:18px;height:18px}
++.om-empty{padding:24px;text-align:center;color:#71809D}
++@media (max-width:900px){.om-form{grid-template-columns:1fr}.om-stats{grid-template-columns:1fr}}
+diff --git a/src/app/admin/organizers/organizer-manager.tsx b/src/app/admin/organizers/organizer-manager.tsx
+new file mode 100644
+index 0000000..529ae87
+--- /dev/null
++++ b/src/app/admin/organizers/organizer-manager.tsx
+@@ -0,0 +1,124 @@
++'use client';
++import { useCallback, useEffect, useState } from 'react';
++import Link from 'next/link';
++import { api } from '@/components/admin/api';
++import './organizer-management.css';
++
++type Org = { id: string; full_name: string; username: string; email: string; position: string | null; active: boolean; assignments: number };
++const EMPTY = { full_name: '', username: '', email: '', position: '', password: '' };
++
++/** Random 16-character password from an unambiguous alphabet. */
++function generatePassword() {
++  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%*-_';
++  const bytes = new Uint32Array(16);
++  crypto.getRandomValues(bytes);
++  return Array.from(bytes, (b) => chars[b % chars.length]).join('');
++}
++
++export default function OrganizerManager() {
++  const [orgs, setOrgs] = useState<Org[]>([]);
++  const [loading, setLoading] = useState(true);
++  const [form, setForm] = useState(EMPTY);
++  const [busy, setBusy] = useState(false);
++  const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
++  const [created, setCreated] = useState<{ username: string; password: string } | null>(null);
++
++  const apply = useCallback((r: Awaited<ReturnType<typeof api<{ organizers: Org[] }>>>) => {
++    if (r.ok) setOrgs(r.data.organizers); else setMsg({ kind: 'err', text: r.error });
++    setLoading(false);
++  }, []);
++  const load = useCallback(() => api<{ organizers: Org[] }>('GET', '/api/admin/organizers').then(apply), [apply]);
++  useEffect(() => {
++    api<{ organizers: Org[] }>('GET', '/api/admin/organizers').then(apply);
++  }, [apply]);
++
++  async function submit(e: React.FormEvent) {
++    e.preventDefault();
++    setBusy(true); setMsg(null); setCreated(null);
++    const r = await api('POST', '/api/admin/organizers', form);
++    setBusy(false);
++    if (!r.ok) { setMsg({ kind: 'err', text: r.error }); return; }
++    setCreated({ username: form.username, password: form.password });
++    setMsg({ kind: 'ok', text: `Organizer ${form.full_name} was created.` });
++    setForm(EMPTY);
++    void load();
++  }
++
++  async function toggle(o: Org) {
++    setMsg(null);
++    const r = await api('PATCH', `/api/admin/organizers/${o.id}`, { active: !o.active });
++    if (!r.ok) { setMsg({ kind: 'err', text: r.error }); return; }
++    setMsg({ kind: 'ok', text: `${o.full_name} is now ${o.active ? 'inactive' : 'active'}.` });
++    void load();
++  }
++
++  const active = orgs.filter((o) => o.active).length;
++  const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });
++
++  return (
++    <div className="om-page">
++      <header className="om-header">
++        <h1>Organizers</h1>
++        <p>Create organizer accounts, then assign them to elections.</p>
++      </header>
++
++      <section className="om-stats" aria-label="Organizer totals">
++        <div className="om-stat"><small>Total organizers</small><strong>{orgs.length}</strong></div>
++        <div className="om-stat"><small>Active</small><strong>{active}</strong></div>
++        <div className="om-stat"><small>Inactive</small><strong>{orgs.length - active}</strong></div>
++      </section>
++
++      <section className="om-card">
++        <h2>Create organizer</h2>
++        <p className="om-sub">The organizer signs in at the Organizer portal with this username and password. Organizers can never change election status or eligibility rules.</p>
++        <form className="om-form" onSubmit={submit}>
++          <label className="om-field"><span>Full name</span><input className="om-input" required minLength={2} maxLength={120} value={form.full_name} onChange={set('full_name')} placeholder="e.g. Maria Santos" /></label>
++          <label className="om-field"><span>Username</span><input className="om-input" required minLength={3} maxLength={40} pattern="[A-Za-z0-9_.\-]+" value={form.username} onChange={set('username')} placeholder="e.g. msantos" autoComplete="off" /></label>
++          <label className="om-field"><span>Email</span><input className="om-input" type="email" required value={form.email} onChange={set('email')} placeholder="organizer@school.edu" autoComplete="off" /></label>
++          <label className="om-field"><span>Position (optional)</span><input className="om-input" maxLength={80} value={form.position} onChange={set('position')} placeholder="e.g. Faculty Adviser" /></label>
++          <label className="om-field"><span>Initial password</span>
++            <span className="om-pw">
++              <input className="om-input" required minLength={12} maxLength={128} value={form.password} onChange={set('password')} autoComplete="new-password" placeholder="At least 12 characters" />
++              <button type="button" className="om-btn-alt" onClick={() => setForm({ ...form, password: generatePassword() })}>Generate</button>
++            </span>
++          </label>
++          <div className="om-actions">
++            <button className="om-btn" disabled={busy}>{busy ? 'Creating…' : 'Create organizer'}</button>
++            <span className="om-hint">Share the password securely. The organizer can reset it from the login page.</span>
++          </div>
++        </form>
++        {msg && <p className={`om-alert ${msg.kind}`} role="status" style={{ marginTop: 14 }}>{msg.text}</p>}
++        {created && (
++          <p className="om-alert ok" style={{ marginTop: 10 }}>
++            Username <b>{created.username}</b> · Password <b>{created.password}</b> — shown once. Copy it now.
++          </p>
++        )}
++      </section>
++
++      <section className="om-card">
++        <div className="om-head">
++          <div><h2>All organizers <span className="om-sub">({orgs.length})</span></h2></div>
++          <Link className="om-btn-alt" href="/admin/organizer-assignments">Organizer Assignments</Link>
++        </div>
++        <div className="om-table-wrap">
++          <table className="om-table">
++            <thead><tr><th>Organizer</th><th>Username</th><th>Status</th><th>Active assignments</th><th>Action</th></tr></thead>
++            <tbody>
++              {loading && <tr><td colSpan={5} className="om-empty">Loading…</td></tr>}
++              {!loading && orgs.length === 0 && <tr><td colSpan={5} className="om-empty">No organizers yet. Create the first one above.</td></tr>}
++              {orgs.map((o) => (
++                <tr key={o.id}>
++                  <td><b>{o.full_name}</b><small>{o.email}{o.position ? ` · ${o.position}` : ''}</small></td>
++                  <td>{o.username}</td>
++                  <td><span className={`om-badge ${o.active ? 'on' : 'off'}`}>{o.active ? 'Active' : 'Inactive'}</span></td>
++                  <td>{o.assignments}</td>
++                  <td><button className={`om-btn-sm ${o.active ? 'danger' : ''}`} onClick={() => toggle(o)}>{o.active ? 'Deactivate' : 'Activate'}</button></td>
++                </tr>
++              ))}
++            </tbody>
++          </table>
++        </div>
++      </section>
++    </div>
++  );
++}
+diff --git a/src/app/admin/organizers/page.tsx b/src/app/admin/organizers/page.tsx
+new file mode 100644
+index 0000000..1893d76
+--- /dev/null
++++ b/src/app/admin/organizers/page.tsx
+@@ -0,0 +1,17 @@
++import { redirect } from 'next/navigation';
++import { activeRole } from '@/lib/auth-server';
++import SuperAdminFrame from '@/components/admin/super-admin-frame';
++import OrganizerManager from './organizer-manager';
++
++export const dynamic = 'force-dynamic';
++
++export default async function Page() {
++  let role = null;
++  try { role = await activeRole('admin'); } catch { /* signed out */ }
++  if (!role) redirect('/admin/login');
++  return (
++    <SuperAdminFrame name={role.profile.full_name}>
++      <OrganizerManager />
++    </SuperAdminFrame>
++  );
++}
+diff --git a/src/app/api/admin/organizers/[id]/route.ts b/src/app/api/admin/organizers/[id]/route.ts
+new file mode 100644
+index 0000000..fe2c184
+--- /dev/null
++++ b/src/app/api/admin/organizers/[id]/route.ts
+@@ -0,0 +1,40 @@
++import { NextResponse } from 'next/server';
++import { z } from 'zod';
++import { fail, guard, ok } from '@/lib/election-admin';
++
++type Ctx = { params: Promise<{ id: string }> };
++const patch = z.object({
++  active: z.boolean().optional(),
++  full_name: z.string().trim().min(2).max(120).optional(),
++  position: z.string().trim().max(80).optional(),
++}).strict();
++
++/** Super Admin only: activate / deactivate an organizer, or edit their name and position. */
++export async function PATCH(req: Request, { params }: Ctx) {
++  const a = await guard(req, { write: true, adminOnly: true });
++  if (a instanceof NextResponse) return a;
++  const { id } = await params;
++  if (!z.string().uuid().safeParse(id).success) return fail('Not found.', 404);
++  let raw: unknown;
++  try { raw = await req.json(); } catch { return fail('Invalid request'); }
++  const parsed = patch.safeParse(raw);
++  if (!parsed.success || Object.keys(parsed.data).length === 0) return fail('Please check the organizer details.');
++  const v = parsed.data;
++
++  const { data: org } = await a.db.from('organizer_users').select('id,school_id').eq('id', id).maybeSingle();
++  if (!org || org.school_id !== a.schoolId) return fail('Not found.', 404);
++
++  const update: Record<string, unknown> = {};
++  if (v.active !== undefined) update.active = v.active;
++  if (v.full_name !== undefined) update.full_name = v.full_name;
++  if (v.position !== undefined) update.position = v.position || null;
++  const r = await a.db.from('organizer_users').update(update).eq('id', id).eq('school_id', a.schoolId);
++  if (r.error) return fail('Unable to update the organizer.', 409);
++
++  await a.db.from('audit_logs').insert({
++    school_id: a.schoolId, actor_id: a.userId,
++    action: v.active === undefined ? 'organizer.updated' : (v.active ? 'organizer.activated' : 'organizer.deactivated'),
++    target_type: 'organizer', target_id: id,
++  });
++  return ok();
++}
+diff --git a/src/app/api/admin/organizers/route.ts b/src/app/api/admin/organizers/route.ts
+new file mode 100644
+index 0000000..5628f40
+--- /dev/null
++++ b/src/app/api/admin/organizers/route.ts
+@@ -0,0 +1,77 @@
++import { NextResponse } from 'next/server';
++import { z } from 'zod';
++import { fail, guard, ok } from '@/lib/election-admin';
++
++const create = z.object({
++  full_name: z.string().trim().min(2).max(120),
++  username: z.string().trim().min(3).max(40).regex(/^[A-Za-z0-9_.-]+$/),
++  email: z.string().trim().toLowerCase().email().max(254),
++  position: z.string().trim().max(80).optional().default(''),
++  password: z.string().min(12).max(128),
++}).strict();
++
++/** Super Admin only: list this school's organizer accounts with their active assignment count. */
++export async function GET(req: Request) {
++  const a = await guard(req, { adminOnly: true });
++  if (a instanceof NextResponse) return a;
++  const { data: orgs, error } = await a.db.from('organizer_users')
++    .select('id,full_name,username,position,active,created_at')
++    .eq('school_id', a.schoolId).order('full_name').limit(500);
++  if (error) return fail('Unable to load organizers.', 503);
++  const ids = (orgs ?? []).map((o) => o.id);
++  const { data: asg } = ids.length
++    ? await a.db.from('organizer_assignments').select('organizer_id').in('organizer_id', ids).eq('active', true)
++    : { data: [] as { organizer_id: string }[] };
++  const counts = new Map<string, number>();
++  (asg ?? []).forEach((x) => counts.set(x.organizer_id, (counts.get(x.organizer_id) ?? 0) + 1));
++  const withEmail = await Promise.all((orgs ?? []).map(async (o) => {
++    const u = await a.db.auth.admin.getUserById(o.id).catch(() => null);
++    return { ...o, email: u?.data?.user?.email ?? '', assignments: counts.get(o.id) ?? 0 };
++  }));
++  return ok({ organizers: withEmail });
++}
++
++/** Super Admin only: create an organizer sign-in (Auth user + organizer profile). Never links an existing account. */
++export async function POST(req: Request) {
++  const a = await guard(req, { write: true, adminOnly: true });
++  if (a instanceof NextResponse) return a;
++  let raw: unknown;
++  try { raw = await req.json(); } catch { return fail('Invalid request'); }
++  const parsed = create.safeParse(raw);
++  if (!parsed.success) return fail('Please check the name, username (letters, numbers, . _ -), email and a password of at least 12 characters.');
++  const v = parsed.data;
++
++  // Usernames are unique across the system (database index); check first for a friendly message.
++  const [{ data: nameTaken }, { data: adminTaken }] = await Promise.all([
++    a.db.from('organizer_users').select('id').eq('username', v.username).maybeSingle(),
++    a.db.from('admin_users').select('id').eq('username', v.username).maybeSingle(),
++  ]);
++  if (nameTaken || adminTaken) return fail('That username is already taken.', 409);
++
++  // An email that already has any Auth account (staff or student) is refused, never linked.
++  const found = await a.db.rpc('auth_user_id_by_email', { p_email: v.email });
++  if (found.error) return fail('Unable to create the organizer right now.', 503);
++  if (typeof found.data === 'string') return fail('That email address is already in use by another account.', 409);
++
++  const created = await a.db.auth.admin.createUser({
++    email: v.email, password: v.password, email_confirm: true,
++    app_metadata: { school_voting_role: 'organizer' },
++  });
++  if (created.error || !created.data.user) return fail('Unable to create the organizer account.', 409);
++  const uid = created.data.user.id;
++
++  const ins = await a.db.from('organizer_users').insert({
++    id: uid, school_id: a.schoolId, username: v.username, full_name: v.full_name,
++    position: v.position || null, active: true,
++  });
++  if (ins.error) {
++    // Roll back the Auth user so no orphan sign-in is left behind.
++    await a.db.auth.admin.deleteUser(uid).catch(() => undefined);
++    return fail('Unable to create the organizer. The username may already be taken.', 409);
++  }
++  await a.db.from('audit_logs').insert({
++    school_id: a.schoolId, actor_id: a.userId, action: 'organizer.created', target_type: 'organizer', target_id: uid,
++    metadata: { username: v.username },
++  });
++  return ok({ id: uid }, 201);
++}
+diff --git a/src/components/admin/super-admin-frame.tsx b/src/components/admin/super-admin-frame.tsx
+index fa4b03b..51a17d4 100644
+--- a/src/components/admin/super-admin-frame.tsx
++++ b/src/components/admin/super-admin-frame.tsx
+@@ -52,8 +52,8 @@ const NAV: NavGroup[] = [
+   {
+     title: 'Organizers',
+     items: [
+-      { label: 'Organizers', icon: UserCog },
+-      { label: 'Organizer Assignments', icon: UserCog },
++      { label: 'Organizers', icon: UserCog, href: '/admin/organizers' },
++      { label: 'Organizer Assignments', icon: UserCog, href: '/admin/organizer-assignments' },
+     ],
+   },
+   {

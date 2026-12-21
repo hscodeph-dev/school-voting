@@ -9,7 +9,9 @@ export async function api<T = any>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', 
       body: body !== undefined ? JSON.stringify(body) : undefined };
     const res = await fetch(url, init);
     const data = await res.json().catch(() => ({}));
-    if (res.status === 401) window.location.href = '/admin/login';
+    if (res.status === 401) window.location.href = window.location.pathname.startsWith('/organizer') ? '/organizer/login' : '/admin/login';
+    // The server says this organizer still has a temporary password: reload so the "set a new password" window appears.
+    if (res.status === 403 && (data as { code?: string }).code === 'password_change_required') window.location.reload();
     return { ok: res.ok, status: res.status, data: data as T, error: res.ok ? '' : (data.error || 'Something went wrong.') };
   } catch {
     return { ok: false, status: 0, data: {} as T, error: 'Connection problem. Please try again.' };

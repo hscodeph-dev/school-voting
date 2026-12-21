@@ -2,10 +2,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from 'react';
 import {CircleCheck, ShieldCheck, Info} from 'lucide-react';
 import {loadDraft, clearDraft, markSubmitted} from '@/lib/voting/ballot-draft';
-import {submitBallot, BallotError} from '@/lib/voting/ballot-client';
+import {submitBallot, resumePendingSubmission, confirmCompletion, BallotError} from '@/lib/voting/ballot-client';
+import {hasPending} from '@/lib/voting/pending-submission';
 import {validateBallot, type CandidateRef, type PositionRule} from '@/lib/voting/ballot-rules';
 import './voting-flow.css';
 
@@ -35,9 +36,32 @@ export default function BallotReview() {
   const [submitError, setSubmitError] = useState('');
   const inFlight = useRef(false); // blocks double clicks and duplicate submissions in this tab
 
+  // A ballot that was issued but never confirmed (dropped connection, refresh) is finished here, with the SAME token.
+  // Read from session storage without a state update in an effect; the server render sees "nothing pending".
+  const pendingFlag = useSyncExternalStore(() => () => {}, () => hasPending(), () => false);
+  const [resumeErr, setResumeErr] = useState('');
+  // Returns an error message, or '' once the submission is finished and the student was sent to the confirmation page.
+  const finishPending = useCallback(async (): Promise<string> => {
+    try {
+      await resumePendingSubmission();
+      await confirmCompletion();
+      clearDraft();
+      markSubmitted();
+      router.replace('/vote/confirmation');
+      return '';
+    } catch (err) {
+      return err instanceof BallotError ? err.message : 'Your submission could not be finished. Please try again.';
+    }
+  }, [router]);
+  useEffect(() => {
+    if (!pendingFlag) return;
+    void finishPending().then(msg => { if (msg) setResumeErr(msg); });
+  }, [pendingFlag, finishPending]);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      if (hasPending()) return; // the session is already used up; finishPending handles this case
       const draft = loadDraft();
       if (!draft) { router.replace('/vote-now'); return; }
       try {
@@ -77,7 +101,9 @@ export default function BallotReview() {
         electionId: data.election.id,
         selections: data.positions.map(p => ({positionId: p.id, candidateIds: selected[p.id] ?? []})),
       });
-      // Only reached after the server confirmed the spend. Clear the saved choices.
+      // Only reached after the server confirmed the spend. Tell the server this student finished (best effort,
+      // so staff see "complete"), then clear the saved choices.
+      await confirmCompletion();
       clearDraft();
       markSubmitted();
       router.replace('/vote/confirmation');
@@ -90,6 +116,20 @@ export default function BallotReview() {
     }
   }
 
+  if (pendingFlag) {
+    return (
+      <div className="vf"><div className="vf-wrap">
+        {resumeErr ? (
+          <>
+            <p className="vf-msg" role="alert">{resumeErr}</p>
+            <button type="button" className="vf-btn-solid" onClick={() => { setResumeErr(''); void finishPending().then(msg => { if (msg) setResumeErr(msg); }); }}>Try again</button>
+          </>
+        ) : (
+          <p role="status">Finishing your submission. Please keep this page open...</p>
+        )}
+      </div></div>
+    );
+  }
   if (loadError) return <div className="vf"><div className="vf-wrap"><p className="vf-msg" role="alert">{loadError}</p></div></div>;
   if (!data) return <div className="vf"><div className="vf-wrap"><p>Loading your ballot...</p></div></div>;
 

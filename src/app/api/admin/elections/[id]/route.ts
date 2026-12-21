@@ -11,10 +11,10 @@ export async function GET(req:NextRequest,context:{params:Promise<{id:string}>})
     .select('id,title,description,category,school_year,status,starts_at,ends_at,results_visibility,eligibility_rule,banner_path,voting_rules')
     .eq('id',id).eq('school_id',ctx.schoolId).maybeSingle();
   if(!e)return NextResponse.json({error:'Not found.'},{status:404});
-  const [stats,problems,lifecycle,edit,candidates,students]=await Promise.all([
+  const [stats,problems,lifecycle,edit,candidates,students,eligibility]=await Promise.all([
     ctx.db.rpc('election_stats',{p_actor:ctx.userId,p_election:id}),
     ctx.db.rpc('publish_problems',{p_election:id}),
-    can(actor,id,'lifecycle'),can(actor,id,'edit'),can(actor,id,'candidates'),can(actor,id,'students'),
+    can(actor,id,'lifecycle'),can(actor,id,'edit'),can(actor,id,'candidates'),can(actor,id,'students'),can(actor,id,'eligibility'),
   ]);
   if(stats.error)return NextResponse.json({error:'Unable to load election'},{status:503});
   const urls=await signedUrls(ctx.db,'election-banners',[e.banner_path]);
@@ -23,7 +23,7 @@ export async function GET(req:NextRequest,context:{params:Promise<{id:string}>})
     election:{...rest,banner_url:banner_path?urls[banner_path]??null:null},
     stats:stats.data,
     problems:Array.isArray(problems.data)?problems.data:[],
-    permissions:{lifecycle,edit,candidates,students},
+    permissions:{lifecycle,edit,candidates,students,eligibility},
   });
 }
 export async function PATCH(req:NextRequest,context:{params:Promise<{id:string}>}){

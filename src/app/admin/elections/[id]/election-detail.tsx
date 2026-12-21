@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { api, upload, STATUS_LABEL, NEXT } from '@/components/admin/api';
+import VotingStatusPanel from './voting-status-panel';
 import './election-detail.css';
 
 type Election = { id: string; title: string; description: string; category: string; school_year: string; status: string; starts_at: string; ends_at: string; results_visibility: string; eligibility_rule: any; banner_url: string | null; voting_rules: Record<string, boolean> | null };
@@ -238,6 +239,8 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
         <Stat label="Voted" value={stats?.voted ?? 0} />
       </section>
 
+      {p.students && ['ongoing', 'paused', 'completed'].includes(e.status) && <VotingStatusPanel electionId={id} />}
+
       <div className="ed-grid">
         <div className="ed-col">
           <section className="ed-card">
@@ -438,7 +441,7 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
               <label className="ed-check ed-check-block">
                 <input type="checkbox" checked={orgEditPerm} onChange={(x) => toggleOrgEdit(x.target.checked)} /> Assigned organizers may edit this school&apos;s election details (off by default)
               </label>
-              {orgs.length === 0 && <p className="ed-muted">No organizer accounts exist yet. Create them in Organizer Management first.</p>}
+              {orgs.length === 0 && <p className="ed-muted">No organizer accounts exist yet. <a href="/admin/organizers">Create them in Organizers</a> first.</p>}
               {orgs.map((o) => (
                 <div key={o.id} className="ed-org">
                   <div className="ed-row-info">
