@@ -56,6 +56,16 @@ export default function CandidatesPage() {
   const [party, setParty] = useState('All Parties');
   const [sort, setSort] = useState<'name' | 'number'>('name');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Phones show the profile as a pop-up, opened by View Profile.
+  const [modal, setModal] = useState(false);
+  useEffect(() => {
+    if (!modal || !window.matchMedia('(max-width:768px)').matches) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setModal(false); };
+    const before = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = before; window.removeEventListener('keydown', onKey); };
+  }, [modal]);
   const [tab, setTab] = useState<Tab>('About');
   const [expanded, setExpanded] = useState(false);
   const [compare, setCompare] = useState<string[]>([]);
@@ -200,7 +210,7 @@ export default function CandidatesPage() {
                         c={c}
                         horizontal={horizontal}
                         active={selected?.id === c.id}
-                        onView={() => { setSelectedId(c.id); setTab('About'); setExpanded(false); }}
+                        onView={() => { setModal(true); setSelectedId(c.id); setTab('About'); setExpanded(false); }}
                       />
                     ))}
                   </div>
@@ -210,7 +220,7 @@ export default function CandidatesPage() {
           </div>
 
           {/* Right: profile, compare */}
-          <aside className="cd-side">
+          <aside className={modal ? 'cd-side open' : 'cd-side'} onClick={(e) => { if (e.target === e.currentTarget) setModal(false); }}>
             <section className="cd-panel cd-profile">
               {selected ? (
                 <>
@@ -226,7 +236,7 @@ export default function CandidatesPage() {
                         </div>
                         <div className="cd-profile-actions">
                           <button type="button" aria-label="Share profile" className="cd-icon-btn" onClick={() => navigator.clipboard?.writeText(window.location.href).catch(() => {})}><Share2 size={18} /></button>
-                          <button type="button" aria-label="Close profile" className="cd-icon-btn" onClick={() => setSelectedId(null)}><X size={18} /></button>
+                          <button type="button" aria-label="Close profile" className="cd-icon-btn" onClick={() => { setModal(false); setSelectedId(null); }}><X size={18} /></button>
                         </div>
                       </div>
                       <div className="cd-pills">

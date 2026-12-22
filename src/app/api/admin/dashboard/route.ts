@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { electionAdmin } from '@/lib/election-admin';
+import { turnout } from '@/lib/results/results-math';
 
 const json = (body: unknown, status = 200) =>
   NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -12,7 +13,7 @@ export async function GET() {
   const school = ctx.schoolId;
   const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
-  const [elections, students, audit, support, alerts] = await Promise.all([
+  const [elections, students, audit, support, alerts, organizers] = await Promise.all([
     db.from('elections').select('id,title,status,starts_at,ends_at,school_year').eq('school_id', school)
       .order('starts_at', { ascending: false }).limit(50),
     db.from('students').select('id', { count: 'exact', head: true }).eq('school_id', school),
@@ -21,6 +22,7 @@ export async function GET() {
     db.from('support_requests').select('id', { count: 'exact', head: true }).eq('school_id', school).eq('status', 'submitted'),
     db.from('security_events').select('id', { count: 'exact', head: true }).eq('school_id', school)
       .in('severity', ['warning', 'critical']).gte('created_at', since),
+    db.from('organizer_users').select('id', { count: 'exact', head: true }).eq('school_id', school).eq('active', true),
   ]);
   if (elections.error || audit.error) return json({ error: 'Dashboard could not be loaded.' }, 503);
 
@@ -31,6 +33,16 @@ export async function GET() {
     const r = await db.rpc('election_stats', { p_actor: ctx.userId, p_election: current.id });
     stats = (r.data as Record<string, unknown> | null) ?? null;
   }
+  // Participation comes from accepted ballots (the legacy "consumed" flag is not set by Phase 9).
+  let turnoutNow = null, results = null;
+  if (current) {
+    const [t, r] = await Promise.all([
+      db.rpc('phase10_turnout', { p_election: current.id }),
+      db.rpc('phase10_read', { p_election: current.id }),
+    ]);
+    if (!t.error) { const n = t.data as { eligible: number; voted: number }; turnoutNow = turnout(n.eligible, n.voted); }
+    if (!r.error) results = r.data;
+  }
   const count = (s: string) => list.filter((e) => e.status === s).length;
 
   return json({
@@ -38,6 +50,10 @@ export async function GET() {
     elections: list,
     current,
     stats,
+    organizerAccounts: organizers.count ?? 0,
+    turnout: turnoutNow,
+    results,
+    updatedAt: new Date().toISOString(),
     counts: { ongoing: count('ongoing'), scheduled: count('scheduled'), completed: count('completed') },
     audit: audit.data ?? [],
     pending: {

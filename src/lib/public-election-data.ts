@@ -68,19 +68,22 @@ export async function publicCandidates() {
  * Public snapshot for the Live Results page. It contains NO vote tallies, turnout figures, or voting
  * activity: those stay unpublished until the privacy safeguards are approved.
  */
-export async function publicLiveSnapshot() {
+export async function publicLiveSnapshot(requested?: string | null) {
   const c = db(); if (!c) return null;
   const { data: els, error } = await c.from('elections')
     .select('id,title,status,starts_at,ends_at')
     .in('status', PUBLISHED).order('starts_at', { ascending: false }).limit(20);
   if (error) return null;
   const list = els ?? [];
-  const el = list.find((e) => e.status === 'ongoing') ?? list[0] ?? null;
+  // A requested election is honoured only if it is one of the publicly listed ones; anything else falls back to the default.
+  const el = list.find((e) => e.id === requested) ?? list.find((e) => e.status === 'ongoing') ?? list[0] ?? null;
   const updatedAt = new Date().toISOString();
-  if (!el) return { updatedAt, election: null, eligibleCount: null, positions: [] as { title: string; candidates: { name: string; party: string; photo: string | null }[] }[] };
+  const choices = list.map((e) => ({ id: e.id as string, title: e.title as string, status: e.status as string }));
+  if (!el) return { updatedAt, elections: choices, electionId: null, election: null, eligibleCount: null, positions: [] as { id: string; title: string; candidates: { name: string; party: string; photo: string | null }[] }[] };
 
+  // Counted from the eligibility list itself: election_statistics.eligible_count is not maintained by any earlier phase.
   const [stats, positions, rows] = await Promise.all([
-    c.from('election_statistics').select('eligible_count').eq('election_id', el.id).maybeSingle(),
+    c.from('election_eligibility').select('id', { count: 'exact', head: true }).eq('election_id', el.id).eq('eligible', true),
     c.from('election_positions').select('id,title,sort_order').eq('election_id', el.id).order('sort_order'),
     c.from('candidates').select('id,full_name,party,photo_path,candidate_positions(position_id)')
       .eq('election_id', el.id).eq('approval_status', 'approved').limit(500),
@@ -104,9 +107,11 @@ export async function publicLiveSnapshot() {
   }
   return {
     updatedAt,
+    elections: choices,
+    electionId: el.id as string,
     election: { title: el.title as string, status: el.status as string, startsAt: el.starts_at as string, endsAt: el.ends_at as string },
-    eligibleCount: stats.data?.eligible_count ?? null,
-    positions: (positions.data ?? []).map((p) => ({ title: p.title as string, candidates: byTitle.get(p.title as string) ?? [] })),
+    eligibleCount: stats.error ? null : stats.count ?? 0,
+    positions: (positions.data ?? []).map((p) => ({ id: p.id as string, title: p.title as string, candidates: byTitle.get(p.title as string) ?? [] })),
   };
 }
 

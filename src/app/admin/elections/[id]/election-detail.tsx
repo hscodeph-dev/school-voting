@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { api, upload, STATUS_LABEL, NEXT } from '@/components/admin/api';
 import VotingStatusPanel from './voting-status-panel';
+import ResultsPanel from './results-panel';
 import './election-detail.css';
 
 type Election = { id: string; title: string; description: string; category: string; school_year: string; status: string; starts_at: string; ends_at: string; results_visibility: string; eligibility_rule: any; banner_url: string | null; voting_rules: Record<string, boolean> | null };
@@ -240,6 +241,7 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
       </section>
 
       {p.students && ['ongoing', 'paused', 'completed'].includes(e.status) && <VotingStatusPanel electionId={id} />}
+      {['ongoing', 'paused', 'completed'].includes(e.status) && <ResultsPanel electionId={id} />}
 
       <div className="ed-grid">
         <div className="ed-col">

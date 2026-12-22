@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import MobileResults from './mobile-results';
 import {usePathname, useRouter} from 'next/navigation';
 import {useEffect, useState, type FormEvent} from 'react';
 import {
@@ -260,14 +261,8 @@ function Contact() {
 }
 
 /* ---------- Live results, announcements, about ---------- */
-function Results({data}: {data: MobileData}) {
-  const t = data.turnout;
-  return t ? (
-    <>
-      <div className="pm-tiles">{([['Eligible', t.eligible], ['Voted', t.voted], ['Not yet', t.eligible - t.voted], ['Turnout', `${Math.round((t.voted / t.eligible) * 1000) / 10}%`]] as const).map(([k, v]) => <div key={k}><small>{k}</small><strong>{typeof v === 'number' ? v.toLocaleString('en-US') : v}</strong></div>)}</div>
-      <p className="pm-lead">Per-candidate results are not published here yet.</p>
-    </>
-  ) : <Empty data={data.turnout} none="Results will appear here while an election is running." />;
+function Results() {
+  return <MobileResults />;
 }
 function Announcements({data}: {data: MobileData}) {
   const all = data.announcements ?? [];
@@ -295,7 +290,7 @@ export default function MobileSite({page, data}: {page: string; data: MobileData
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [more]);
-  const view = page === 'home' ? <Home data={data} /> : page === 'elections' ? <Elections data={data} /> : page === 'candidates' ? <Candidates data={data} /> : page === 'how-to-vote' ? <HowToVote /> : page === 'vote-now' ? <VoteNow /> : page === 'contact-us' ? <Contact /> : page === 'live-results' ? <Results data={data} /> : page === 'announcements' ? <Announcements data={data} /> : page === 'about' ? <About /> : <Home data={data} />;
+  const view = page === 'home' ? <Home data={data} /> : page === 'elections' ? <Elections data={data} /> : page === 'candidates' ? <Candidates data={data} /> : page === 'how-to-vote' ? <HowToVote /> : page === 'vote-now' ? <VoteNow /> : page === 'contact-us' ? <Contact /> : page === 'live-results' ? <Results /> : page === 'announcements' ? <Announcements data={data} /> : page === 'about' ? <About /> : <Home data={data} />;
   const inMore = MORE.some(([, h]) => h === path) || ['/contact-us', '/about'].includes(path);
   return (
     <div className="pm">
