@@ -1,6 +1,5 @@
 'use client';
 import {useSiteContent} from '@/lib/use-site-content';
-import Image from 'next/image';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect, useMemo, useState} from 'react';
@@ -13,6 +12,7 @@ import {loadDraft, saveDraft} from '@/lib/voting/ballot-draft';
 import {hasPending} from '@/lib/voting/pending-submission';
 import './vote-now-page.css';
 import './vote-now-ballot.css';
+import HeroImage from './hero-image';
 
 const steps = ['Verify Identity', 'Select Candidates', 'Review Ballot', 'Submit Vote', 'Confirmation'];
 
@@ -168,25 +168,13 @@ export default function VoteNowPage() {
     <div className="vnp">
       {/* ---------- Hero ---------- */}
       <section className="vnp-hero">
+        <HeroImage slot="vote-now" src={cms.image} />
         <div className="vnp-wrap vnp-hero-grid">
           <div className="vnp-hero-copy">
             <p className="vnp-kicker">{data ? data.election.title : 'Your School Election'}</p>
             <h1>{cms.title || <>Vote <span>Now</span></>}</h1>
             <p className="vnp-lead">{cms.intro || <>Choose today. A brighter tomorrow.</>}</p>
             <p className="vnp-sub">Select your student leaders and help shape a stronger, more united school community.</p>
-          </div>
-          <div className="vnp-hero-art" aria-hidden="true">
-            <Image
-              src="/images/vote-now/hero-building.jpg"
-              alt=""
-              fill
-              priority
-              sizes="(max-width: 900px) 100vw, 60vw"
-              className="vnp-hero-photo"
-            />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
-            <span className="vnp-handwrite">Your Vote Builds<br />a Better<br />Tomorrow</span>
           </div>
         </div>
       </section>

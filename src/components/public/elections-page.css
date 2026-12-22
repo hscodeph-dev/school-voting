@@ -195,3 +195,56 @@ html body .el .el-hero .el-lead{color:#33476b!important;font-size:11.5px!importa
   .el .el-hero-art::before{background:linear-gradient(90deg,#eaf4fe 0%,rgba(234,244,254,.82) 12%,rgba(234,244,254,0) 34%)}
   .el .el-hero-inner :is(.el-tagline,.el-lead){max-width:520px}
 }
+
+/* Desktop layout, following design-references/02-elections.png. Phones and tablets are unchanged. */
+.el .el-desk{display:none}
+@media (min-width:1025px){
+  .el .el-wrap{max-width:1434px;padding-left:24px;padding-right:24px}
+
+  /* Hero, with the summary cards overlapping its lower edge */
+  .el section.el-hero{height:clamp(270px,19vw,300px);min-height:0;align-items:flex-start}
+  .el .el-hero .el-hero-inner{padding-top:30px;padding-bottom:0;padding-left:24px}
+  .el .el-hero h1{font-size:clamp(42px,3.4vw,52px)}
+  .el .el-kicker{font-size:15px}
+  .el .el-tagline{font-size:20px}
+  .el .el-lead{font-size:14.5px;max-width:560px}
+
+  .el .el-body{gap:14px}
+  .el .el-stats{margin-top:-34px;gap:14px}
+  .el .el-stat{min-height:96px;padding:12px 14px;box-shadow:0 6px 18px rgba(9,43,112,.08)}
+  .el .el-stat-icon{width:56px;height:56px}
+  .el .el-stat>div{flex:1;min-width:0}
+  .el .el-stat-label{font-size:13px}
+  .el .el-stat-value{font-size:23px}
+  .el .el-stat-value.muted{font-size:17px;padding-top:2px}
+  .el .el-stat small{font-size:12px}
+  .el .el-bar{display:block;height:7px;border-radius:7px;background:#dde3ec;margin-top:6px}
+
+  /* Filters only, as in the design */
+  .el .el-search{display:none}
+  .el .el-pill{height:32px;font-size:13px}
+
+  /* One row per election: banner, details, countdown, actions */
+  .el .el-list{gap:10px}
+  .el .el-card{grid-template-columns:clamp(220px,19vw,290px) minmax(0,1fr) clamp(276px,21vw,323px) clamp(176px,14.5vw,207px);column-gap:clamp(12px,1.7vw,26px);min-height:150px}
+  .el .el-banner{width:100%;height:134px}
+  .el .el-info{padding:0}
+  .el .el-info h2{font-size:18px}
+  .el .el-desc{font-size:13px}
+  .el .el-meta{gap:4px}
+  .el .el-meta li{font-size:13px}
+  .el .el-meta li.el-desk{display:flex}
+  .el .el-meta svg{width:14px;height:14px}
+  .el .el-timer{margin:0;padding:10px 14px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+  .el .el-timer-title{font-size:13px}
+  .el .el-box{height:48px}
+  .el .el-box strong{font-size:18px}
+  .el .el-box span{font-size:11px}
+  .el .el-turnout{margin-top:8px;font-size:13px}
+  .el .el-turnout b{font-size:13px}
+  .el .el-actions{grid-column:auto;grid-template-columns:minmax(0,1fr);padding:0 6px 0 0}
+  .el .el-btn{font-size:13px}
+  .el .el-btn.disabled{flex-wrap:wrap;align-content:center;height:52px;column-gap:8px;row-gap:2px;height:auto;min-height:52px;padding-top:6px;padding-bottom:6px;white-space:normal}
+  .el .el-banner-fallback{padding-top:40px;font-size:17px}
+  .el .el-btn small.el-desk{display:block;width:100%;text-align:center;font-size:10.5px;font-weight:400}
+}

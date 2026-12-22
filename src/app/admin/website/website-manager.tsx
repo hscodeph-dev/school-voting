@@ -43,7 +43,7 @@ export default function WebsiteManager() {
       <div style={grid}>
         {Object.entries(HEROES).map(([slot, [label]]) => (
           <article key={slot}>
-            {version > 0 && <img style={img} src={`/site-media/hero/${slot}?v=${version}`} alt={`${label} hero`} />}
+            {version > 0 && <img style={img} src={`/site-media/hero/${slot}?v=${version}`} alt={`${label} hero`} onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
             <h3>{label}</h3>
             <select aria-label={`Change ${label} hero`} disabled={busy || !media.library.length} value=""
               onChange={(e) => post({ slot, path: e.target.value }, `${label} hero published.`)}>
@@ -51,7 +51,7 @@ export default function WebsiteManager() {
               {media.library.map((m, i) => <option key={m.path} value={m.path}>Picture {i + 1}</option>)}
             </select>{' '}
             {media.custom.includes(slot) && (
-              <button type="button" disabled={busy} onClick={() => send({ method: 'DELETE' }, `${label} hero restored.`, `?slot=${slot}`)}>Restore original</button>
+              <button type="button" disabled={busy} onClick={() => send({ method: 'DELETE' }, `${label} hero removed.`, `?slot=${slot}`)}>Remove image</button>
             )}
           </article>
         ))}

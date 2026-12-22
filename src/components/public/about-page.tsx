@@ -8,6 +8,7 @@ import {
   Monitor, Phone, Send, ShieldCheck, Target, User, Users,
 } from 'lucide-react';
 import './about-page.css';
+import HeroImage from './hero-image';
 
 type Icon = ComponentType<{size?: number}>;
 
@@ -48,13 +49,7 @@ export default function AboutPage() {
     <div className="ab">
       {/* Hero: photo at its natural size on the right; handwriting and fades are positioned in photo coordinates. */}
       <section className="ab-hero">
-        <div className="ab-hero-art" aria-hidden="true">
-          <Image src="/about/hero-campus.jpg" alt="" fill sizes="(max-width:980px) 100vw, 896px" priority className="ab-hero-photo" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
-          <p className="ab-script ab-script-1">Same<br />Students<br />Bewbrow</p>
-          <p className="ab-script ab-script-2">Same<br />Students<br />Brighter<br />Tomorrows</p>
-        </div>
+        <HeroImage slot="about" src={cms.image} />
         <div className="ab-wrap ab-hero-inner">
           <p className="ab-kicker">About School Voting</p>
           <h1>{cms.title || <><span>Empowering</span><span className="ab-accent">Student Voices</span></>}</h1>

@@ -3,11 +3,13 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {useEffect, useState, type ComponentType} from 'react';
 import {
-  BarChart3, ChevronRight, Clock, Download, Headset, LockKeyhole, RefreshCw, Users, Vote, ListChecks, CircleCheck, Crown,
+  BarChart3, ChevronRight, Clock, Download, Headset, LockKeyhole, RefreshCw, Users, Vote, ListChecks, CircleCheck, Crown, Video, Eye, Activity,
 } from 'lucide-react';
 import './live-results-page.css';
+import './live-results-mobile.css';
 import {createClient} from '@supabase/supabase-js';
 import {rank, type Publication} from '@/lib/results/results-math';
+import HeroImage from './hero-image';
 
 type Candidate = {name: string; party: string; photo: string | null};
 type Position = {id: string; title: string; candidates: Candidate[]};
@@ -118,11 +120,9 @@ export default function LiveResultsPage() {
     <div className="lr">
       {/* Hero */}
       <section className="lr-hero">
-        <div className="lr-hero-art" aria-hidden="true">
-          <Image src="/live-results/hero-campus.jpg" alt="" fill sizes="(max-width:980px) 100vw, 936px" priority className="lr-hero-photo" />
-          <p className="lr-script">Students Today<br />Leaders Tomorrow</p>
-        </div>
+        <HeroImage slot="live-results" />
         <div className="lr-wrap lr-hero-inner">
+          <span className="lr-camera" aria-hidden="true"><Video size={32} /><i /></span>
           <p className="lr-kicker">Live Report</p>
           <h1>Live Election <span>Report</span></h1>
           <p className="lr-sub">Real-time election data, turnout statistics, and position results.</p>
@@ -137,7 +137,7 @@ export default function LiveResultsPage() {
           )}
           <div className="lr-status">
             <div className="lr-status-item">
-              <span className={isLive ? 'lr-dot live' : 'lr-dot'} aria-hidden="true" />
+              <span className={isLive ? 'lr-dot live' : 'lr-dot'} aria-hidden="true"><Activity size={18} /></span>
               <div>
                 <strong>Live Updates</strong>
                 <span>Refreshes every 30 seconds while this page is open.</span>
@@ -287,7 +287,8 @@ export default function LiveResultsPage() {
                 <ChevronRight size={18} />
               </button>
               <Link href="/candidates" className="lr-action">
-                <BarChart3 size={22} />
+                <BarChart3 size={22} className="lr-d" />
+                <Eye size={22} className="lr-m" />
                 <span><b>View All Positions</b><small>See the candidates for each position</small></span>
                 <ChevronRight size={18} />
               </Link>

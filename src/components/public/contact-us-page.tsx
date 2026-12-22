@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import {SUPPORT_CONCERN_TYPES, supportRequestSchema} from '@/lib/support-request';
 import './contact-us-page.css';
+import HeroImage from './hero-image';
 
 type Fields = {name: string; studentId: string; email: string; concernType: string; message: string};
 type FieldErrors = Partial<Record<keyof Fields, string>>;
@@ -109,12 +110,7 @@ export default function ContactUsPage() {
     <div className="cu">
       {/* Hero: photo sits at its natural size on the right; overlays use photo coordinates so they line up with the design. */}
       <section className="cu-hero">
-        <div className="cu-hero-art" aria-hidden="true">
-          <Image src="/contact-us/hero-building-v2.jpg" alt="" fill sizes="(max-width:980px) 100vw, 836px" priority className="cu-hero-photo" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
-          <p className="cu-script">Your<br />Questions<br />Our Support<br />A Better School</p>
-        </div>
+        <HeroImage slot="contact-us" src={cms.image} />
         <div className="cu-wrap cu-hero-inner">
           <div className="cu-hero-copy">
             <p className="cu-kicker">Contact Us</p>

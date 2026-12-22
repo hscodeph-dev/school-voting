@@ -8,6 +8,7 @@ import {
   Users, X, Plus, Vote, Flag, ShieldCheck, Medal, CircleCheck,
 } from 'lucide-react';
 import './candidates-page.css';
+import HeroImage from './hero-image';
 
 type Candidate = {
   id: string; number: number; name: string; grade: string; section: string; party: string;
@@ -131,12 +132,7 @@ export default function CandidatesPage() {
     <div className="cd">
       {/* Hero */}
       <section className="cd-hero">
-        <div className="cd-hero-art" aria-hidden="true">
-          <Image src="/candidates/hero-students.jpg" alt="" fill sizes="(max-width:980px) 100vw, 900px" priority className="cd-hero-photo" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
-          <p className="cd-script">Students Today<br />Leaders Tomorrow</p>
-        </div>
+        <HeroImage slot="candidates" src={cms.image} />
         <div className="cd-wrap cd-hero-inner">
           <p className="cd-kicker">{data?.election?.title ?? 'School Elections'}</p>
           <h1>{cms.title || <>Meet Your Future<br />Student Leaders</>}</h1>

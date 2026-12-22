@@ -8,6 +8,7 @@ import {
   Mail, MapPin, Megaphone, Phone, Pin, Search, Send, Users, Vote,
 } from 'lucide-react';
 import './announcements-page.css';
+import HeroImage from './hero-image';
 
 type Item = {id: string; title: string; body: string; category: string; pinned: boolean; published_at: string};
 type Icon = ComponentType<{size?: number}>;
@@ -82,12 +83,7 @@ export default function AnnouncementsPage() {
     <div className="an">
       {/* Hero: photo at its natural size on the right; handwriting and quote are positioned in photo coordinates. */}
       <section className="an-hero">
-        <div className="an-hero-art" aria-hidden="true">
-          <Image src="/announcements/hero-campus.jpg" alt="" fill sizes="(max-width:980px) 100vw, 896px" priority className="an-hero-photo" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
-          <p className="an-script">Same<br />Students<br />Brighter<br />Tomorrows</p>
-        </div>
+        <HeroImage slot="announcements" src={cms.image} />
         <div className="an-wrap an-hero-inner">
           <p className="an-kicker"><span className="an-kicker-icon"><Megaphone size={18} /></span> Announcements</p>
           <h1>{cms.title || <><span>Stay</span> <span className="an-accent">Informed</span></>}</h1>

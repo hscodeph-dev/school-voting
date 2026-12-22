@@ -148,6 +148,7 @@ export default function ElectionsPage() {
                   {e.description && <p className="el-desc">{e.description}</p>}
                   <ul className="el-meta">
                     <li><CalendarDays size={16} /> {range(e.startsAt, e.endsAt)}</li>
+                    {e.eligibleCount != null && <li className="el-desk"><Users size={16} /> {e.eligibleCount.toLocaleString()} eligible students</li>}
                     {e.positions.length > 0 && <li><Tag size={16} /> {e.positions.join(', ')}</li>}
                     {e.category && e.category !== 'custom' && <li><BookOpen size={16} /> {e.category}</li>}
                   </ul>
@@ -158,6 +159,7 @@ export default function ElectionsPage() {
                       <span className="el-timer-title">Voting Ends In</span>
                       <Boxes t={timer} />
                       <div className="el-turnout"><span>Voter Turnout</span><b>{NOT_PUBLISHED}</b></div>
+                      <i className="el-desk el-bar" aria-hidden="true" />
                     </>
                   )}
                   {isUpcoming && (
@@ -170,6 +172,7 @@ export default function ElectionsPage() {
                     <div className="el-final">
                       <span className="el-timer-title">Final Turnout</span>
                       <b>{NOT_PUBLISHED}</b>
+                      <i className="el-desk el-bar" aria-hidden="true" />
                       <small>Results have not been published yet.</small>
                     </div>
                   )}
@@ -177,7 +180,7 @@ export default function ElectionsPage() {
                 </div>
                 <div className="el-actions">
                   {isOngoing && <Link href="/vote-now" className="el-btn primary"><Vote size={18} /> Vote Now →</Link>}
-                  {isUpcoming && <span className="el-btn disabled" aria-disabled="true"><Bell size={18} /> Notify Me</span>}
+                  {isUpcoming && <span className="el-btn disabled" aria-disabled="true"><Bell size={18} /> Notify Me<small className="el-desk">Notifications are not available yet.</small></span>}
                   <Link href="/candidates" className="el-btn outline"><Users size={18} /> View Candidates</Link>
                   {isOngoing && <Link href="/live-results" className="el-btn outline"><BarChart3 size={18} /> Live Results</Link>}
                   {isDone && <Link href="/live-results" className="el-btn outline"><BarChart3 size={18} /> View Final Results</Link>}
@@ -199,6 +202,7 @@ function Stat({icon: I, label, value, note, muted, tone}: {icon: Icon; label: st
         <span className="el-stat-label">{label}</span>
         <strong className={muted ? 'el-stat-value muted' : 'el-stat-value'}>{value}</strong>
         <small>{note}</small>
+        {tone === 'ok' && <i className="el-desk el-bar" aria-hidden="true" />}
       </div>
     </div>
   );

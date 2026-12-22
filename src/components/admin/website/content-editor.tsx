@@ -81,7 +81,7 @@ export default function ContentEditor({ mode }: { mode: 'hero' | 'pages' | 'bran
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={value[imageField]} alt="Selected image preview" />
-          <button type="button" onClick={() => set(imageField, '')}>Use original {mode === 'branding' ? 'logo' : 'image'}</button>
+          <button type="button" onClick={() => set(imageField, '')}>{mode === 'branding' ? 'Use original logo' : 'Remove image'}</button>
         </>
       )}
       <button type="button" className="ce-save" disabled={!all || busy} onClick={save}>Save changes</button>

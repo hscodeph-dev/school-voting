@@ -8,6 +8,8 @@ import {
   Info, Lightbulb, Lock, Shield, ShieldCheck, Users,
 } from 'lucide-react';
 import './how-to-vote-page.css';
+import './how-to-vote-mobile.css';
+import HeroImage from './hero-image';
 
 type Icon = ComponentType<{size?: number}>;
 
@@ -59,16 +61,12 @@ export default function HowToVotePage() {
     <div className="htv">
       {/* Hero: photo at its natural size on the right; handwriting is positioned in photo coordinates. */}
       <section className="htv-hero">
-        <div className="htv-hero-art" aria-hidden="true">
-          <Image src="/how-to-vote/hero-students.jpg" alt="" fill sizes="836px" priority className="htv-hero-photo" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
-          <p className="htv-script">Informed<br />Students<br />Stronger<br />Tomorrows</p>
-        </div>
+        <HeroImage slot="how-to-vote" src={cms.image} />
         <div className="htv-wrap htv-hero-grid">
+          <BallotArt />
           <div className="htv-hero-copy">
             <p className="htv-kicker">How to Vote</p>
-            <h1>{cms.title || <>Your Voice Matters.</>}</h1>
+            <h1>{cms.title || <>Your Voice <span>Matters.</span></>}</h1>
             <p className="htv-sub">{cms.intro || <>A simple, secure, and fair way to vote.</>}</p>
             <p className="htv-lead">Follow these easy steps to cast your vote and help shape a brighter future for our school.</p>
             <ul className="htv-badges">
@@ -161,5 +159,23 @@ export default function HowToVotePage() {
         </section>
       </div>
     </div>
+  );
+}
+
+/** Ballot box drawing, shown on phones only. */
+function BallotArt() {
+  return (
+    <svg className="htv-ballot" viewBox="0 0 160 170" aria-hidden="true" focusable="false">
+      <path d="M22 62l-12-9M30 50l-7-14M16 76l-14-3" stroke="#0866f5" strokeWidth="5" strokeLinecap="round" />
+      <path d="M48 36l48 6-7 58-48-6z" fill="#fff" stroke="#cfe0fa" strokeWidth="2" />
+      <path d="M58 64l10 10 16-20" fill="none" stroke="#0866f5" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M84 40c8-12 24-18 40-14l10 24c-12 2-22 6-30 4l-14-6c-6-2-9-5-6-8z" fill="#f4bd94" />
+      <path d="M120 18l40-12v46l-30 8z" fill="#123a8c" />
+      <path d="M14 98l12-14h108l12 14z" fill="#3b8bf5" />
+      <path d="M44 92h68" stroke="#0a2a6b" strokeWidth="5" strokeLinecap="round" />
+      <rect x="14" y="98" width="132" height="14" fill="#1f6fe8" />
+      <path d="M22 112h116v52a5 5 0 0 1-5 5H27a5 5 0 0 1-5-5z" fill="#0b58cf" />
+      <text x="80" y="148" textAnchor="middle" fill="#fff" fontSize="26" fontWeight="800">VOTE</text>
+    </svg>
   );
 }

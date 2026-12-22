@@ -9,6 +9,7 @@ import {
   ScanQrCode, ShieldCheck, Star, UserRound, Users, BarChart3, RefreshCw,
 } from 'lucide-react';
 import './home-page.css';
+import HeroImage from './hero-image';
 
 type Icon = ComponentType<{size?: number}>;
 type Candidate = {id: string; number: number; name: string; slogan: string; party: string; photo: string | null};
@@ -90,15 +91,7 @@ export default function HomePage() {
     <div className="hp">
       {/* Hero */}
       <section className="hp-hero">
-        <div className="hp-hero-art" aria-hidden="true">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="hp-mobile-photo" src={hero.image || '/home/hero-mobile.jpg'} alt="" />
-          {hero.image
-            // eslint-disable-next-line @next/next/no-img-element
-            ? <img src={hero.image} alt="" className="hp-hero-photo" style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />
-            : <Image src="/home/hero-students.jpg" alt="" fill sizes="(max-width:980px) 100vw, 1096px" priority className="hp-hero-photo" />}
-          <p className="hp-script">Students Today<br />Leaders Tomorrow</p>
-        </div>
+        <HeroImage slot="home" src={hero.image} />
         <div className="hp-wrap hp-hero-inner">
           <div className="hp-hero-copy">
             <p className="hp-kicker">{hero.kicker || (current?.title ?? 'School Elections')}</p>
