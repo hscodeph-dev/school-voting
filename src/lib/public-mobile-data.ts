@@ -29,16 +29,12 @@ async function announcements() {
   }));
 }
 
+/**
+ * Public turnout is NOT read from raw statistics. It is published only through /api/results, which applies the
+ * publication settings and privacy thresholds. This stays null so no page can bypass those rules.
+ */
 async function turnout() {
-  const c = db(); if (!c) return null;
-  const { data: live } = await c.from('elections').select('id').eq('status', 'ongoing').limit(100);
-  const ids = (live ?? []).map((e) => e.id as string);
-  if (!ids.length) return null;
-  const { data, error } = await c.from('election_statistics').select('eligible_count,voted_count').in('election_id', ids);
-  if (error || !data?.length) return null;
-  const eligible = data.reduce((s, r) => s + (r.eligible_count as number), 0);
-  const voted = data.reduce((s, r) => s + (r.voted_count as number), 0);
-  return eligible > 0 ? { voted, eligible } : null;
+  return null;
 }
 
 export async function getMobileData(keys: Key[]): Promise<MobileData> {
