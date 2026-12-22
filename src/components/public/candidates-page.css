@@ -198,7 +198,7 @@
 html body .cd .cd-wrap{padding:0 12px}
 /* Hero */
 html body .cd section.cd-hero{display:block!important;position:relative;height:auto!important;min-height:0!important;margin:4px 12px 0;border-radius:18px;overflow:hidden}
-html body .cd .cd-hero-art{display:block;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;opacity:1!important;z-index:0;background:url('/elections/hero-campus-v2.jpg') right center/cover no-repeat}
+html body .cd .cd-hero-art{display:block;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;opacity:1!important;z-index:0;background:url('/site-media/hero/candidates?fallback=elections') right center/cover no-repeat}
 html body .cd .cd-hero-art>*{display:none}
 html body .cd .cd-hero-art::before{display:block;background:linear-gradient(90deg,#eaf4fe 0%,rgba(234,244,254,.9) 48%,rgba(234,244,254,.1) 100%)!important}
 html body .cd .cd-hero-inner{display:block;position:relative;z-index:2;padding:18px 16px!important}

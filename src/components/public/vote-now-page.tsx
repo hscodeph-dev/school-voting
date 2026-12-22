@@ -1,4 +1,5 @@
 'use client';
+import {useSiteContent} from '@/lib/use-site-content';
 import Image from 'next/image';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
@@ -66,6 +67,7 @@ function countdown(endsAt: string | null, now: number) {
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase() ?? '').join('');
 
 export default function VoteNowPage() {
+  const cms = useSiteContent('page:vote-now');
   const router = useRouter();
   const [load, setLoad] = useState<Load>({status: 'loading'});
   const [studentId, setStudentId] = useState('');
@@ -169,8 +171,8 @@ export default function VoteNowPage() {
         <div className="vnp-wrap vnp-hero-grid">
           <div className="vnp-hero-copy">
             <p className="vnp-kicker">{data ? data.election.title : 'Your School Election'}</p>
-            <h1>Vote <span>Now</span></h1>
-            <p className="vnp-lead">Choose today. A brighter tomorrow.</p>
+            <h1>{cms.title || <>Vote <span>Now</span></>}</h1>
+            <p className="vnp-lead">{cms.intro || <>Choose today. A brighter tomorrow.</>}</p>
             <p className="vnp-sub">Select your student leaders and help shape a stronger, more united school community.</p>
           </div>
           <div className="vnp-hero-art" aria-hidden="true">
@@ -182,6 +184,8 @@ export default function VoteNowPage() {
               sizes="(max-width: 900px) 100vw, 60vw"
               className="vnp-hero-photo"
             />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
             <span className="vnp-handwrite">Your Vote Builds<br />a Better<br />Tomorrow</span>
           </div>
         </div>

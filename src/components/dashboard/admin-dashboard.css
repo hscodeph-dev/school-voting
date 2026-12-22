@@ -112,3 +112,5 @@
 .ad-hero-thumb{height:78px;border-radius:8px;border:1px solid #dce8f8;display:grid;place-items:center;color:#2c5f9e;background:linear-gradient(135deg,#c9e0fb 0%,#eef6ff 100%)}
 .ad-hero:hover .ad-hero-thumb{box-shadow:0 0 0 2px #0866f5}
 .ad-hero small{font-size:12px;text-align:center;color:#24446f}
+
+.ad-badge.scheduled{background:#e6f0ff;color:#0b4fc2}.ad-badge.paused{background:#fff4de;color:#9a6200}.ad-badge.completed{background:#e8f6ee;color:#1d7a46}.ad-badge.cancelled,.ad-badge.archived{background:#eef1f5;color:#5b6678}

@@ -173,7 +173,7 @@
 @media (max-width:768px){
 html body .cu .cu-wrap{padding:0 12px}
 html body .cu section.cu-hero{display:block!important;position:relative;height:auto!important;min-height:0!important;margin:4px 12px 0;border-radius:18px;overflow:hidden}
-html body .cu .cu-hero-art{display:block;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;opacity:1!important;z-index:0;background:url('/elections/hero-campus-v2.jpg') right center/cover no-repeat}
+html body .cu .cu-hero-art{display:block;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;opacity:1!important;z-index:0;background:url('/site-media/hero/contact-us?fallback=elections') right center/cover no-repeat}
 html body .cu .cu-hero-art>*{display:none}
 html body .cu .cu-hero-art::before{display:block;background:linear-gradient(90deg,#edf4fc 0%,rgba(237,244,252,.9) 48%,rgba(237,244,252,.1) 100%)!important}
 html body .cu .cu-hero-inner{display:block;position:relative;z-index:2;min-height:0;padding:18px 16px!important}

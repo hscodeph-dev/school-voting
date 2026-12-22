@@ -1,4 +1,5 @@
 'use client';
+import {useSiteContent} from '@/lib/use-site-content';
 import Image from 'next/image';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
@@ -33,6 +34,7 @@ function countdown(target: string | null, now: number) {
 const TINTS = ['#8cc4f7', '#f7a1b4', '#7fd1a4', '#fcd34d'];
 
 export default function HomePage() {
+  const hero = useSiteContent('hero');
   const [orgOpen, setOrgOpen] = useState(false);
   const [dir, setDir] = useState<Directory | null>(null);
   const [elections, setElections] = useState<Election[] | null>(null);
@@ -90,23 +92,26 @@ export default function HomePage() {
       <section className="hp-hero">
         <div className="hp-hero-art" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="hp-mobile-photo" src="/home/hero-mobile.jpg" alt="" />
-          <Image src="/home/hero-students.jpg" alt="" fill sizes="(max-width:980px) 100vw, 1096px" priority className="hp-hero-photo" />
+          <img className="hp-mobile-photo" src={hero.image || '/home/hero-mobile.jpg'} alt="" />
+          {hero.image
+            // eslint-disable-next-line @next/next/no-img-element
+            ? <img src={hero.image} alt="" className="hp-hero-photo" style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />
+            : <Image src="/home/hero-students.jpg" alt="" fill sizes="(max-width:980px) 100vw, 1096px" priority className="hp-hero-photo" />}
           <p className="hp-script">Students Today<br />Leaders Tomorrow</p>
         </div>
         <div className="hp-wrap hp-hero-inner">
           <div className="hp-hero-copy">
-            <p className="hp-kicker">{current?.title ?? 'School Elections'}</p>
-            <h1><span className="hp-h1-navy">Your Vote.</span><span className="hp-h1-blue">Your School.</span><span className="hp-h1-blue">Our Future.</span></h1>
-            <p className="hp-lead">A secure, transparent, and modern voting platform that empowers every student to make a difference.</p>
+            <p className="hp-kicker">{hero.kicker || (current?.title ?? 'School Elections')}</p>
+            <h1><span className="hp-h1-navy">{hero.line1 || 'Your Vote.'}</span><span className="hp-h1-blue">{hero.line2 || 'Your School.'}</span><span className="hp-h1-blue">{hero.line3 || 'Our Future.'}</span></h1>
+            <p className="hp-lead">{hero.lead || 'A secure, transparent, and modern voting platform that empowers every student to make a difference.'}</p>
             <ul className="hp-features">
               <li><span className="hp-feat-icon"><ShieldCheck size={20} /></span><div><b>Secure &amp; Fair</b><small>One student,<br />one vote</small></div></li>
               <li><span className="hp-feat-icon"><BarChart3 size={20} /></span><div><b>Transparent</b><small>Live and real-time<br />results</small></div></li>
               <li><span className="hp-feat-icon"><Lock size={20} /></span><div><b>Anonymous</b><small>Your identity and vote,<br />always protected</small></div></li>
             </ul>
             <div className="hp-cta">
-              <Link href="/elections" className="hp-btn primary">View Elections <ArrowRight size={19} /></Link>
-              <Link href="/how-to-vote" className="hp-btn ghost"><CirclePlay size={22} /> Learn How to Vote</Link>
+              <Link href={hero.primaryLink || '/elections'} className="hp-btn primary">{hero.primaryLabel || 'View Elections'} <ArrowRight size={19} /></Link>
+              <Link href={hero.secondaryLink || '/how-to-vote'} className="hp-btn ghost"><CirclePlay size={22} /> {hero.secondaryLabel || 'Learn How to Vote'}</Link>
             </div>
           </div>
           <VerifyCard />

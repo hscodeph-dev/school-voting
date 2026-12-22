@@ -107,3 +107,16 @@
   .htv-steps{grid-template-columns:1fr}
   .htv-wrap{padding:0 12px}
 }
+
+/* Desktop banner: photo runs to the right edge, text keeps the left side. */
+@media (min-width:1025px){
+  .htv section.htv-hero{height:auto;min-height:clamp(320px,23vw,440px)}
+  .htv section.htv-hero .htv-hero-art{left:36%;right:0;width:auto;transform:none}
+  .htv .htv-hero-art::before{background:linear-gradient(90deg,#eef6ff 0%,rgba(238,246,255,.88) 20%,rgba(238,246,255,0) 42%)}
+  .htv .htv-script{left:auto;right:28px;text-shadow:0 0 6px #fff,0 0 12px #fff,0 0 18px #fff}
+  .htv .htv-hero-copy{padding:18px 0}
+  .htv .htv-hero-copy :is(.htv-sub,.htv-lead){max-width:520px}
+}
+@media (min-width:1025px) and (max-width:1280px){
+  .htv .htv-hero-copy .htv-badges{flex-wrap:wrap;max-width:460px;row-gap:10px}
+}

@@ -1,4 +1,5 @@
 'use client';
+import {useSiteContent} from '@/lib/use-site-content';
 import Image from 'next/image';
 import Link from 'next/link';
 import {useEffect, useMemo, useState, type ComponentType} from 'react';
@@ -43,6 +44,7 @@ function countdown(target: string | null, now: number) {
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export default function ElectionsPage() {
+  const cms = useSiteContent('page:elections');
   const [data, setData] = useState<Directory | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('All');
@@ -84,12 +86,14 @@ export default function ElectionsPage() {
       <section className="el-hero">
         <div className="el-hero-art" aria-hidden="true">
           <Image src="/elections/hero-campus-v2.jpg" alt="" fill sizes="(max-width:980px) 100vw, 1076px" priority className="el-hero-photo" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
           <p className="el-script">Students<br />Today<br />Leaders<br />Tomorrow</p>
         </div>
         <div className="el-wrap el-hero-inner">
           <p className="el-kicker">Elections</p>
-          <h1>School Elections</h1>
-          <p className="el-tagline">Be informed. Get involved. Make a difference.</p>
+          <h1>{cms.title || <>School Elections</>}</h1>
+          <p className="el-tagline">{cms.intro || <>Be informed. Get involved. Make a difference.</>}</p>
           <p className="el-lead">Explore the ongoing, upcoming, and past elections. Cast your vote and help shape a brighter future for our school community.</p>
         </div>
       </section>

@@ -1,4 +1,5 @@
 'use client';
+import {useSiteContent} from '@/lib/use-site-content';
 import Image from 'next/image';
 import Link from 'next/link';
 import {useEffect, useMemo, useState, type ComponentType} from 'react';
@@ -35,6 +36,7 @@ const dateLabel = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
 
 export default function AnnouncementsPage() {
+  const cms = useSiteContent('page:announcements');
   const [items, setItems] = useState<Item[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [filter, setFilter] = useState('All');
@@ -82,12 +84,14 @@ export default function AnnouncementsPage() {
       <section className="an-hero">
         <div className="an-hero-art" aria-hidden="true">
           <Image src="/announcements/hero-campus.jpg" alt="" fill sizes="(max-width:980px) 100vw, 896px" priority className="an-hero-photo" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
           <p className="an-script">Same<br />Students<br />Brighter<br />Tomorrows</p>
         </div>
         <div className="an-wrap an-hero-inner">
           <p className="an-kicker"><span className="an-kicker-icon"><Megaphone size={18} /></span> Announcements</p>
-          <h1><span>Stay</span> <span className="an-accent">Informed</span></h1>
-          <p className="an-sub">Get the latest updates about the school elections.</p>
+          <h1>{cms.title || <><span>Stay</span> <span className="an-accent">Informed</span></>}</h1>
+          <p className="an-sub">{cms.intro || <>Get the latest updates about the school elections.</>}</p>
           <p className="an-lead">Important announcements, reminders, schedules, and other information to help you participate in a fair and successful election.</p>
         </div>
       </section>

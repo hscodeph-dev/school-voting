@@ -6,11 +6,15 @@ import {
   BarChart3, ChevronRight, Clock, Download, Headset, LockKeyhole, RefreshCw, Users, Vote, ListChecks, CircleCheck, Crown,
 } from 'lucide-react';
 import './live-results-page.css';
+import {createClient} from '@supabase/supabase-js';
+import {rank, type Publication} from '@/lib/results/results-math';
 
 type Candidate = {name: string; party: string; photo: string | null};
-type Position = {title: string; candidates: Candidate[]};
+type Position = {id: string; title: string; candidates: Candidate[]};
 type Snapshot = {
   updatedAt: string;
+  electionId: string | null;
+  elections: {id: string; title: string; status: string}[];
   election: {title: string; status: string; startsAt: string; endsAt: string} | null;
   eligibleCount: number | null;
   positions: Position[];
@@ -40,14 +44,16 @@ export default function LiveResultsPage() {
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState(0);
   const [now, setNow] = useState(() => Date.now());
+  const [published, setPublished] = useState<{results: Publication; turnout: {voted: number; remaining: number; percent: number}} | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [chosen, setChosen] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
     const run = async () => {
       setLoading(true);
       try {
-        const res = await fetch('/api/live-results', {cache: 'no-store'});
+        const res = await fetch(chosen ? `/api/live-results?election=${chosen}` : '/api/live-results', {cache: 'no-store'});
         const body = await res.json().catch(() => ({}));
         if (!live) return;
         if (!res.ok) {
@@ -70,9 +76,40 @@ export default function LiveResultsPage() {
       clearInterval(refresh);
       clearInterval(tick);
     };
-  }, [refreshKey]);
+  }, [refreshKey, chosen]);
+
+  const electionId = data?.electionId ?? null;
+  useEffect(() => {
+    if (!electionId) return;
+    let live = true;
+    const load = async () => {
+      try {
+        const res = await fetch(`/api/results?election=${electionId}`);
+        const body = await res.json();
+        if (live && res.ok) setPublished(body.status === 'published' ? body : null);
+      } catch {
+        /* keep the last publication; the poll below retries */
+      }
+    };
+    load();
+    const poll = setInterval(load, 30000);
+    // Realtime only says "something new was published"; numbers always come from the API above.
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const client = url && key ? createClient(url, key, {auth: {persistSession: false}}) : null;
+    client?.channel(`results-${electionId}`)
+      .on('postgres_changes', {event: '*', schema: 'public', table: 'result_notices', filter: `election_id=eq.${electionId}`}, load)
+      .subscribe((status) => { if (status === 'SUBSCRIBED') load(); });
+    return () => {
+      live = false;
+      clearInterval(poll);
+      client?.removeAllChannels();
+    };
+  }, [electionId, refreshKey]);
 
   const positions = data?.positions ?? [];
+  const results = published?.results ?? null;
+  const shown = results?.positions.find((p) => p.id === positions[selected]?.id) ?? null;
+  const ranked = shown ? rank(shown) : [];
   const current = positions[selected] ?? null;
   const cd = countdown(data?.election?.endsAt ?? null, now);
   const isLive = data?.election?.status === 'ongoing';
@@ -90,6 +127,14 @@ export default function LiveResultsPage() {
           <h1>Live Election <span>Report</span></h1>
           <p className="lr-sub">Real-time election data, turnout statistics, and position results.</p>
           <p className="lr-sub">Transparent results for a stronger, brighter tomorrow.</p>
+          {(data?.elections.length ?? 0) > 1 && (
+            <label className="lr-pick">
+              <span>Election</span>
+              <select value={data?.electionId ?? ''} onChange={(e) => {setPublished(null); setSelected(0); setChosen(e.target.value);}}>
+                {data!.elections.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
+              </select>
+            </label>
+          )}
           <div className="lr-status">
             <div className="lr-status-item">
               <span className={isLive ? 'lr-dot live' : 'lr-dot'} aria-hidden="true" />
@@ -102,7 +147,7 @@ export default function LiveResultsPage() {
               <Clock size={24} />
               <div>
                 <span>Last updated:</span>
-                <strong>{data ? DAY_TIME(data.updatedAt) : loading ? 'Loading…' : '—'}</strong>
+                <strong>{data ? DAY_TIME(results?.publishedAt ?? data.updatedAt) : loading ? 'Loading…' : '—'}</strong>
               </div>
             </div>
           </div>
@@ -116,8 +161,8 @@ export default function LiveResultsPage() {
         <section className="lr-summary">
           <div className="lr-panel lr-figures">
             <Figure icon={Users} label="Total Eligible Students" value={data?.eligibleCount != null ? data.eligibleCount.toLocaleString() : '—'} note={data?.election ? data.election.title : 'No published election yet'} />
-            <Figure icon={CircleCheck} label="Total Votes Cast" value={NOT_PUBLISHED} note="Shown after results are published" tone="ok" />
-            <Figure icon={Vote} label="Remaining Votes" value={NOT_PUBLISHED} note="Shown after results are published" />
+            <Figure icon={CircleCheck} label="Total Votes Cast" value={published ? published.turnout.voted.toLocaleString() : NOT_PUBLISHED} note={published ? `${published.turnout.percent}% turnout` : 'Shown after results are published'} tone="ok" />
+            <Figure icon={Vote} label="Remaining Votes" value={published ? published.turnout.remaining.toLocaleString() : NOT_PUBLISHED} note={published ? 'As of the last publication' : 'Shown after results are published'} />
           </div>
           <div className="lr-panel lr-ends">
             <div className="lr-ends-head">
@@ -140,7 +185,7 @@ export default function LiveResultsPage() {
             {positions.length === 0 && <p className="lr-muted">No positions have been published yet.</p>}
             <ul>
               {positions.map((p, i) => (
-                <li key={p.title}>
+                <li key={p.id}>
                   <button
                     type="button"
                     className={i === selected ? 'lr-pos active' : 'lr-pos'}
@@ -161,29 +206,22 @@ export default function LiveResultsPage() {
               <Users size={28} />
               <div>
                 <h2>{current ? `${current.title} – Live Results` : 'Live Results'}</h2>
-                <p>{current ? 'Real-time vote count for this position.' : 'Select a position to see its candidates.'}</p>
+                <p>{current ? results ? (results.isFinal ? 'Final vote count for this position.' : 'Latest published batch for this position.') : 'Candidates for this position.' : 'Select a position to see its candidates.'}</p>
               </div>
               {isLive && <span className="lr-live-pill"><i aria-hidden="true" /> Live</span>}
             </header>
             {!current && <p className="lr-muted">No position selected.</p>}
             {current && current.candidates.length === 0 && <p className="lr-muted">No approved candidates for this position yet.</p>}
-            {current && current.candidates.map((c) => (
-              <div className="lr-cand" key={`${current.title}-${c.name}`}>
-                {c.photo ? (
-                  <Image src={c.photo} alt={c.name} width={56} height={64} className="lr-cand-photo" unoptimized />
-                ) : (
-                  <span className="lr-cand-photo lr-cand-blank" aria-hidden="true"><Users size={22} /></span>
-                )}
-                <div className="lr-cand-name">
-                  <strong>{c.name}</strong>
-                  <span>{c.party || 'Independent'}</span>
-                </div>
-                <div className="lr-bar" aria-hidden="true"><span style={{width: '0%'}} /></div>
-                <span className="lr-cand-pct">{NOT_PUBLISHED}</span>
-              </div>
+            {!ranked.length && current && current.candidates.map((c) => (
+              <CandidateRow key={c.name} name={c.name} party={c.party} photo={c.photo} width={0} value={NOT_PUBLISHED} />
+            ))}
+            {ranked.map((r) => (
+              <CandidateRow key={r.id} name={`${r.rank}. ${r.name}`} party={r.party ?? ''}
+                photo={current?.candidates.find((c) => c.name === r.name)?.photo ?? null}
+                width={r.percent} value={`${r.votes.toLocaleString()} (${r.percent}%)`} />
             ))}
             <div className="lr-detail-btn" aria-disabled="true">
-              <BarChart3 size={18} /> Detailed results are not published yet
+              <BarChart3 size={18} /> {shown ? `${shown.answered.toLocaleString()} ballots chose a candidate for this position` : 'Detailed results are not published yet'}
             </div>
           </section>
 
@@ -191,18 +229,18 @@ export default function LiveResultsPage() {
             <header className="lr-dist-head">
               <BarChart3 size={26} />
               <div>
-                <h2>Overall Vote Distribution</h2>
-                <p>Total votes across all positions.</p>
+                <h2>Vote Distribution</h2>
+                <p>Votes for the selected position.</p>
               </div>
             </header>
             <div className="lr-dist-body">
-              <div className="lr-donut" aria-label="Vote distribution not published">
-                <span>—</span>
+              <div className="lr-donut" aria-label={shown ? 'Vote distribution' : 'Vote distribution not published'} style={shown ? {background: gradient(ranked.map((r) => r.votes))} : undefined}>
+                <span style={shown ? {color: '#08265f'} : undefined}>{shown ? ranked.reduce((t, r) => t + r.votes, 0).toLocaleString() : '—'}</span>
                 <small>Total Votes</small>
               </div>
               <ul className="lr-legend">
-                {positions.map((p) => (
-                  <li key={p.title}><i /> <span>{p.title}</span><b>—</b></li>
+                {ranked.map((r, i) => (
+                  <li key={r.id}><i style={{background: COLORS[i % COLORS.length]}} /> <span>{r.name}</span><b>{r.votes.toLocaleString()}</b></li>
                 ))}
               </ul>
             </div>
@@ -289,6 +327,32 @@ function CountBox({label, value}: {label: string; value: string}) {
     <div className="lr-box">
       <strong>{value}</strong>
       <span>{label}</span>
+    </div>
+  );
+}
+
+const COLORS = ['#0866f5', '#22a06b', '#f59e0b', '#8b5cf6', '#ef4444', '#0ea5e9'];
+function gradient(votes: number[]) {
+  const total = votes.reduce((a, b) => a + b, 0);
+  if (!total) return undefined;
+  let at = 0;
+  return `conic-gradient(${votes.map((v, i) => `${COLORS[i % COLORS.length]} ${at}% ${(at += (v / total) * 100)}%`).join(',')})`;
+}
+
+function CandidateRow({name, party, photo, width, value}: {name: string; party: string; photo: string | null; width: number; value: string}) {
+  return (
+    <div className="lr-cand">
+      {photo ? (
+        <Image src={photo} alt="" width={56} height={64} className="lr-cand-photo" unoptimized />
+      ) : (
+        <span className="lr-cand-photo lr-cand-blank" aria-hidden="true"><Users size={22} /></span>
+      )}
+      <div className="lr-cand-name">
+        <strong>{name}</strong>
+        <span>{party || 'Independent'}</span>
+      </div>
+      <div className="lr-bar" aria-hidden="true"><span style={{width: `${width}%`}} /></div>
+      <span className="lr-cand-pct">{value}</span>
     </div>
   );
 }

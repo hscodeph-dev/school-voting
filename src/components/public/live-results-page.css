@@ -44,7 +44,7 @@
 .lr-muted{font-size:14px;color:var(--muted);line-height:1.5}
 
 /* Summary */
-.lr-summary{display:grid;grid-template-columns:914px 448px;gap:14px}
+.lr-summary{display:grid;grid-template-columns:minmax(0,914fr) minmax(0,448fr);gap:14px}
 .lr-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;padding:14px 18px}
 .lr-figure{display:flex;gap:14px;align-items:center;padding:0 18px;min-width:0}
 .lr-figure + .lr-figure{border-left:1px solid var(--line)}
@@ -63,7 +63,7 @@
 .lr-box span{font-size:12px;color:var(--muted)}
 
 /* Main three columns */
-.lr-main{display:grid;grid-template-columns:252px 652px minmax(0,1fr);gap:13px;align-items:stretch}
+.lr-main{display:grid;grid-template-columns:minmax(0,252fr) minmax(0,652fr) minmax(0,446fr);gap:13px;align-items:stretch}
 .lr-positions h2{font-size:20px;color:var(--navy);margin-bottom:12px}
 .lr-positions ul{display:grid;gap:8px}
 .lr-pos{width:100%;display:flex;align-items:center;gap:12px;height:48px;padding:0 14px;border:1px solid #d6e2f2;border-radius:6px;background:#fff;color:var(--navy);font-size:15px;font-weight:600;cursor:pointer;text-align:left}
@@ -105,7 +105,7 @@
 .lr-note{font-size:13px;color:var(--muted);line-height:1.45;margin-top:auto}
 
 /* Bottom row */
-.lr-bottom{display:grid;grid-template-columns:486px 529px minmax(0,1fr);gap:13px;align-items:stretch}
+.lr-bottom{display:grid;grid-template-columns:minmax(0,486fr) minmax(0,529fr) minmax(0,335fr);gap:13px;align-items:stretch}
 .lr-bottom > .lr-panel{display:flex;flex-direction:column;gap:12px}
 .lr-trend-empty{flex:1;display:grid;place-items:center;min-height:160px;border:1px dashed #cfdcec;border-radius:8px;background:#f8fbff;color:var(--muted);font-size:14px;text-align:center;padding:16px}
 .lr-actions{display:grid;gap:10px}
@@ -161,6 +161,8 @@
 @media (max-width:640px){.lr-hero-inner{padding-left:20px;padding-right:20px}}
 @media (max-width:640px){.lr-hero{height:auto;min-height:400px}}
 
+.lr-pick{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-weight:700;color:var(--ink)}
+.lr-pick select{height:40px;max-width:100%;border:1px solid #cfdcec;border-radius:8px;padding:0 12px;background:#fff;color:var(--ink);font:inherit;font-weight:600}
 /* Desktop: the approved layout, scaling with the window instead of fixed pixel columns */
 @media (min-width:900px){
 html body .lr .lr-wrap{max-width:1440px;margin:0 auto;padding-left:clamp(12px,1.6vw,26px);padding-right:clamp(12px,1.6vw,26px)}

@@ -1,4 +1,5 @@
 'use client';
+import {useSiteContent} from '@/lib/use-site-content';
 import Image from 'next/image';
 import Link from 'next/link';
 import {useState, type ComponentType} from 'react';
@@ -52,6 +53,7 @@ const FAQS = [
 ];
 
 export default function HowToVotePage() {
+  const cms = useSiteContent('page:how-to-vote');
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   return (
     <div className="htv">
@@ -59,13 +61,15 @@ export default function HowToVotePage() {
       <section className="htv-hero">
         <div className="htv-hero-art" aria-hidden="true">
           <Image src="/how-to-vote/hero-students.jpg" alt="" fill sizes="836px" priority className="htv-hero-photo" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
           <p className="htv-script">Informed<br />Students<br />Stronger<br />Tomorrows</p>
         </div>
         <div className="htv-wrap htv-hero-grid">
           <div className="htv-hero-copy">
             <p className="htv-kicker">How to Vote</p>
-            <h1>Your Voice Matters.</h1>
-            <p className="htv-sub">A simple, secure, and fair way to vote.</p>
+            <h1>{cms.title || <>Your Voice Matters.</>}</h1>
+            <p className="htv-sub">{cms.intro || <>A simple, secure, and fair way to vote.</>}</p>
             <p className="htv-lead">Follow these easy steps to cast your vote and help shape a brighter future for our school.</p>
             <ul className="htv-badges">
               {BADGES.map(({icon: I, title, text}) => (

@@ -1,0 +1,23 @@
+import { z } from 'zod';
+
+export const PAGES = [
+  ['about', 'About'], ['announcements', 'Announcements'], ['candidates', 'Candidates'], ['contact-us', 'Contact Us'],
+  ['elections', 'Elections'], ['how-to-vote', 'How to Vote'], ['vote-now', 'Vote Now'],
+] as const;
+
+const text = (max: number) => z.string().trim().max(max).optional();
+const link = z.string().trim().max(200).regex(/^$|^\/(?!\/)[\w\-/#?=&]*$/, 'Links must start with /').optional();
+
+export const heroSchema = z.object({
+  kicker: text(80), line1: text(40), line2: text(40), line3: text(40), lead: text(240),
+  primaryLabel: text(30), primaryLink: link, secondaryLabel: text(30), secondaryLink: link,
+  image: z.string().url().max(500).or(z.literal('')).optional(),
+});
+const image = z.string().url().max(500).or(z.literal('')).optional();
+export const pageSchema = z.object({ title: text(90), intro: text(400), image });
+export const brandingSchema = z.object({ name: text(40), tagline: text(60), logo: image });
+
+export const schemaFor = (key: string) =>
+  key === 'hero' ? heroSchema : key === 'branding' ? brandingSchema : PAGES.some(([slug]) => key === `page:${slug}`) ? pageSchema : null;
+
+export type Content = Record<string, string | undefined>;

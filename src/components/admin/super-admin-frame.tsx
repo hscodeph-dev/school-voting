@@ -59,10 +59,10 @@ const NAV: NavGroup[] = [
   {
     title: 'Website',
     items: [
-      { label: 'Hero Section Management', icon: ImageIcon },
-      { label: 'Page Content Management', icon: FileText },
-      { label: 'Website Branding', icon: Palette },
-      { label: 'Media Library', icon: Images },
+      { label: 'Hero Section Management', icon: ImageIcon, href: '/admin/website/hero' },
+      { label: 'Page Content Management', icon: FileText, href: '/admin/website/content' },
+      { label: 'Website Branding', icon: Palette, href: '/admin/website/branding' },
+      { label: 'Media Library', icon: Images, href: '/admin/website/media' },
     ],
   },
   {

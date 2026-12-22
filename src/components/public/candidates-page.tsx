@@ -1,4 +1,5 @@
 'use client';
+import {useSiteContent} from '@/lib/use-site-content';
 import Image from 'next/image';
 import Link from 'next/link';
 import {useEffect, useMemo, useState, type ComponentType} from 'react';
@@ -47,6 +48,7 @@ const tintFor = (id: string) => TINTS[Math.abs([...id].reduce((a, c) => a + c.ch
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
 export default function CandidatesPage() {
+  const cms = useSiteContent('page:candidates');
   const [data, setData] = useState<Directory | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -131,12 +133,14 @@ export default function CandidatesPage() {
       <section className="cd-hero">
         <div className="cd-hero-art" aria-hidden="true">
           <Image src="/candidates/hero-students.jpg" alt="" fill sizes="(max-width:980px) 100vw, 900px" priority className="cd-hero-photo" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
           <p className="cd-script">Students Today<br />Leaders Tomorrow</p>
         </div>
         <div className="cd-wrap cd-hero-inner">
           <p className="cd-kicker">{data?.election?.title ?? 'School Elections'}</p>
-          <h1>Meet Your Future<br />Student Leaders</h1>
-          <p className="cd-lead">Get to know the students running for office. Explore their backgrounds, leadership goals, and campaign platforms to make an informed voting decision.</p>
+          <h1>{cms.title || <>Meet Your Future<br />Student Leaders</>}</h1>
+          <p className="cd-lead">{cms.intro || <>Get to know the students running for office. Explore their backgrounds, leadership goals, and campaign platforms to make an informed voting decision.</>}</p>
           <ul className="cd-stats">
             <li>
               <span className="cd-stat-icon"><Users size={22} /></span>

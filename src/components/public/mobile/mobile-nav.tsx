@@ -1,4 +1,5 @@
 'use client';
+import {useSiteContent} from '@/lib/use-site-content';
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {useEffect, useState, type ReactNode} from 'react';
@@ -18,6 +19,7 @@ const MORE = [
 const TABS = [['Home', '/', House], ['Elections', '/elections', CalendarDays], ['Vote', '/vote-now', Vote], ['Candidates', '/candidates', Users]] as const;
 
 export default function MobileNav({page, children}: {page: string; children: ReactNode}) {
+  const brand = useSiteContent('branding');
   const path = usePathname();
   const [more, setMore] = useState(false);
   useEffect(() => {
@@ -32,7 +34,7 @@ export default function MobileNav({page, children}: {page: string; children: Rea
       <div className="pm-only pm">
       <header className="pm-top">
         {page === 'home'
-          ? <Link href="/" className="pm-brand"><span><Vote size={22} aria-hidden="true" /></span><b>SCHOOL ELECTION</b></Link>
+          ? <Link href="/" className="pm-brand"><span>{brand.logo ? <img src={brand.logo} alt="" width={22} height={22} style={{objectFit: 'contain'}} /> : <Vote size={22} aria-hidden="true" />}</span><b>{brand.name || 'SCHOOL ELECTION'}</b></Link>
           : <p className="pm-title">{TITLES[page] ?? 'School Voting'}</p>}
       </header>
       </div>

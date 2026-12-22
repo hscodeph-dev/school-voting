@@ -188,3 +188,10 @@ html body .el .el-hero h1{color:#0b1f5c!important;font-size:28px!important;margi
 html body .el .el-hero .el-tagline{color:#0b1f5c!important;font-size:13.5px!important;margin-top:8px!important}
 html body .el .el-hero .el-lead{color:#33476b!important;font-size:11.5px!important;line-height:1.5;max-width:270px;margin-top:6px!important}
 }
+/* Desktop banner: photo runs to the right edge, text keeps the left side. */
+@media (min-width:1025px){
+  .el section.el-hero{height:clamp(300px,23vw,440px)}
+  .el section.el-hero .el-hero-art{left:36%;right:0;width:auto;transform:none}
+  .el .el-hero-art::before{background:linear-gradient(90deg,#eaf4fe 0%,rgba(234,244,254,.82) 12%,rgba(234,244,254,0) 34%)}
+  .el .el-hero-inner :is(.el-tagline,.el-lead){max-width:520px}
+}

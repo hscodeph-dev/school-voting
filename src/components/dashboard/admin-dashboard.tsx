@@ -1,5 +1,8 @@
 "use client";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { createClient } from "@supabase/supabase-js";
+import { rank } from "@/lib/results/results-math";
+import { dashboardView, type DashboardPayload } from "@/lib/results/dashboard-view";
 import {
   Activity,
   ArrowRight,
@@ -31,35 +34,26 @@ import "./admin-dashboard.css";
 type Tone = "blue" | "green" | "violet" | "orange" | "sky" | "gray" | "red" | "purple";
 
 const statsRow1: { label: string; value: string; note?: string; icon: LucideIcon; tone: Tone }[] = [
-  { label: "Total Students (Registered)", value: "2", icon: Users, tone: "blue" },
-  { label: "Eligible Students", value: "2", note: "For Test Election", icon: UserCheck, tone: "green" },
-  { label: "Students Who Voted", value: "0", note: "0.0% turnout", icon: Vote, tone: "violet" },
-  { label: "Students Not Yet Voted", value: "2", note: "100.0% remaining", icon: UserX, tone: "orange" },
-  { label: "Total Elections", value: "2", icon: CalendarDays, tone: "sky" },
+  { label: "Total Students (Registered)", value: "—", icon: Users, tone: "blue" },
+  { label: "Eligible Students", value: "—", icon: UserCheck, tone: "green" },
+  { label: "Students Who Voted", value: "—", icon: Vote, tone: "violet" },
+  { label: "Students Not Yet Voted", value: "—", icon: UserX, tone: "orange" },
+  { label: "Total Elections", value: "—", icon: CalendarDays, tone: "sky" },
 ];
 
-const statsRow2: { label: string; value: string; note: string; icon: LucideIcon; tone: Tone }[] = [
-  { label: "Ongoing Elections", value: "1", note: "Active now", icon: Activity, tone: "green" },
-  { label: "Upcoming Elections", value: "0", note: "Scheduled", icon: Clock, tone: "blue" },
-  { label: "Completed Elections", value: "0", note: "Finished", icon: CircleCheck, tone: "gray" },
-  { label: "Total Candidates", value: "0", note: "Current election", icon: Users, tone: "red" },
-  { label: "Election Organizers", value: "0", note: "Active accounts", icon: UserCog, tone: "purple" },
+const statsRow2: { label: string; value: string; note?: string; icon: LucideIcon; tone: Tone }[] = [
+  { label: "Ongoing Elections", value: "—", icon: Activity, tone: "green" },
+  { label: "Upcoming Elections", value: "—", icon: Clock, tone: "blue" },
+  { label: "Completed Elections", value: "—", icon: CircleCheck, tone: "gray" },
+  { label: "Total Candidates", value: "—", icon: Users, tone: "red" },
+  { label: "Election Organizers", value: "—", icon: UserCog, tone: "purple" },
 ];
 
-const activity = [
-  ["Election.Updated", "Election", "Dec 17, 2:06 AM"],
-  ["Election.Updated", "Election", "Dec 17, 2:06 AM"],
-  ["Election.Updated", "Election", "Dec 17, 2:06 AM"],
-  ["Election.Updated", "Election", "Dec 17, 2:06 AM"],
-  ["Organizer.Edit Permission Changed", "School", "Dec 17, 2:05 AM"],
-  ["Election.Updated", "Election", "Dec 17, 2:05 AM"],
-];
-
-const pendingTasks: { label: string; count: number; icon: LucideIcon; tone: Tone; action: boolean }[] = [
-  { label: "Candidates pending approval", count: 0, icon: Pencil, tone: "blue", action: true },
-  { label: "Contact / support requests", count: 0, icon: Headset, tone: "orange", action: true },
-  { label: "Students not yet provisioned", count: 0, icon: UserPlus, tone: "sky", action: true },
-  { label: "Security alerts (last 7 days)", count: 0, icon: ShieldAlert, tone: "red", action: false },
+const pendingTasks: { label: string; icon: LucideIcon; tone: Tone; action: boolean }[] = [
+  { label: "Candidates pending approval", icon: Pencil, tone: "blue", action: true },
+  { label: "Contact / support requests", icon: Headset, tone: "orange", action: true },
+  { label: "Students not yet provisioned", icon: UserPlus, tone: "sky", action: true },
+  { label: "Security alerts (last 7 days)", icon: ShieldAlert, tone: "red", action: false },
 ];
 
 const quickActions: { label: string; icon: LucideIcon; muted?: boolean }[] = [
@@ -74,6 +68,9 @@ const quickActions: { label: string; icon: LucideIcon; muted?: boolean }[] = [
 ];
 
 const heroes = ["Home", "Elections", "Candidates", "How to Vote", "Live Results", "Announcements", "About", "Contact Us", "Vote Now"];
+const slugOf = (name: string) => name.toLowerCase().replaceAll(" ", "-");
+const heroKey = (name: string) => (name === "Home" ? "hero" : `page:${slugOf(name)}`);
+const heroHref = (name: string) => (name === "Home" ? "/admin/website/hero" : `/admin/website/content?page=${slugOf(name)}`);
 
 function StatCard({
   label,
@@ -123,11 +120,40 @@ function CardHead({ icon: Icon, title, action, badge }: { icon?: LucideIcon; tit
 }
 
 function DashboardContent() {
+  const [live, setLive] = useState<DashboardPayload | null>(null);
+  useEffect(() => {
+    let on = true;
+    const load = () => fetch("/api/admin/dashboard", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (on && d && Array.isArray(d.elections) && d.counts) setLive(d); })
+      .catch(() => {});
+    load();
+    // Participation is read every 30 s. Realtime is used only for the "new results published" signal:
+    // streaming ballot inserts would reveal when each vote happened, so they are never subscribed to.
+    const timer = setInterval(load, 30000);
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const client = url && key ? createClient(url, key, { auth: { persistSession: false } }) : null;
+    client?.channel("dashboard-results").on("postgres_changes", { event: "*", schema: "public", table: "result_notices" }, load).subscribe();
+    return () => { on = false; clearInterval(timer); client?.removeAllChannels(); };
+  }, []);
+  const view = dashboardView(live);
+  const t = live?.turnout ?? null;
+  const show = (n: number | undefined) => (n === undefined ? "—" : n.toLocaleString());
+  const pct = t ? Math.min(100, Math.max(0, t.percent)) : 0;
+  const R = 80, C = 2 * Math.PI * R;
+
   const notify = useSuperAdminNotice();
   const now = new Date();
   const dateText = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
   const timeText = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
+  const [banners, setBanners] = useState<Record<string, { image?: string }>>({});
+  useEffect(() => {
+    fetch("/api/admin/site-content", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setBanners(d.content ?? {}))
+      .catch(() => {});
+  }, []);
   return (
     <div className="ad-scroll">
       <div className="ad-page">
@@ -154,12 +180,12 @@ function DashboardContent() {
         {/* Stat rows */}
         <section className="ad-stats">
           {statsRow1.map((s) => (
-            <StatCard key={s.label} {...s} />
+            <StatCard key={s.label} {...s} {...view.values[s.label]} />
           ))}
         </section>
         <section className="ad-stats">
           {statsRow2.map((s) => (
-            <StatCard key={s.label} {...s} onViewAll={() => notify(s.label)} />
+            <StatCard key={s.label} {...s} {...view.values[s.label]} onViewAll={() => notify(s.label)} />
           ))}
         </section>
 
@@ -169,20 +195,20 @@ function DashboardContent() {
             <CardHead
               icon={CalendarDays}
               title="Current Election Overview"
-              badge={<span className="ad-badge ongoing">Ongoing</span>}
+              badge={view.currentStatus ? <span className={`ad-badge ${view.currentStatus}`}>{view.currentStatus}</span> : undefined}
             />
-            <h3 className="ad-election-name">Test Election</h3>
+            <h3 className="ad-election-name">{view.currentTitle}</h3>
             <p className="ad-muted">
-              <CalendarDays size={14} aria-hidden="true" /> Start not set – End not set
+              <CalendarDays size={14} aria-hidden="true" /> {view.currentDates || "—"}
             </p>
             <div className="ad-overview">
               <div className="ad-donut-wrap">
                 <svg viewBox="0 0 200 200" className="ad-donut" aria-hidden="true">
                   <circle cx="100" cy="100" r="80" fill="none" stroke="#d9e5f5" strokeWidth="24" />
-                  <circle cx="100" cy="20" r="10" fill="#0866f5" />
+                  <circle cx="100" cy="100" r="80" fill="none" stroke="#0866f5" strokeWidth="24" strokeLinecap="round" strokeDasharray={`${(pct / 100) * C} ${C}`} transform="rotate(-90 100 100)" />
                 </svg>
                 <div className="ad-donut-center">
-                  <strong>—</strong>
+                  <strong>{view.turnoutPercent}</strong>
                   <span>Voter Turnout</span>
                 </div>
               </div>
@@ -190,21 +216,21 @@ function DashboardContent() {
                 <li>
                   <i style={{ background: "#9dc0f5" }} />
                   <div>
-                    <strong>2</strong>
+                    <strong>{show(t?.eligible)}</strong>
                     <span>Eligible Students</span>
                   </div>
                 </li>
                 <li>
                   <i style={{ background: "#0866f5" }} />
                   <div>
-                    <strong>0</strong>
+                    <strong>{show(t?.voted)}</strong>
                     <span>Students Voted</span>
                   </div>
                 </li>
                 <li>
                   <i style={{ background: "#7b8794" }} />
                   <div>
-                    <strong>2</strong>
+                    <strong>{show(t?.remaining)}</strong>
                     <span>Not Yet Voted</span>
                   </div>
                 </li>
@@ -222,9 +248,22 @@ function DashboardContent() {
                 </button>
               }
             />
-            <p className="ad-dashed">
-              Vote totals per candidate are not shown in this dashboard. Results appear on the Live Results page once they are published.
-            </p>
+            {!live?.results && (
+              <p className="ad-dashed">
+                Vote totals per candidate are not shown until results are published under the privacy rules.
+              </p>
+            )}
+            {live?.results?.positions.map((p) => (
+              <div key={p.id}>
+                <h3 className="ad-election-name">{p.title}</h3>
+                {rank(p).map((c) => (
+                  <div className="ad-status-row" key={c.id}>
+                    <strong>{c.rank}. {c.name}</strong>
+                    <span className="ad-muted">{c.votes.toLocaleString()} ({c.percent}%)</span>
+                  </div>
+                ))}
+              </div>
+            ))}
           </article>
 
           <article className="ad-card">
@@ -237,20 +276,16 @@ function DashboardContent() {
                 </button>
               }
             />
-            <div className="ad-status-row">
-              <div>
-                <strong>Test Election</strong>
-                <span className="ad-muted">—</span>
+            {view.statusList.length === 0 && <p className="ad-muted">No elections yet.</p>}
+            {view.statusList.map((e) => (
+              <div className="ad-status-row" key={e.id}>
+                <div>
+                  <strong>{e.title}</strong>
+                  <span className="ad-muted">{e.dates}</span>
+                </div>
+                <span className={`ad-badge ${e.status}`}>{e.status}</span>
               </div>
-              <span className="ad-badge ongoing">Ongoing</span>
-            </div>
-            <div className="ad-status-row">
-              <div>
-                <strong>School Election</strong>
-                <span className="ad-muted">Dec 21, 2026 – Dec 25, 2026</span>
-              </div>
-              <span className="ad-badge draft">draft</span>
-            </div>
+            ))}
           </article>
         </section>
 
@@ -275,7 +310,8 @@ function DashboardContent() {
                 </tr>
               </thead>
               <tbody>
-                {activity.map(([action, target, time], i) => (
+                {view.activity.length === 0 && (<tr><td colSpan={3}>No recent activity.</td></tr>)}
+                {view.activity.map(([action, target, time], i) => (
                   <tr key={i}>
                     <td>{action}</td>
                     <td>{target}</td>
@@ -289,7 +325,7 @@ function DashboardContent() {
           <article className="ad-card">
             <CardHead icon={Bell} title="Pending Tasks" />
             <div className="ad-tasks">
-              {pendingTasks.map(({ label, count, icon: Icon, tone, action }) => (
+              {pendingTasks.map(({ label, icon: Icon, tone, action }) => (
                 <button
                   type="button"
                   key={label}
@@ -301,7 +337,7 @@ function DashboardContent() {
                     <Icon size={18} aria-hidden="true" />
                   </span>
                   <span className="ad-task-label">{label}</span>
-                  <strong>{count}</strong>
+                  <strong>{view.pending[label] ?? 0}</strong>
                   {action && <ArrowRight size={16} aria-hidden="true" />}
                 </button>
               ))}
@@ -332,14 +368,17 @@ function DashboardContent() {
             <ImageIcon size={20} aria-hidden="true" />
             <div>
               <h2>Website Hero Management</h2>
-              <p>Hero banners for each public page. Editing is not available from this dashboard yet.</p>
+              <p>Select a page to edit its banner. Live Results keeps its original design and opens for viewing.</p>
             </div>
           </div>
           <div className="ad-heroes">
             {heroes.map((name) => (
-              <button type="button" key={name} className="ad-hero" onClick={() => notify(`${name} hero`)}>
+              <button type="button" key={name} className="ad-hero" onClick={() => window.location.assign(name === "Live Results" ? "/live-results" : heroHref(name))}>
                 <span className="ad-hero-thumb">
-                  <Images size={18} aria-hidden="true" />
+                  {banners[heroKey(name)]?.image
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={banners[heroKey(name)].image} alt="" style={{width: '100%', height: '100%', objectFit: 'cover', borderRadius: 8}} />
+                    : <Images size={18} aria-hidden="true" />}
                 </span>
                 <small>{name}</small>
               </button>

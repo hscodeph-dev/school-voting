@@ -1,4 +1,5 @@
 'use client';
+import {useSiteContent} from '@/lib/use-site-content';
 import Image from 'next/image';
 import Link from 'next/link';
 import {useRef, useState, type ComponentType, type FormEvent, type ReactNode} from 'react';
@@ -50,6 +51,7 @@ const FAQ_ANSWERS = [
 ];
 
 export default function ContactUsPage() {
+  const cms = useSiteContent('page:contact-us');
   const [fields, setFields] = useState<Fields>(EMPTY_FIELDS);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [notice, setNotice] = useState<Notice>(null);
@@ -109,13 +111,15 @@ export default function ContactUsPage() {
       <section className="cu-hero">
         <div className="cu-hero-art" aria-hidden="true">
           <Image src="/contact-us/hero-building-v2.jpg" alt="" fill sizes="(max-width:980px) 100vw, 836px" priority className="cu-hero-photo" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
           <p className="cu-script">Your<br />Questions<br />Our Support<br />A Better School</p>
         </div>
         <div className="cu-wrap cu-hero-inner">
           <div className="cu-hero-copy">
             <p className="cu-kicker">Contact Us</p>
-            <h1>We’re Here <span className="cu-to">to</span> <span className="cu-help">Help</span></h1>
-            <h2 className="cu-subhead">Have questions or need assistance?</h2>
+            <h1>{cms.title || <>We’re Here <span className="cu-to">to</span> <span className="cu-help">Help</span></>}</h1>
+            <h2 className="cu-subhead">{cms.intro || <>Have questions or need assistance?</>}</h2>
             <p className="cu-sub">
               The School Election Organizer is ready to assist you. Feel free to reach out for any concerns
               about student ID verification, voting, or other election-related inquiries.
