@@ -10,6 +10,7 @@ import './mobile-overrides.css';
 const TITLES: Record<string, string> = {
   elections: 'Elections', candidates: 'Candidates', 'how-to-vote': 'How to vote', 'live-results': 'Live results',
   announcements: 'Announcements', about: 'About', 'contact-us': 'Contact us', 'vote-now': 'Vote now',
+  'privacy-policy': 'School Voting', terms: 'School Voting', faq: 'School Voting',
 };
 const MORE = [
   ['Live results', '/live-results', ChartNoAxesColumnIncreasing], ['How to vote', '/how-to-vote', BookOpen],

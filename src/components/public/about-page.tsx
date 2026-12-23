@@ -4,61 +4,39 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type {ComponentType, ReactNode} from 'react';
 import {
-  BarChart3, CircleCheck, Clock, Eye, Gem, GraduationCap, Headset, Lock, Mail, MapPin,
-  Monitor, Phone, Send, ShieldCheck, Target, User, Users,
+  BarChart3, CircleCheck, Clock, GraduationCap, Headset, Lock, Mail, MapPin,
+  Monitor, Phone, Send, ShieldCheck, User, Users,
 } from 'lucide-react';
 import './about-page.css';
 import './about-mobile.css';
+import {FIELDS, ICON_NAMES} from '@/lib/editable-content';
+import * as Lucide from 'lucide-react';
 import HeroImage from './hero-image';
 
 type Icon = ComponentType<{size?: number}>;
 
-const VALUES = [
-  ['Integrity', 'We uphold honesty and fairness.'],
-  ['Transparency', 'We promote openness in the election process.'],
-  ['Inclusivity', 'We value every student’s participation.'],
-  ['Service', 'We commit to a better school community.'],
-];
-
-const STATS: {icon: Icon; value: string; label: string; note: string}[] = [
-  {icon: GraduationCap, value: '2,500', label: 'Total Eligible Students', note: 'For SY 2026 - 2027'},
-  {icon: Users, value: '4', label: 'Total Elections', note: 'This school year'},
-  {icon: ShieldCheck, value: '100%', label: 'Secure & Verified', note: 'Student ID Verification'},
-  {icon: BarChart3, value: '1,842', label: 'Active Participation', note: '73.7% voter turnout'},
-];
-
-const FEATURES: {icon: Icon; title: string; short: string; text: string}[] = [
-  {icon: Lock, title: 'Secure Voting', short: 'Verified student IDs and identity verification.', text: 'Verified student IDs and additional identity verification ensure that only eligible students can vote.'},
-  {icon: BarChart3, title: 'Real-Time Results', short: 'Live vote counts and participation statistics.', text: 'Live vote counts and student participation statistics keep everyone informed.'},
-  {icon: User, title: 'Anonymous', short: 'Private votes that cannot be traced back to you.', text: 'Your vote is private. Individual selections cannot be traced back to you.'},
-  {icon: Monitor, title: 'Accessible Anywhere', short: 'Vote anytime using any device.', text: 'Vote using any device, anytime, with a simple and user-friendly interface.'},
-];
-
-const ORGANIZER = {
-  name: 'Mr. HS code',
-  position: 'School Election Coordinator',
-  office: 'Student Affairs Office',
-  phone: '09XX-XXX-XXXX',
-  email: 'elections@school.edu.ph',
-  room: 'Student Affairs Office',
-  hours: 'Mon - Fri, 8:00 AM - 5:00 PM',
-};
-
 export default function AboutPage() {
   const cms = useSiteContent('page:about');
+  const c = (key: string) => cms[key] || FIELDS.about.find((f) => f.key === key)?.original || '';
+  const ic = (key: string): Icon => (ICON_NAMES.includes(c(key)) ? Lucide[c(key) as keyof typeof Lucide] as Icon : Lucide.Star);
+  const VALUES = [0, 1, 2, 3].map((i) => [c(`value${i}Title`), c(`value${i}Text`)]);
+  const STATS = [0, 1, 2, 3].map((i) => ({icon: ic(`stat${i}Icon`), value: c(`stat${i}Value`), label: c(`stat${i}Label`), note: c(`stat${i}Note`)}));
+  const FEATURES = [0, 1, 2, 3].map((i) => ({icon: ic(`feature${i}Icon`), title: c(`feature${i}Title`), short: c(`feature${i}Short`), text: c(`feature${i}Text`)}));
+  const ORGANIZER = {name: c('orgName'), position: c('orgPosition'), office: c('orgOffice'), phone: c('orgPhone'), email: c('orgEmail'), room: c('orgRoom'), hours: c('orgHours')};
+  const Mission = ic('missionIcon'), Vision = ic('visionIcon'), Values = ic('valuesIcon');
   return (
     <div className="ab">
       {/* Hero: photo at its natural size on the right; handwriting and fades are positioned in photo coordinates. */}
       <section className="ab-hero">
         <HeroImage slot="about" src={cms.image} />
         <div className="ab-wrap ab-hero-inner">
-          <p className="ab-kicker">About School Voting</p>
+          <p className="ab-kicker">{c('kicker')}</p>
           <h1>{cms.title || <><span>Empowering</span><span className="ab-accent">Student Voices</span></>}</h1>
           <p className="ab-lead">{cms.intro || <>
             School Voting is a modern, secure, and transparent online voting platform designed to strengthen
             student participation and leadership in our school.
           </>}</p>
-          <p className="ab-quote">“A stronger school community starts with an informed and engaged student body.”</p>
+          <p className="ab-quote">{c('quote')}</p>
           <span className="ab-bar" aria-hidden="true" />
         </div>
       </section>
@@ -67,23 +45,23 @@ export default function AboutPage() {
         {/* Mission / Vision / Values */}
         <section className="ab-three">
           <article className="ab-panel">
-            <span className="ab-circle"><Target size={34} /></span>
+            <span className="ab-circle"><Mission size={34} /></span>
             <div>
-              <h2>Our Mission</h2>
-              <p>To provide a secure, fair, and accessible voting platform that empowers students to participate in school governance and help build a better and more inclusive school community.</p>
+              <h2>{c('missionTitle')}</h2>
+              <p>{c('missionText')}</p>
             </div>
           </article>
           <article className="ab-panel">
-            <span className="ab-circle"><Eye size={34} /></span>
+            <span className="ab-circle"><Vision size={34} /></span>
             <div>
-              <h2>Our Vision</h2>
-              <p>A school where every student’s voice is heard, respected, and valued, fostering future leaders who are responsible, engaged, and ready to make a positive impact.</p>
+              <h2>{c('visionTitle')}</h2>
+              <p>{c('visionText')}</p>
             </div>
           </article>
           <article className="ab-panel">
-            <span className="ab-circle"><Users size={34} className="ab-desk" /><Gem size={34} className="ab-mob" /></span>
+            <span className="ab-circle"><Values size={34} /></span>
             <div>
-              <h2>Our Values</h2>
+              <h2>{c('valuesTitle')}</h2>
               <ul className="ab-values">
                 {VALUES.map(([t, d]) => (
                   <li key={t}><CircleCheck size={16} /><span><b>{t}</b> {d}</span></li>
@@ -111,8 +89,8 @@ export default function AboutPage() {
         <section className="ab-why">
           <div className="ab-why-main">
             <header className="ab-why-head">
-              <h2>Why School Voting?</h2>
-              <p>We combine technology, security, and transparency to create a better voting experience for everyone.</p>
+              <h2>{c('whyTitle')}</h2>
+              <p>{c('whyText')}</p>
             </header>
             <div className="ab-features">
               {FEATURES.map(({icon: I, title, short, text}) => (
@@ -136,8 +114,8 @@ export default function AboutPage() {
           <div className="ab-org-title">
             <Headset size={54} />
             <div>
-              <h2>School Election Organizer</h2>
-              <p>For questions, concerns, or assistance, please contact:</p>
+              <h2>{c('orgTitle')}</h2>
+              <p>{c('orgText')}</p>
             </div>
           </div>
           <div className="ab-org-person">

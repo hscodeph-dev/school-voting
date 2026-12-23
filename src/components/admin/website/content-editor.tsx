@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { PAGES, type Content } from '@/lib/site-content';
 import { Check, CloudUpload, FileText, ImageIcon, Images, Palette, PencilLine, RotateCcw, type LucideIcon } from 'lucide-react';
 import { CardHead, PageHeader } from '@/components/admin/admin-ui';
+import * as Lucide from 'lucide-react';
+import { FIELDS, ICON_NAMES } from '@/lib/editable-content';
 import MediaLibrary from './media-library';
 
 const HERO = [
@@ -90,6 +92,22 @@ export default function ContentEditor({ mode }: { mode: 'hero' | 'pages' | 'bran
                   {long
                     ? <textarea className="sm-input" rows={3} value={value[name] ?? ''} onChange={(e) => set(name, e.target.value)} />
                     : <input className="sm-input" value={value[name] ?? ''} onChange={(e) => set(name, e.target.value)} />}
+                </label>
+              );
+            })}
+            {mode === 'pages' && FIELDS[slug]?.map((f) => {
+              const Preview = f.type === 'icon' ? Lucide[(value[f.key] || f.original) as keyof typeof Lucide] as LucideIcon : null;
+              return (
+                <label key={f.key} className="sm-field wide">
+                  <span className="sm-label">{f.label} {Preview && <Preview size={16} aria-hidden="true" />}</span>
+                  {f.type === 'icon'
+                    ? <select className="sm-input" value={value[f.key] ?? ''} onChange={(e) => set(f.key, e.target.value)}>
+                        <option value="">Original ({f.original})</option>
+                        {ICON_NAMES.map((n) => <option key={n} value={n}>{n}</option>)}
+                      </select>
+                    : f.type === 'long'
+                      ? <textarea className="sm-input" rows={3} placeholder={f.original} value={value[f.key] ?? ''} onChange={(e) => set(f.key, e.target.value)} />
+                      : <input className="sm-input" placeholder={f.original} value={value[f.key] ?? ''} onChange={(e) => set(f.key, e.target.value)} />}
                 </label>
               );
             })}
