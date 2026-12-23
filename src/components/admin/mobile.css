@@ -1,0 +1,118 @@
+/* Phone and small tablet layout for every admin page. Selectors start with .sa-root
+   so they win over the page stylesheets whatever order the CSS loads in. */
+@media (max-width:850px){
+  .sa-root{flex-direction:column;background:#f4f8ff;font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif}
+
+  /* Header */
+  .sa-root .sa-mobile{display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:40;min-height:92px;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px;color:#fff;
+    background:radial-gradient(120% 140% at 62% -70%,transparent 55%,rgba(28,100,235,.55) 56%,transparent 74%),radial-gradient(90% 130% at 88% -30%,rgba(20,86,214,.6),transparent 62%),linear-gradient(100deg,#04215c 0%,#062b72 55%,#031a4c 100%)}
+  .sa-mlogo{display:grid;place-items:center;width:54px;height:54px;flex:0 0 54px;border-radius:14px;background:linear-gradient(145deg,#2b82ff,#0857e0);box-shadow:0 8px 20px rgba(8,102,245,.4)}
+  .sa-mtitle{flex:1;min-width:0}
+  .sa-mtitle b{display:block;font-size:20px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sa-mtitle small{display:block;margin-top:2px;font-size:14px;color:#c4d8fb}
+  .sa-root .sa-mbtn{position:relative;display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;padding:0;border:0;border-radius:10px;background:transparent;color:#fff}
+  .sa-root .sa-mbtn:focus-visible{outline:3px solid #8fbaff}
+  .sa-mbtn .sa-dot{top:6px;right:8px;border-color:#052665}
+  .sa-mdivider{width:1px;height:42px;background:rgba(255,255,255,.28)}
+
+  /* Search bar */
+  .sa-root .sa-header{position:static;min-height:0;padding:12px 12px 4px;background:#f4f8ff;border:0}
+  .sa-root .sa-search{flex:1;max-width:none;height:58px;padding:7px 8px 7px 14px;gap:10px;border:1px solid #cfddf5;border-radius:14px;background:#f8faff;box-shadow:0 4px 14px rgba(18,50,106,.06)}
+  .sa-search svg{flex:0 0 20px;width:20px;height:20px}
+  .sa-root .sa-search input{font-size:16px;text-overflow:ellipsis}
+  .sa-root .sa-search button{height:44px;padding:0 20px;border-radius:10px;font-size:15px}
+  .sa-root .sa-bell,.sa-root .sa-user,.sa-root .sa-logout{display:none}
+  .sa-popover{position:fixed;right:12px;left:12px;top:96px;z-index:45}
+
+  /* Slide-in menu */
+  .sa-root .sa-backdrop{display:block;position:fixed;inset:0;z-index:45;background:rgba(3,18,52,.55)}
+  .sa-root .sa-sidebar{position:fixed;top:0;right:0;bottom:0;z-index:50;width:min(300px,84vw);height:auto;max-height:none;padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(100%);visibility:hidden;transition:transform .22s ease,visibility .22s}
+  .sa-root .sa-sidebar.open{transform:none;visibility:visible;box-shadow:-12px 0 32px rgba(3,18,52,.35)}
+  .sa-root .sa-item{min-height:44px;font-size:14px}
+  .sa-root .sa-mfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:14px 8px 0;border-top:1px solid #16407f;font-size:14px;font-weight:700}
+  .sa-mfoot small{display:block;font-weight:400;color:#9fc3f2}
+  .sa-mfoot button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid #3b6bb5;border-radius:10px;background:transparent;color:#fff}
+
+  /* Page content */
+  .sa-root .sa-fit{overflow:visible}
+  .sa-root .sa-fit-inner,.sa-root .ad-page{width:auto}
+  .sa-root .ad-scroll{overflow:visible}
+  .sa-root .sm-page,.sa-root .om-page,.sa-root .ad-page,.sa-root .ui-page,.sa-root .sa-page,.sa-root .ce{padding:12px 12px 32px;max-width:100%}
+  .sa-root input:not([type=checkbox]):not([type=radio]),.sa-root select,.sa-root textarea{font-size:16px;max-width:100%}
+
+  /* Page headers */
+  .sa-root .sm-header,.sa-root .om-header,.sa-root .ui-header{min-height:0;gap:12px;padding:6px 0;margin-bottom:12px;flex-wrap:wrap}
+  .sa-root .sm-header h1,.sa-root .om-header h1,.sa-root .ui-header h1{font-size:22px}
+  .sa-root .sm-header p{font-size:13px}
+  .sa-root .sm-header-icon{width:48px;height:48px;flex:0 0 48px}
+  .sa-root .sm-header-icon svg{width:24px;height:24px}
+  .sa-root .sm-header>div{flex:1;min-width:0}
+  .sa-root .sm-illustration,.sa-root .sm-dots,.sa-root .ui-art,.sa-root .sm-header::before{display:none}
+
+  /* Cards and grids */
+  .sa-root .sm-card,.sa-root .om-card,.sa-root .ed-card,.sa-root .vs-card,.sa-root .rp-card,.sa-root .ad-card{padding:16px}
+  .sa-root .ak-stats,.sa-root .em-stats,.sa-root .ed-stats,.sa-root .ad-stats,.sa-root .ui-stats,.sa-root .om-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .sa-root .ak-stat,.sa-root .em-stat,.sa-root .ed-stat{gap:10px;padding:12px}
+  .sa-root .ak-stat-icon,.sa-root .em-stat-icon,.sa-root .ed-stat-icon{width:40px;height:40px;flex:0 0 40px}
+  .sa-root .ak-stat strong,.sa-root .em-stat strong,.sa-root .ed-stat strong{font-size:22px}
+  .sa-root .sm-form,.sa-root .sm-form.em-form,.sa-root .om-form,.sa-root .ui-form,.sa-root .ui-split,.sa-root .ui-fields,.sa-root .ak-rule,.sa-root .ak-settings,.sa-root .ed-grid,.sa-root .ed-grid.even,.sa-root .ad-row-3,.sa-root .ad-row-bottom{grid-template-columns:minmax(0,1fr)}
+  .sa-root .em-wide{grid-column:auto}
+  .sa-root .em-form-actions{justify-self:stretch}
+  .sa-root .em-form-actions>*,.sa-root .ak-actions>button{flex:1;justify-content:center}
+  .sa-root .sm-records-head{flex-direction:column;align-items:stretch;gap:12px}
+  .sa-root .sm-search{flex:none;min-width:0;width:100%;margin:0;flex-wrap:wrap}
+  .sa-root .sm-search-field{flex:1 1 100%}
+  .sa-root .ak-filter,.sa-root .em-filter,.sa-root .cm-filter{width:100%;flex:1 1 100%}
+  .sa-root .ak-picker{flex-direction:column;align-items:stretch;gap:8px}
+  .sa-root .sm-footer{flex-wrap:wrap;gap:10px}
+  .sa-root .sm-row-actions{flex-wrap:wrap}
+  .sa-root .ak-row{grid-template-columns:28px minmax(0,1fr) auto;row-gap:8px}
+  .sa-root .ak-row .ak-track{grid-column:2 / -1;grid-row:2}
+
+  /* Election details */
+  .sa-root .ed-tabs{flex-wrap:nowrap;overflow-x:auto}
+  .sa-root .ed-tab{flex:0 0 auto}
+  .sa-root .ed-actionbar,.sa-root .ed-reason{width:100%}
+  .sa-root .ed-page [class*="ed-row"],.sa-root .ed-page li{flex-wrap:wrap}
+
+  /* Dashboard */
+  .sa-root .ad-banner{height:auto;padding:16px}
+  .sa-root .ad-banner::after,.sa-root .ad-banner-motto{display:none}
+  .sa-root .ad-banner h1{font-size:24px}
+  .sa-root .ad-date{position:static;min-width:0;margin-top:12px;text-align:left}
+  .sa-root .ad-overview{flex-direction:column}
+  .sa-root .ad-heroes{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+  /* Tables become one card per row */
+  .sa-root .sa-content table{display:block;width:100%;min-width:0}
+  .sa-root .sa-content thead{display:none}
+  .sa-root .sa-content tbody{display:block}
+  .sa-root .sa-content tbody tr{display:block;margin-bottom:10px;padding:6px 12px;border:1px solid #dce5f5;border-radius:12px;background:#fff}
+  .sa-root .sa-content tbody td{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:8px 0;border:0;border-bottom:1px solid #eef3fa;text-align:right;white-space:normal;overflow-wrap:anywhere;min-width:0;width:auto}
+  .sa-root .sa-content tbody td:last-child{border-bottom:0}
+  .sa-root .sa-content tbody td[data-label]:not([data-label=""])::before{content:attr(data-label);font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#71809d;text-align:left}
+  .sa-root .sa-content tbody td[colspan]{display:block;text-align:left}
+  .sa-root .sm-table-wrap{border:0;overflow:visible}
+
+  .sa-root .sa-toast{left:12px;right:12px;bottom:12px;max-width:none}
+}
+@media (prefers-reduced-motion:reduce){ .sa-root .sa-sidebar{transition:none} }
+
+/* Fit fixes for narrow screens */
+@media (max-width:850px){
+  .sa-root .sa-work,.sa-root .sa-content,.sa-root .sa-header,.sa-root .sa-search{min-width:0;max-width:100%}
+  .sa-root .sa-header{flex-wrap:nowrap}
+  .sa-root .sa-search button{flex:0 0 auto}
+  .sa-root .sm-form>*{grid-column:1 / -1 !important;grid-row:auto !important;min-width:0}
+  .sa-root .sm-form .sm-btn{justify-content:center}
+  .sa-root .ad-stat{gap:8px;padding:12px 10px 34px}
+  .sa-root .ad-stat-icon{width:36px;height:36px;flex:0 0 36px}
+}
+
+/* Slide-in menu scrolling: the title and Logout stay put, the list in between scrolls. */
+@media (max-width:850px){
+  .sa-root .sa-sidebar{display:flex;flex-direction:column;overflow:hidden;bottom:auto;height:100vh;height:100dvh;max-height:100dvh}
+  .sa-root .sa-brand,.sa-root .sa-mfoot{flex:0 0 auto}
+  .sa-root .sa-nav{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#3b6bb5 transparent}
+  .sa-root .sa-backdrop{touch-action:none}
+}

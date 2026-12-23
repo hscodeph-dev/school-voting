@@ -17,7 +17,8 @@ export default function FitToDesign({ children }: { children: ReactNode }) {
     const content = inner.current;
     if (!box || !content) return;
     const fit = () => {
-      content.style.zoom = String(box.clientWidth / DESIGN_WIDTH);
+      // Phones and small tablets get the real responsive layout instead of a shrunken desktop.
+      content.style.zoom = window.innerWidth <= 850 ? '' : String(box.clientWidth / DESIGN_WIDTH);
     };
     fit();
     const observer = new ResizeObserver(fit);
