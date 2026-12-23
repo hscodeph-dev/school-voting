@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 /** Width the admin pages are designed at. Content is scaled from this width to fit the window. */
 export const DESIGN_WIDTH = 1600;
@@ -8,11 +8,13 @@ export const DESIGN_WIDTH = 1600;
  * Draws its children at DESIGN_WIDTH and scales them with CSS zoom so they fill the
  * available width. The layout stays the same at every window size.
  */
+const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
 export default function FitToDesign({ children }: { children: ReactNode }) {
   const outer = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  useBeforePaint(() => {
     const box = outer.current;
     const content = inner.current;
     if (!box || !content) return;

@@ -12,6 +12,7 @@ import {
   GraduationCap,
   Images,
   ImageIcon,
+  KeyRound,
   LayoutDashboard,
   LockKeyhole,
   LogOut,
@@ -53,6 +54,7 @@ const NAV: NavGroup[] = [
       { label: 'Voting Eligibility', icon: UserRoundCheck, href: '/admin/eligibility' },
       { label: 'Live Results', icon: ChartNoAxesColumnIncreasing, href: '/admin/live-results' },
       { label: 'Election Results', icon: Trophy, href: '/admin/results' },
+      { label: 'Ballot Keys', icon: KeyRound, href: '/admin/ballot-keys' },
       { label: 'Delete Records', icon: Trash2, href: '/admin/records' },
     ],
   },
@@ -103,6 +105,8 @@ const NoticeContext = createContext<(item: string) => void>(() => undefined);
 export function useSuperAdminNotice() {
   return useContext(NoticeContext);
 }
+
+let sidebarScroll = 0; // survives page changes, because each page renders its own frame
 
 function isActive(pathname: string, href: string) {
   if (href === '/admin/dashboard') return pathname === href;
@@ -172,7 +176,7 @@ export default function SuperAdminFrame({ name, children }: { name?: string; chi
         </div>
         {drawer && <div className="sa-backdrop" onClick={() => setDrawer(false)} aria-hidden="true" />}
 
-        <aside id="sa-drawer" className={`sa-sidebar${drawer ? ' open' : ''}`} aria-label="Super admin navigation">
+        <aside id="sa-drawer" ref={(el) => { if (el) el.scrollTop = sidebarScroll; }} onScroll={(e) => { sidebarScroll = e.currentTarget.scrollTop; }} className={`sa-sidebar${drawer ? ' open' : ''}`} aria-label="Super admin navigation">
           <div className="sa-brand">
             <span className="sa-brand-mark">
               <GraduationCap size={20} aria-hidden="true" />

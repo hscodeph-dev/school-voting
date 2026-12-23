@@ -84,3 +84,6 @@
   .sa-root .sa-profile .sa-user{display:none}
 }
 .sa-root .sa-popover{right:24px;top:calc(100% + 6px)}
+
+/* Reserve the scrollbar space: without it the page scale can jump back and forth */
+html:has(.sa-root){scrollbar-gutter:stable}

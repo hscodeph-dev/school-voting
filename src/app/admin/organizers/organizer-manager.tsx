@@ -1,7 +1,7 @@
 'use client';
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AtSign, Briefcase, KeyRound, List, LockKeyhole, Mail, Plus, RotateCcw, User, UserCheck, UserCog, UserPlus, Users, UserX } from 'lucide-react';
+import { AtSign, Briefcase, KeyRound, List, LockKeyhole, Mail, Plus, RotateCcw, Trash2, User, UserCheck, UserCog, UserPlus, Users, UserX } from 'lucide-react';
 import { api } from '@/components/admin/api';
 import { CardHead, PageHeader } from '@/components/admin/admin-ui';
 
@@ -68,6 +68,15 @@ export default function OrganizerManager() {
     void load();
   }
 
+  async function remove(o: Org) {
+    if (!window.confirm(`Delete ${o.full_name}? Their account and election assignments are removed permanently.`)) return;
+    setMsg(null); setCreated(null);
+    const r = await api('DELETE', `/api/admin/organizers/${o.id}`);
+    if (!r.ok) { setMsg({ kind: 'err', text: r.error }); return; }
+    setMsg({ kind: 'ok', text: `${o.full_name} was deleted.` });
+    void load();
+  }
+
   const active = orgs.filter((o) => o.active).length;
   const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });
 
@@ -110,7 +119,7 @@ export default function OrganizerManager() {
       </section>
 
       <section className="sm-card">
-        <CardHead icon={List} title={`All Organizers (${orgs.length})`} text="Reset passwords and activate or deactivate accounts.">
+        <CardHead icon={List} title={`All Organizers (${orgs.length})`} text="Reset passwords, activate, deactivate or delete accounts.">
           <Link className="sm-btn sm-btn-clear" href="/admin/organizer-assignments">Organizer Assignments</Link>
         </CardHead>
         <div className="sm-table-wrap">
@@ -135,6 +144,7 @@ export default function OrganizerManager() {
                       <div className="sm-row-actions">
                         <button type="button" className="sm-edit" onClick={() => { setResetting(resetting === o.id ? null : o.id); setResetPw(''); }}><KeyRound size={14} />Reset password</button>
                         <button type="button" className={`sm-edit ${o.active ? 'danger' : ''}`} onClick={() => toggle(o)}>{o.active ? 'Deactivate' : 'Activate'}</button>
+                        <button type="button" className="sm-edit danger" onClick={() => remove(o)}><Trash2 size={14} />Delete</button>
                       </div>
                     </td>
                   </tr>
