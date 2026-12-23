@@ -12,7 +12,7 @@ end $$;
 
 create or replace function public.admin_delete_record(p_actor uuid, p_kind text, p_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
-declare v_school uuid; v_label text; v_status text;
+declare v_school uuid; v_label text; v_status text; v_table text;
 begin
   select school_id into v_school from public.admin_users where id = p_actor and active;
   if v_school is null then raise exception 'ERR:forbidden'; end if;
@@ -24,14 +24,14 @@ begin
     perform set_config('app.record_delete', '1', true);
     update public.support_requests set election_id = null where election_id = p_id;
     update public.announcements set election_id = null where election_id = p_id;
-    delete from public.result_notices where election_id = p_id;
-    delete from public.result_publications where election_id = p_id;
-    delete from public.result_aggregate_snapshots where election_id = p_id;
-    delete from public.result_publication_settings where election_id = p_id;
-    delete from public.spent_ballot_tokens where election_id = p_id;
-    delete from public.ballot_selections where election_id = p_id;
-    delete from public.ballots where election_id = p_id;
-    delete from public.voting_authorizations where eligibility_id in (select id from public.election_eligibility where election_id = p_id);
+    foreach v_table in array array['result_notices','result_publications','result_aggregate_snapshots','result_publication_settings','spent_ballot_tokens','ballot_selections','ballots'] loop
+      if to_regclass('public.' || v_table) is not null then
+        execute format('delete from public.%I where election_id = $1', v_table) using p_id;
+      end if;
+    end loop;
+    if to_regclass('public.voting_authorizations') is not null then
+      delete from public.voting_authorizations where eligibility_id in (select id from public.election_eligibility where election_id = p_id);
+    end if;
     delete from public.election_eligibility where election_id = p_id;
     delete from public.student_verification_sessions where election_id = p_id;
     delete from public.verification_challenges where election_id = p_id;
@@ -58,7 +58,9 @@ begin
     if exists (select 1 from public.election_eligibility where student_id = p_id and (ballot_token_issued or consumed)) then
       raise exception 'ERR:student_has_voted';
     end if;
-    delete from public.voting_authorizations where eligibility_id in (select id from public.election_eligibility where student_id = p_id);
+    if to_regclass('public.voting_authorizations') is not null then
+      delete from public.voting_authorizations where eligibility_id in (select id from public.election_eligibility where student_id = p_id);
+    end if;
     delete from public.election_eligibility where student_id = p_id;
     delete from public.student_verification_sessions where student_id = p_id;
     delete from public.verification_challenges where student_id = p_id;
