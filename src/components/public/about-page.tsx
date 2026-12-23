@@ -4,10 +4,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type {ComponentType, ReactNode} from 'react';
 import {
-  BarChart3, CircleCheck, Clock, Eye, GraduationCap, Headset, Lock, Mail, MapPin,
+  BarChart3, CircleCheck, Clock, Eye, Gem, GraduationCap, Headset, Lock, Mail, MapPin,
   Monitor, Phone, Send, ShieldCheck, Target, User, Users,
 } from 'lucide-react';
 import './about-page.css';
+import './about-mobile.css';
 import HeroImage from './hero-image';
 
 type Icon = ComponentType<{size?: number}>;
@@ -26,11 +27,11 @@ const STATS: {icon: Icon; value: string; label: string; note: string}[] = [
   {icon: BarChart3, value: '1,842', label: 'Active Participation', note: '73.7% voter turnout'},
 ];
 
-const FEATURES: {icon: Icon; title: string; text: string}[] = [
-  {icon: Lock, title: 'Secure Voting', text: 'Verified student IDs and additional identity verification ensure that only eligible students can vote.'},
-  {icon: BarChart3, title: 'Real-Time Results', text: 'Live vote counts and student participation statistics keep everyone informed.'},
-  {icon: User, title: 'Anonymous', text: 'Your vote is private. Individual selections cannot be traced back to you.'},
-  {icon: Monitor, title: 'Accessible Anywhere', text: 'Vote using any device, anytime, with a simple and user-friendly interface.'},
+const FEATURES: {icon: Icon; title: string; short: string; text: string}[] = [
+  {icon: Lock, title: 'Secure Voting', short: 'Verified student IDs and identity verification.', text: 'Verified student IDs and additional identity verification ensure that only eligible students can vote.'},
+  {icon: BarChart3, title: 'Real-Time Results', short: 'Live vote counts and participation statistics.', text: 'Live vote counts and student participation statistics keep everyone informed.'},
+  {icon: User, title: 'Anonymous', short: 'Private votes that cannot be traced back to you.', text: 'Your vote is private. Individual selections cannot be traced back to you.'},
+  {icon: Monitor, title: 'Accessible Anywhere', short: 'Vote anytime using any device.', text: 'Vote using any device, anytime, with a simple and user-friendly interface.'},
 ];
 
 const ORGANIZER = {
@@ -80,7 +81,7 @@ export default function AboutPage() {
             </div>
           </article>
           <article className="ab-panel">
-            <span className="ab-circle"><Users size={34} /></span>
+            <span className="ab-circle"><Users size={34} className="ab-desk" /><Gem size={34} className="ab-mob" /></span>
             <div>
               <h2>Our Values</h2>
               <ul className="ab-values">
@@ -114,11 +115,12 @@ export default function AboutPage() {
               <p>We combine technology, security, and transparency to create a better voting experience for everyone.</p>
             </header>
             <div className="ab-features">
-              {FEATURES.map(({icon: I, title, text}) => (
+              {FEATURES.map(({icon: I, title, short, text}) => (
                 <div className="ab-feature" key={title}>
                   <span className="ab-circle sm"><I size={24} /></span>
                   <h3>{title}</h3>
-                  <p>{text}</p>
+                  <p className="ab-long">{text}</p>
+                  <p className="ab-short">{short}</p>
                 </div>
               ))}
             </div>
