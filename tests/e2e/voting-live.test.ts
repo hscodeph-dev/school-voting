@@ -44,10 +44,6 @@ async function rpc(name: string, args: Record<string, unknown>) {
   if (!res.ok) throw new Error(`rpc ${name} failed: ${res.status} ${await res.text()}`);
   return res.json();
 }
-async function table(path: string) {
-  const res = await fetch(`${API}/${path}`, { headers: { Authorization: `Bearer ${SERVICE}` } });
-  return (await res.json()) as Record<string, unknown>[];
-}
 /** Administrator view of the database (what someone with DB access could read). */
 function adminRows(sql: string): Record<string, unknown>[] {
   const out = execFileSync('su', ['postgres', '-c', `psql -At -d svlive -c ${JSON.stringify(`select row_to_json(t) from (${sql}) t`)}`], { encoding: 'utf8' });

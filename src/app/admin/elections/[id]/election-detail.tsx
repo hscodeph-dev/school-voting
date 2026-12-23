@@ -132,7 +132,7 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
     if (JSON.stringify(rules) !== JSON.stringify(cur.voting_rules ?? {})) body.voting_rules = rules;
     if (Object.keys(body).length === 0) return fail('Nothing has changed.');
     const r = await api('PATCH', `/api/admin/elections/${id}`, body);
-    r.ok ? ok('Election saved.') : fail(r.error);
+    if (r.ok) ok('Election saved.'); else fail(r.error);
   }
   async function uploadBanner() {
     if (!banner) return;
@@ -141,7 +141,7 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
   }
   async function removeBanner() {
     const r = await api('DELETE', '/api/admin/uploads', { kind: 'election-banner', targetId: id });
-    r.ok ? ok('Banner removed.') : fail(r.error);
+    if (r.ok) ok('Banner removed.'); else fail(r.error);
   }
 
   async function addPosition(e: FormEvent) {
@@ -155,14 +155,14 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
   }
   async function delPosition(pid: string) {
     const r = await api('DELETE', `/api/admin/positions/${pid}`);
-    r.ok ? ok('Position deleted.') : fail(r.error);
+    if (r.ok) ok('Position deleted.'); else fail(r.error);
   }
   async function movePosition(index: number, dir: -1 | 1) {
     const ids = pos.map((p) => p.id); const j = index + dir;
     if (j < 0 || j >= ids.length) return;
     [ids[index], ids[j]] = [ids[j], ids[index]];
     const r = await api('POST', '/api/admin/positions/reorder', { election_id: id, ids });
-    r.ok ? ok('Order saved.') : fail(r.error);
+    if (r.ok) ok('Order saved.'); else fail(r.error);
   }
 
   async function addCandidate(e: FormEvent) {
@@ -188,21 +188,21 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
   async function photo(cid: string, file: File | undefined) {
     if (!file) return;
     const r = await upload('candidate-photo', cid, file);
-    r.ok ? ok('Photo saved.') : fail(r.error);
+    if (r.ok) ok('Photo saved.'); else fail(r.error);
   }
   async function removePhoto(cid: string) {
     const r = await api('DELETE', '/api/admin/uploads', { kind: 'candidate-photo', targetId: cid });
-    r.ok ? ok('Photo removed.') : fail(r.error);
+    if (r.ok) ok('Photo removed.'); else fail(r.error);
   }
 
   async function setOrg(o: Org, patch: Partial<Pick<Org, 'assigned' | 'can_manage_candidates' | 'can_manage_students'>>) {
     const next = { assigned: o.assigned, can_manage_candidates: o.can_manage_candidates, can_manage_students: o.can_manage_students, ...patch };
     const r = await api('POST', `/api/admin/elections/${id}/organizers`, { organizer_id: o.id, active: next.assigned, can_manage_candidates: next.can_manage_candidates, can_manage_students: next.can_manage_students });
-    r.ok ? ok(`Organizer ${o.full_name} updated.`) : fail(r.error);
+    if (r.ok) ok(`Organizer ${o.full_name} updated.`); else fail(r.error);
   }
   async function toggleOrgEdit(enabled: boolean) {
     const r = await api('POST', '/api/admin/organizer-permissions', { enabled });
-    r.ok ? ok(`Assigned organizers ${enabled ? 'can now' : 'can no longer'} edit election details.`) : fail(r.error);
+    if (r.ok) ok(`Assigned organizers ${enabled ? 'can now' : 'can no longer'} edit election details.`); else fail(r.error);
   }
 
   async function runRule(action: 'preview' | 'apply') {

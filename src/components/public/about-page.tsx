@@ -2,10 +2,10 @@
 import {useSiteContent} from '@/lib/use-site-content';
 import Image from 'next/image';
 import Link from 'next/link';
-import type {ComponentType, ReactNode} from 'react';
+import {createElement, type ComponentType, type ReactNode} from 'react';
 import {
-  BarChart3, CircleCheck, Clock, GraduationCap, Headset, Lock, Mail, MapPin,
-  Monitor, Phone, Send, ShieldCheck, User, Users,
+  CircleCheck, Clock, Headset, Mail, MapPin,
+  Phone, Send,
 } from 'lucide-react';
 import './about-page.css';
 import './about-mobile.css';
@@ -23,7 +23,6 @@ export default function AboutPage() {
   const STATS = [0, 1, 2, 3].map((i) => ({icon: ic(`stat${i}Icon`), value: c(`stat${i}Value`), label: c(`stat${i}Label`), note: c(`stat${i}Note`)}));
   const FEATURES = [0, 1, 2, 3].map((i) => ({icon: ic(`feature${i}Icon`), title: c(`feature${i}Title`), short: c(`feature${i}Short`), text: c(`feature${i}Text`)}));
   const ORGANIZER = {name: c('orgName'), position: c('orgPosition'), office: c('orgOffice'), phone: c('orgPhone'), email: c('orgEmail'), room: c('orgRoom'), hours: c('orgHours')};
-  const Mission = ic('missionIcon'), Vision = ic('visionIcon'), Values = ic('valuesIcon');
   return (
     <div className="ab">
       {/* Hero: photo at its natural size on the right; handwriting and fades are positioned in photo coordinates. */}
@@ -45,21 +44,21 @@ export default function AboutPage() {
         {/* Mission / Vision / Values */}
         <section className="ab-three">
           <article className="ab-panel">
-            <span className="ab-circle"><Mission size={34} /></span>
+            <span className="ab-circle">{createElement(ic('missionIcon'), {size: 34})}</span>
             <div>
               <h2>{c('missionTitle')}</h2>
               <p>{c('missionText')}</p>
             </div>
           </article>
           <article className="ab-panel">
-            <span className="ab-circle"><Vision size={34} /></span>
+            <span className="ab-circle">{createElement(ic('visionIcon'), {size: 34})}</span>
             <div>
               <h2>{c('visionTitle')}</h2>
               <p>{c('visionText')}</p>
             </div>
           </article>
           <article className="ab-panel">
-            <span className="ab-circle"><Values size={34} /></span>
+            <span className="ab-circle">{createElement(ic('valuesIcon'), {size: 34})}</span>
             <div>
               <h2>{c('valuesTitle')}</h2>
               <ul className="ab-values">

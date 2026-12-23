@@ -1,13 +1,14 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- JSON from our own validated routes */
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { api, STATUS_LABEL, btn, card, input } from '@/components/admin/api';
 
 type Row = { id: string; title: string; status: string; category: string; starts_at: string; ends_at: string; positions: number; candidate_count: number };
 const CATS = ['student_council', 'classroom', 'grade_level', 'club', 'organization', 'custom'];
 
 export default function ElectionList({ base = '/admin/elections' }: { base?: string }) {
+  const router = useRouter();
   const [rows, setRows] = useState<Row[]>([]);
   const [canCreate, setCanCreate] = useState(false);
   const [q, setQ] = useState(''); const [status, setStatus] = useState('');
@@ -29,7 +30,7 @@ export default function ElectionList({ base = '/admin/elections' }: { base?: str
     e.preventDefault(); setBusy(true); setMsg('');
     const r = await api('POST', '/api/admin/elections', { title, category, description: '', school_year: '', starts_at: new Date(start).toISOString(), ends_at: new Date(end).toISOString() });
     setBusy(false);
-    if (r.ok) { setTitle(''); setStart(''); setEnd(''); setMsg('Draft election created.'); setTick((t) => t + 1); window.location.href = `${base}/${r.data.id}`; }
+    if (r.ok) { setTitle(''); setStart(''); setEnd(''); setMsg('Draft election created.'); setTick((t) => t + 1); router.push(`${base}/${r.data.id}`); }
     else setMsg(r.error);
   }
 

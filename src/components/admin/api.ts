@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- JSON from our own validated routes */
 'use client';
 /* eslint-disable @typescript-eslint/no-explicit-any -- JSON responses are validated by the server routes */
 /** Small fetch helper for the admin screens. Never throws; returns a friendly message on failure. */

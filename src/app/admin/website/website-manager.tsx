@@ -20,7 +20,7 @@ export default function WebsiteManager() {
     setVersion(Date.now());
     setMessage('');
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void (async () => { await load(); })(); }, [load]);
 
   async function send(init: RequestInit, done: string, query = '') {
     setBusy(true);
