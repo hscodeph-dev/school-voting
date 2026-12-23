@@ -10,6 +10,7 @@ import './live-results-mobile.css';
 import {createClient} from '@supabase/supabase-js';
 import {rank, type Publication} from '@/lib/results/results-math';
 import HeroImage from './hero-image';
+import {useSiteContent} from '@/lib/use-site-content';
 
 type Candidate = {name: string; party: string; photo: string | null};
 type Position = {id: string; title: string; candidates: Candidate[]};
@@ -41,6 +42,7 @@ function countdown(endsAt: string | null, now: number) {
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export default function LiveResultsPage() {
+  const cms = useSiteContent('page:live-results');
   const [data, setData] = useState<Snapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -120,13 +122,13 @@ export default function LiveResultsPage() {
     <div className="lr">
       {/* Hero */}
       <section className="lr-hero">
-        <HeroImage slot="live-results" />
+        <HeroImage slot="live-results" src={cms.image} />
         <div className="lr-wrap lr-hero-inner">
           <span className="lr-camera" aria-hidden="true"><Video size={32} /><i /></span>
-          <p className="lr-kicker">Live Report</p>
-          <h1>Live Election <span>Report</span></h1>
-          <p className="lr-sub">Real-time election data, turnout statistics, and position results.</p>
-          <p className="lr-sub">Transparent results for a stronger, brighter tomorrow.</p>
+          <p className="lr-kicker">{cms.kicker || 'Live Report'}</p>
+          <h1>{cms.title || <>Live Election <span>Report</span></>}</h1>
+          <p className="lr-sub">{cms.intro || 'Real-time election data, turnout statistics, and position results.'}</p>
+          <p className="lr-sub">{cms.sub2 || 'Transparent results for a stronger, brighter tomorrow.'}</p>
           {(data?.elections.length ?? 0) > 1 && (
             <label className="lr-pick">
               <span>Election</span>
@@ -244,7 +246,7 @@ export default function LiveResultsPage() {
                 ))}
               </ul>
             </div>
-            <p className="lr-note">Note: Vote totals and percentages are shown only after results are published, to protect voter privacy.</p>
+            <p className="lr-note">{cms.privacyNote || 'Note: Vote totals and percentages are shown only after results are published, to protect voter privacy.'}</p>
           </section>
         </section>
 
@@ -303,7 +305,7 @@ export default function LiveResultsPage() {
 
         <section className="lr-help">
           <Headset size={28} />
-          <p>Questions about the results? Contact the <Link href="/contact-us">School Election Organizer</Link>.</p>
+          <p>{cms.helpText || 'Questions about the results? Contact the'} <Link href="/contact-us">School Election Organizer</Link>.</p>
         </section>
       </div>
     </div>

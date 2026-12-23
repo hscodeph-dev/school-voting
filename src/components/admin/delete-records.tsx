@@ -57,7 +57,7 @@ export default function DeleteRecords() {
         ))}
       </div>
       <section className="sm-card">
-        <CardHead icon={Trash2} title={TABS[kind]} text="Shows up to 100 records. Deleting cannot be undone.">
+        <CardHead icon={Trash2} title={TABS[kind]} text={kind === 'election' ? 'Only archived elections can be deleted. Deleting cannot be undone.' : 'Shows up to 100 records. Deleting cannot be undone.'}>
           <input className="sm-input" style={{ maxWidth: 280 }} aria-label="Search by name" placeholder="Search by name" value={q} onChange={(e) => setQ(e.target.value)} />
         </CardHead>
         {!rows.length ? <p className="sm-empty">No records to show.</p> : (
@@ -66,7 +66,7 @@ export default function DeleteRecords() {
             <tbody>{rows.map((r) => (
               <tr key={r.id}>
                 <td className="sm-name">{r.name}</td><td>{r.detail}</td>
-                <td><button type="button" className="sm-edit danger" onClick={() => ask(r)}><Trash2 size={14} />Delete</button></td>
+                <td><button type="button" className="sm-edit danger" disabled={kind === 'election' && r.detail !== 'archived'} onClick={() => ask(r)}><Trash2 size={14} />Delete</button></td>
               </tr>
             ))}</tbody>
           </table></div>

@@ -27,6 +27,13 @@ const about: Field[] = [
   t('orgPhone', 'Phone', '09XX-XXX-XXXX'), t('orgEmail', 'Email', 'elections@school.edu.ph'), t('orgRoom', 'Room', 'Student Affairs Office'), t('orgHours', 'Office hours', 'Mon - Fri, 8:00 AM - 5:00 PM'),
 ];
 
+const liveResults: Field[] = [
+  t('kicker', 'Small heading above the title', 'Live Report'),
+  t('sub2', 'Second description line', 'Transparent results for a stronger, brighter tomorrow.'),
+  t('privacyNote', 'Note under the vote distribution', 'Note: Vote totals and percentages are shown only after results are published, to protect voter privacy.'),
+  t('helpText', 'Help line (before the contact link)', 'Questions about the results? Contact the'),
+];
+
 // Privacy, Terms and FAQ: one field per heading, paragraph, bullet, question and answer.
 const info = Object.fromEntries(Object.entries(INFO).map(([slug, doc]) => [slug, doc.sections.flatMap((s) => [
   t(`${s.id}.title`, `${s.title}: heading`, s.title),
@@ -35,4 +42,4 @@ const info = Object.fromEntries(Object.entries(INFO).map(([slug, doc]) => [slug,
   ...(s.qa ?? []).flatMap(([q, a], i) => [t(`${s.id}.q${i}`, `${s.title}: question ${i + 1}`, q), t(`${s.id}.a${i}`, `${s.title}: answer ${i + 1}`, a)]),
 ])]));
 
-export const FIELDS: Record<string, Field[]> = { about, ...info };
+export const FIELDS: Record<string, Field[]> = { about, 'live-results': liveResults, ...info };

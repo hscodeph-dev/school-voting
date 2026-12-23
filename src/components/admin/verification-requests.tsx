@@ -58,6 +58,11 @@ export default function VerificationRequests() {
     if (r.ok) await load(); else setErr(r.error);
   }
 
+  async function archive(id: string) {
+    const r = await api('PATCH', '/api/admin/verification-requests', { id, archived: true });
+    if (r.ok) await load(); else setErr(r.error);
+  }
+
   const shown = rows.filter((r) => (!filter || r.status === filter) && `${r.name} ${r.email} ${r.student_id_text ?? ''}`.toLowerCase().includes(q.toLowerCase()));
   const count = (...s: string[]) => rows.filter((r) => s.includes(r.status)).length;
 
@@ -92,7 +97,8 @@ export default function VerificationRequests() {
                 <td><select className="sm-input" aria-label={`Status for ${r.name}`} value={r.status} onChange={(e) => change(r.id, e.target.value)}>
                   {Object.entries(LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select></td>
-                <td><button type="button" className="sm-edit" onClick={() => view(r)}>View &amp; reply</button></td>
+                <td><button type="button" className="sm-edit" onClick={() => view(r)}>View &amp; reply</button>
+                  {r.status === 'closed' && <button type="button" className="sm-edit" onClick={() => archive(r.id)}>Archive</button>}</td>
               </tr>
             ))}</tbody>
           </table></div>

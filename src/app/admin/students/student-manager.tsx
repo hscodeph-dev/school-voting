@@ -44,7 +44,7 @@ type FormState = {
   enrollment_status: string;
 };
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 10;
 const empty: FormState = {
   student_id: '',
   full_name: '',

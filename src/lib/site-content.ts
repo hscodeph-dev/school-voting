@@ -3,7 +3,7 @@ import { FIELDS } from './editable-content';
 
 export const PAGES = [
   ['about', 'About'], ['announcements', 'Announcements'], ['candidates', 'Candidates'], ['contact-us', 'Contact Us'],
-  ['elections', 'Elections'], ['how-to-vote', 'How to Vote'], ['vote-now', 'Vote Now'],
+  ['elections', 'Elections'], ['how-to-vote', 'How to Vote'], ['live-results', 'Live Results'], ['vote-now', 'Vote Now'],
   ['privacy-policy', 'Privacy Policy'], ['terms', 'Terms of Use'], ['faq', 'FAQ'],
 ] as const;
 

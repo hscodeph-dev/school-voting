@@ -5,7 +5,7 @@ import { studentAdmin } from '@/lib/student-admin';
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const kinds = z.enum(['election', 'candidate', 'student', 'request']);
 const MESSAGES: Record<string, string> = {
-  election_running: 'Close or cancel this election before deleting it.',
+  election_not_archived: 'Only archived elections can be deleted. Archive it first.',
   candidate_locked: 'Candidates can only be deleted while their election is a draft or scheduled.',
   student_has_voted: 'This student has received a ballot. Set them to inactive instead.',
   not_found: 'That record no longer exists.',

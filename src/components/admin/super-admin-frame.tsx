@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  Archive,
   Bell,
   CalendarDays,
   ChartNoAxesColumnIncreasing,
@@ -55,6 +56,7 @@ const NAV: NavGroup[] = [
       { label: 'Live Results', icon: ChartNoAxesColumnIncreasing, href: '/admin/live-results' },
       { label: 'Election Results', icon: Trophy, href: '/admin/results' },
       { label: 'Ballot Keys', icon: KeyRound, href: '/admin/ballot-keys' },
+      { label: 'Archive', icon: Archive, href: '/admin/archive' },
       { label: 'Delete Records', icon: Trash2, href: '/admin/records' },
     ],
   },
