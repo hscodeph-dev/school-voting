@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { ChevronDown, ShieldCheck, UserCheck, Users } from 'lucide-react';
 import { api, STATUS_LABEL } from '@/components/admin/api';
-import '../organizers/organizer-management.css';
+import { CardHead, PageHeader } from '@/components/admin/admin-ui';
 
 type Election = { id: string; title: string; status: string };
 type Org = { id: string; full_name: string; username: string; account_active: boolean; assigned: boolean; can_manage_candidates: boolean; can_manage_students: boolean };
@@ -62,52 +63,51 @@ export default function OrganizerAssignments() {
   const assigned = orgs.filter((o) => o.assigned).length;
 
   return (
-    <div className="om-page">
-      <header className="om-header">
-        <h1>Organizer Assignments</h1>
-        <p>Choose an election, then assign organizers and set what each may manage. An election needs at least one assigned organizer before it can be published.</p>
-      </header>
+    <div className="sm-page">
+      <PageHeader icon={UserCheck} title="Organizer Assignments">Choose an election, then assign organizers and set what each may manage.</PageHeader>
 
-      <section className="om-card">
-        <div className="om-head">
-          <label className="om-field" style={{ minWidth: 280 }}>
-            <span>Election</span>
-            <select className="om-input" value={electionId} onChange={(e) => setElectionId(e.target.value)}>
+      {msg && <p className={`sm-alert ${msg.kind}`} role="status">{msg.text}</p>}
+      {locked && <p className="sm-alert err">This election is archived, so assignments can no longer be changed.</p>}
+
+      <section className="sm-card sm-card-accent">
+        <CardHead icon={Users} title="Assign Organizers" text="An election needs at least one assigned organizer before it can be published.">
+          <span className="sm-badge s-active">{assigned} assigned</span>
+        </CardHead>
+        <label className="sm-field" style={{ maxWidth: 520, marginBottom: 18 }}>
+          <span className="sm-label">Election</span>
+          <span className="sm-select-wrap">
+            <select className="sm-input sm-select" value={electionId} onChange={(e) => setElectionId(e.target.value)}>
               {elections.length === 0 && <option value="">No elections yet</option>}
               {elections.map((e) => <option key={e.id} value={e.id}>{e.title} ({STATUS_LABEL[e.status] ?? e.status})</option>)}
             </select>
-          </label>
-          <span className="om-badge on">{assigned} assigned</span>
-        </div>
+            <ChevronDown size={18} className="sm-select-chevron" aria-hidden="true" />
+          </span>
+        </label>
 
-        {locked && <p className="om-alert err" style={{ marginBottom: 14 }}>This election is archived, so assignments can no longer be changed.</p>}
-
-        <div className="om-table-wrap">
-          <table className="om-table">
+        <div className="sm-table-wrap">
+          <table className="sm-table">
             <thead><tr><th>Organizer</th><th>Assigned</th><th>Manage candidates</th><th>Manage students</th></tr></thead>
             <tbody>
-              {loading && <tr><td colSpan={4} className="om-empty">Loading…</td></tr>}
+              {loading && <tr><td colSpan={4} className="sm-empty">Loading…</td></tr>}
               {!loading && orgs.length === 0 && (
-                <tr><td colSpan={4} className="om-empty">No organizer accounts yet. <Link href="/admin/organizers">Create one in Organizers</Link>.</td></tr>
+                <tr><td colSpan={4} className="sm-empty">No organizer accounts yet. <Link href="/admin/organizers">Create one in Organizers</Link>.</td></tr>
               )}
               {orgs.map((o) => (
                 <tr key={o.id}>
-                  <td><b>{o.full_name}</b><small>{o.username}{o.account_active ? '' : ' · account inactive'}</small></td>
-                  <td><label className="om-check"><input type="checkbox" checked={o.assigned} disabled={locked || !o.account_active} onChange={(e) => save(o, { assigned: e.target.checked })} /> Assigned</label></td>
-                  <td><label className="om-check"><input type="checkbox" checked={o.can_manage_candidates} disabled={locked || !o.assigned} onChange={(e) => save(o, { can_manage_candidates: e.target.checked })} /> Allowed</label></td>
-                  <td><label className="om-check"><input type="checkbox" checked={o.can_manage_students} disabled={locked || !o.assigned} onChange={(e) => save(o, { can_manage_students: e.target.checked })} /> Allowed</label></td>
+                  <td><span className="ui-person"><span className="ui-avatar" aria-hidden="true">{o.full_name.slice(0, 1).toUpperCase()}</span><span><b>{o.full_name}</b><small>{o.username}{o.account_active ? '' : ' · account inactive'}</small></span></span></td>
+                  <td><label className="ui-switch"><input type="checkbox" checked={o.assigned} disabled={locked || !o.account_active} onChange={(e) => save(o, { assigned: e.target.checked })} /> Assigned</label></td>
+                  <td><label className="ui-switch"><input type="checkbox" checked={o.can_manage_candidates} disabled={locked || !o.assigned} onChange={(e) => save(o, { can_manage_candidates: e.target.checked })} /> Allowed</label></td>
+                  <td><label className="ui-switch"><input type="checkbox" checked={o.can_manage_students} disabled={locked || !o.assigned} onChange={(e) => save(o, { can_manage_students: e.target.checked })} /> Allowed</label></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        {msg && <p className={`om-alert ${msg.kind}`} role="status" style={{ marginTop: 14 }}>{msg.text}</p>}
       </section>
 
-      <section className="om-card">
-        <h2>School-wide permission</h2>
-        <p className="om-sub">Organizers can never change election status or eligibility rules.</p>
-        <label className="om-check" style={{ marginTop: 14 }}>
+      <section className="sm-card">
+        <CardHead icon={ShieldCheck} title="School-wide Permission" text="Organizers can never change election status or eligibility rules." />
+        <label className="ui-switch">
           <input type="checkbox" checked={editPerm} onChange={(e) => toggleEdit(e.target.checked)} />
           Assigned organizers may edit this school&apos;s election details (off by default)
         </label>

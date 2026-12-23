@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import './content-editor.css';
+import { Check, CloudUpload, Copy, Images, Trash2 } from 'lucide-react';
+import { CardHead, PageHeader } from '@/components/admin/admin-ui';
 
 type Item = { name: string; url: string };
 
@@ -8,6 +9,7 @@ type Item = { name: string; url: string };
 export default function MediaLibrary({ onPick }: { onPick?: (url: string) => void }) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [message, setMessage] = useState('');
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -15,7 +17,7 @@ export default function MediaLibrary({ onPick }: { onPick?: (url: string) => voi
       const d = await r.json();
       if (!r.ok) throw Error(d.error);
       setItems(d.items);
-    } catch (e) { setMessage(e instanceof Error ? e.message : 'Could not load images.'); }
+    } catch (e) { setMessage(e instanceof Error ? e.message : 'Could not load images.'); setFailed(true); }
   }, []);
   useEffect(() => {
     const start = setTimeout(load, 0);
@@ -23,10 +25,11 @@ export default function MediaLibrary({ onPick }: { onPick?: (url: string) => voi
   }, [load]);
 
   async function change(init: RequestInit, url: string, done: string) {
-    setMessage('');
+    setMessage(''); setFailed(false);
     const r = await fetch(url, init);
     const d = await r.json().catch(() => ({}));
     setMessage(r.ok ? done : d.error ?? 'Something went wrong.');
+    setFailed(!r.ok);
     if (r.ok) await load();
   }
   function upload(file?: File) {
@@ -39,31 +42,51 @@ export default function MediaLibrary({ onPick }: { onPick?: (url: string) => voi
       void change({ method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) }, '/api/admin/media', 'Image deleted.');
   }
 
-  return (
-    <div className={onPick ? 'ce-pick' : 'ce ce-wide'}>
-      {!onPick && (
-        <>
-          <h1>Media library</h1>
-          <label>Upload an image (JPG, PNG or WebP, under 3 MB)
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />
-          </label>
-        </>
-      )}
-      <p role="status">{message || (items?.length === 0 ? 'No images yet. Upload one in the Media Library or here in an editor.' : '')}</p>
-      <div className="ce-grid">
+  const alert = message && <p className={`sm-alert ${failed ? 'err' : 'ok'}`} role="status">{message}</p>;
+  const gallery = (
+    <>
+      {items === null && !message && <p className="sm-empty">Loading…</p>}
+      {items?.length === 0 && <p className="sm-empty">No images yet. Upload one in the Media Library or in an editor.</p>}
+      <div className="ui-gallery">
         {items?.map((i) => (
           <figure key={i.name}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={i.url} alt={i.name} loading="lazy" />
-            {onPick
-              ? <button type="button" onClick={() => onPick(i.url)}>Use this image</button>
-              : <>
-                  <button type="button" onClick={() => navigator.clipboard.writeText(i.url).then(() => setMessage('Link copied.'))}>Copy link</button>
-                  <button type="button" onClick={() => remove(i.name)}>Delete</button>
-                </>}
+            <figcaption>
+              {onPick
+                ? <button type="button" className="sm-edit" onClick={() => onPick(i.url)}><Check size={14} />Use this image</button>
+                : <>
+                    <button type="button" className="sm-edit" onClick={() => navigator.clipboard.writeText(i.url).then(() => { setMessage('Link copied.'); setFailed(false); })}><Copy size={14} />Copy link</button>
+                    <button type="button" className="sm-edit danger" onClick={() => remove(i.name)}><Trash2 size={14} />Delete</button>
+                  </>}
+            </figcaption>
           </figure>
         ))}
       </div>
+    </>
+  );
+
+  if (onPick) return <div className="ui-picker">{alert}{gallery}</div>;
+
+  return (
+    <div className="sm-page">
+      <PageHeader icon={Images} title="Media Library">Upload and manage the pictures used across the public website.</PageHeader>
+      {alert}
+      <section className="sm-card sm-import">
+        <span className="sm-import-icon" aria-hidden="true"><CloudUpload size={34} /></span>
+        <div className="sm-import-text">
+          <h2>Upload Image</h2>
+          <p>JPG, PNG or WebP, under 3 MB.</p>
+        </div>
+        <label className="sm-file-btn sm-import-action">
+          <CloudUpload size={18} aria-hidden="true" />Choose File
+          <input className="sm-file-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />
+        </label>
+      </section>
+      <section className="sm-card">
+        <CardHead icon={Images} title={`All Images (${items?.length ?? 0})`} text="Copy a link or delete an image you no longer need." />
+        {gallery}
+      </section>
     </div>
   );
 }

@@ -1,0 +1,408 @@
+diff --git a/src/app/admin/website/website-manager.tsx b/src/app/admin/website/website-manager.tsx
+index e0b1f61..752245c 100644
+--- a/src/app/admin/website/website-manager.tsx
++++ b/src/app/admin/website/website-manager.tsx
+@@ -51,7 +51,7 @@ export default function WebsiteManager() {
+               {media.library.map((m, i) => <option key={m.path} value={m.path}>Picture {i + 1}</option>)}
+             </select>{' '}
+             {media.custom.includes(slot) && (
+-              <button type="button" disabled={busy} onClick={() => send({ method: 'DELETE' }, `${label} hero restored.`, `?slot=${slot}`)}>Restore original</button>
++              <button type="button" disabled={busy} onClick={() => send({ method: 'DELETE' }, `${label} banner image removed.`, `?slot=${slot}`)}>Remove image</button>
+             )}
+           </article>
+         ))}
+diff --git a/src/app/site-media/hero/[slot]/route.ts b/src/app/site-media/hero/[slot]/route.ts
+index 48bc199..f68199e 100644
+--- a/src/app/site-media/hero/[slot]/route.ts
++++ b/src/app/site-media/hero/[slot]/route.ts
+@@ -4,16 +4,14 @@ import { BUCKET, HEROES, type Slot } from '@/lib/site-media';
+ 
+ export const dynamic = 'force-dynamic';
+ 
+-/** Serves the uploaded hero for a page, or redirects to the built-in picture. */
+-export async function GET(req: Request, { params }: { params: Promise<{ slot: string }> }) {
++/** Serves the uploaded hero for a page. There is no built-in picture. */
++export async function GET(_req: Request, { params }: { params: Promise<{ slot: string }> }) {
+   const { slot } = await params;
+   if (!Object.hasOwn(HEROES, slot)) return new NextResponse(null, { status: 404 });
+   const headers = { 'Cache-Control': 'no-cache' };
+   try {
+     const { data } = await adminDb().storage.from(BUCKET).download(`hero/${slot}`);
+     if (data) return new NextResponse(data, { headers: { ...headers, 'Content-Type': data.type, 'X-Content-Type-Options': 'nosniff' } });
+-  } catch { /* storage unavailable: use the built-in picture */ }
+-  const extra = new URL(req.url).searchParams.get('fallback');
+-  const path = extra === 'elections' ? HEROES.elections[1] : extra === 'mobile' ? '/home/hero-mobile.jpg' : HEROES[slot as Slot][1];
+-  return new NextResponse(null, { status: 307, headers: { ...headers, Location: path } });
++  } catch { /* storage unavailable: no picture */ }
++  return new NextResponse(null, { status: 404, headers });
+ }
+diff --git a/src/components/admin/website/content-editor.tsx b/src/components/admin/website/content-editor.tsx
+index e6b025c..a053d3d 100644
+--- a/src/components/admin/website/content-editor.tsx
++++ b/src/components/admin/website/content-editor.tsx
+@@ -81,7 +81,7 @@ export default function ContentEditor({ mode }: { mode: 'hero' | 'pages' | 'bran
+         <>
+           {/* eslint-disable-next-line @next/next/no-img-element */}
+           <img src={value[imageField]} alt="Selected image preview" />
+-          <button type="button" onClick={() => set(imageField, '')}>Use original {mode === 'branding' ? 'logo' : 'image'}</button>
++          <button type="button" onClick={() => set(imageField, '')}>{mode === 'branding' ? 'Use original logo' : 'Remove image'}</button>
+         </>
+       )}
+       <button type="button" className="ce-save" disabled={!all || busy} onClick={save}>Save changes</button>
+diff --git a/src/components/public/about-page.tsx b/src/components/public/about-page.tsx
+index dabd93d..5c7fe25 100644
+--- a/src/components/public/about-page.tsx
++++ b/src/components/public/about-page.tsx
+@@ -46,15 +46,14 @@ export default function AboutPage() {
+   const cms = useSiteContent('page:about');
+   return (
+     <div className="ab">
+-      {/* Hero: photo at its natural size on the right; handwriting and fades are positioned in photo coordinates. */}
++      {/* Hero: plain gradient unless a banner image has been uploaded. */}
+       <section className="ab-hero">
+-        <div className="ab-hero-art" aria-hidden="true">
+-          <Image src="/about/hero-campus.jpg" alt="" fill sizes="(max-width:980px) 100vw, 896px" priority className="ab-hero-photo" />
+-          {/* eslint-disable-next-line @next/next/no-img-element */}
+-          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
+-          <p className="ab-script ab-script-1">Same<br />Students<br />Bewbrow</p>
+-          <p className="ab-script ab-script-2">Same<br />Students<br />Brighter<br />Tomorrows</p>
+-        </div>
++        {cms.image && (
++          <div className="ab-hero-art" aria-hidden="true">
++            {/* eslint-disable-next-line @next/next/no-img-element */}
++            <img src={cms.image} alt="" className="hero-banner-img" />
++          </div>
++        )}
+         <div className="ab-wrap ab-hero-inner">
+           <p className="ab-kicker">About School Voting</p>
+           <h1>{cms.title || <><span>Empowering</span><span className="ab-accent">Student Voices</span></>}</h1>
+diff --git a/src/components/public/announcements-page.tsx b/src/components/public/announcements-page.tsx
+index 39f2e8b..89d050e 100644
+--- a/src/components/public/announcements-page.tsx
++++ b/src/components/public/announcements-page.tsx
+@@ -80,14 +80,14 @@ export default function AnnouncementsPage() {
+ 
+   return (
+     <div className="an">
+-      {/* Hero: photo at its natural size on the right; handwriting and quote are positioned in photo coordinates. */}
++      {/* Hero: plain gradient unless a banner image has been uploaded. */}
+       <section className="an-hero">
+-        <div className="an-hero-art" aria-hidden="true">
+-          <Image src="/announcements/hero-campus.jpg" alt="" fill sizes="(max-width:980px) 100vw, 896px" priority className="an-hero-photo" />
+-          {/* eslint-disable-next-line @next/next/no-img-element */}
+-          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
+-          <p className="an-script">Same<br />Students<br />Brighter<br />Tomorrows</p>
+-        </div>
++        {cms.image && (
++          <div className="an-hero-art" aria-hidden="true">
++            {/* eslint-disable-next-line @next/next/no-img-element */}
++            <img src={cms.image} alt="" className="hero-banner-img" />
++          </div>
++        )}
+         <div className="an-wrap an-hero-inner">
+           <p className="an-kicker"><span className="an-kicker-icon"><Megaphone size={18} /></span> Announcements</p>
+           <h1>{cms.title || <><span>Stay</span> <span className="an-accent">Informed</span></>}</h1>
+diff --git a/src/components/public/candidates-page.css b/src/components/public/candidates-page.css
+index 09aec47..f82f35d 100644
+--- a/src/components/public/candidates-page.css
++++ b/src/components/public/candidates-page.css
+@@ -198,8 +198,7 @@
+ html body .cd .cd-wrap{padding:0 12px}
+ /* Hero */
+ html body .cd section.cd-hero{display:block!important;position:relative;height:auto!important;min-height:0!important;margin:4px 12px 0;border-radius:18px;overflow:hidden}
+-html body .cd .cd-hero-art{display:block;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;opacity:1!important;z-index:0;background:url('/site-media/hero/candidates?fallback=elections') right center/cover no-repeat}
+-html body .cd .cd-hero-art>*{display:none}
++html body .cd .cd-hero-art{display:block;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;opacity:1!important;z-index:0}
+ html body .cd .cd-hero-art::before{display:block;background:linear-gradient(90deg,#eaf4fe 0%,rgba(234,244,254,.9) 48%,rgba(234,244,254,.1) 100%)!important}
+ html body .cd .cd-hero-inner{display:block;position:relative;z-index:2;padding:18px 16px!important}
+ html body .cd .cd-hero-inner::before{content:"Students Today\A Leaders Tomorrow";white-space:pre;display:block;width:max-content;font:italic 600 15px/1.2 "Segoe Script","Snell Roundhand",cursive;color:#12306b;transform:rotate(-4deg);border-bottom:2px solid #3b8cf5;padding-bottom:4px;margin-bottom:16px}
+diff --git a/src/components/public/candidates-page.tsx b/src/components/public/candidates-page.tsx
+index 09124a5..ad8dbcd 100644
+--- a/src/components/public/candidates-page.tsx
++++ b/src/components/public/candidates-page.tsx
+@@ -131,12 +131,12 @@ export default function CandidatesPage() {
+     <div className="cd">
+       {/* Hero */}
+       <section className="cd-hero">
+-        <div className="cd-hero-art" aria-hidden="true">
+-          <Image src="/candidates/hero-students.jpg" alt="" fill sizes="(max-width:980px) 100vw, 900px" priority className="cd-hero-photo" />
+-          {/* eslint-disable-next-line @next/next/no-img-element */}
+-          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
+-          <p className="cd-script">Students Today<br />Leaders Tomorrow</p>
+-        </div>
++        {cms.image && (
++          <div className="cd-hero-art" aria-hidden="true">
++            {/* eslint-disable-next-line @next/next/no-img-element */}
++            <img src={cms.image} alt="" className="hero-banner-img" />
++          </div>
++        )}
+         <div className="cd-wrap cd-hero-inner">
+           <p className="cd-kicker">{data?.election?.title ?? 'School Elections'}</p>
+           <h1>{cms.title || <>Meet Your Future<br />Student Leaders</>}</h1>
+diff --git a/src/components/public/contact-us-page.css b/src/components/public/contact-us-page.css
+index 72946a3..ddd5e9b 100644
+--- a/src/components/public/contact-us-page.css
++++ b/src/components/public/contact-us-page.css
+@@ -173,8 +173,7 @@
+ @media (max-width:768px){
+ html body .cu .cu-wrap{padding:0 12px}
+ html body .cu section.cu-hero{display:block!important;position:relative;height:auto!important;min-height:0!important;margin:4px 12px 0;border-radius:18px;overflow:hidden}
+-html body .cu .cu-hero-art{display:block;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;opacity:1!important;z-index:0;background:url('/site-media/hero/contact-us?fallback=elections') right center/cover no-repeat}
+-html body .cu .cu-hero-art>*{display:none}
++html body .cu .cu-hero-art{display:block;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;opacity:1!important;z-index:0}
+ html body .cu .cu-hero-art::before{display:block;background:linear-gradient(90deg,#edf4fc 0%,rgba(237,244,252,.9) 48%,rgba(237,244,252,.1) 100%)!important}
+ html body .cu .cu-hero-inner{display:block;position:relative;z-index:2;min-height:0;padding:18px 16px!important}
+ html body .cu .cu-hero h1{font-size:30px;line-height:1.1}
+diff --git a/src/components/public/contact-us-page.tsx b/src/components/public/contact-us-page.tsx
+index aafaf0a..7d18e85 100644
+--- a/src/components/public/contact-us-page.tsx
++++ b/src/components/public/contact-us-page.tsx
+@@ -107,14 +107,14 @@ export default function ContactUsPage() {
+ 
+   return (
+     <div className="cu">
+-      {/* Hero: photo sits at its natural size on the right; overlays use photo coordinates so they line up with the design. */}
++      {/* Hero: plain gradient unless a banner image has been uploaded. */}
+       <section className="cu-hero">
+-        <div className="cu-hero-art" aria-hidden="true">
+-          <Image src="/contact-us/hero-building-v2.jpg" alt="" fill sizes="(max-width:980px) 100vw, 836px" priority className="cu-hero-photo" />
+-          {/* eslint-disable-next-line @next/next/no-img-element */}
+-          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
+-          <p className="cu-script">Your<br />Questions<br />Our Support<br />A Better School</p>
+-        </div>
++        {cms.image && (
++          <div className="cu-hero-art" aria-hidden="true">
++            {/* eslint-disable-next-line @next/next/no-img-element */}
++            <img src={cms.image} alt="" className="hero-banner-img" />
++          </div>
++        )}
+         <div className="cu-wrap cu-hero-inner">
+           <div className="cu-hero-copy">
+             <p className="cu-kicker">Contact Us</p>
+diff --git a/src/components/public/elections-page.tsx b/src/components/public/elections-page.tsx
+index e111039..5a80e26 100644
+--- a/src/components/public/elections-page.tsx
++++ b/src/components/public/elections-page.tsx
+@@ -82,14 +82,14 @@ export default function ElectionsPage() {
+ 
+   return (
+     <div className="el">
+-      {/* Hero: photo at natural size on the right; handwriting positioned in photo coordinates. */}
++      {/* Hero: plain gradient unless a banner image has been uploaded. */}
+       <section className="el-hero">
+-        <div className="el-hero-art" aria-hidden="true">
+-          <Image src="/elections/hero-campus-v2.jpg" alt="" fill sizes="(max-width:980px) 100vw, 1076px" priority className="el-hero-photo" />
+-          {/* eslint-disable-next-line @next/next/no-img-element */}
+-          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
+-          <p className="el-script">Students<br />Today<br />Leaders<br />Tomorrow</p>
+-        </div>
++        {cms.image && (
++          <div className="el-hero-art" aria-hidden="true">
++            {/* eslint-disable-next-line @next/next/no-img-element */}
++            <img src={cms.image} alt="" className="hero-banner-img" />
++          </div>
++        )}
+         <div className="el-wrap el-hero-inner">
+           <p className="el-kicker">Elections</p>
+           <h1>{cms.title || <>School Elections</>}</h1>
+diff --git a/src/components/public/hero-banner.css b/src/components/public/hero-banner.css
+new file mode 100644
+index 0000000..e4e0913
+--- /dev/null
++++ b/src/components/public/hero-banner.css
+@@ -0,0 +1,68 @@
++/* Shared hero banner look for every public page.
++   No uploaded image: plain light-blue gradient. Uploaded image: it fills the whole banner. */
++html body .hp .hp-hero,
++html body .ab .ab-hero,
++html body .an .an-hero,
++html body .cd .cd-hero,
++html body .cu .cu-hero,
++html body .el .el-hero,
++html body .htv .htv-hero,
++html body .lr .lr-hero,
++html body .vnp .vnp-hero{background:linear-gradient(105deg,#cde6ff 0%,#aed3fa 100%)!important}
++
++html body .p5-site .p5-hero{position:relative;overflow:hidden;background:linear-gradient(105deg,#cde6ff 0%,#aed3fa 100%)}
++html body .p5-hero-grid{position:relative;z-index:2;grid-template-columns:minmax(0,1fr)}
++html body .p5-hero-grid>div{max-width:620px}
++@media (max-width:768px){
++html body .p5-hero-art{position:relative;aspect-ratio:16/9}
++html body .p5-hero-art img.hero-banner-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
++}
++
++@media (min-width:769px){
++html body .hp .hp-hero-art,
++html body .ab .ab-hero-art,
++html body .an .an-hero-art,
++html body .cd .cd-hero-art,
++html body .cu .cu-hero-art,
++html body .el .el-hero-art,
++html body .htv .htv-hero-art,
++html body .lr .lr-hero-art,
++html body .vnp .vnp-hero-art{display:block;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none;margin:0!important;transform:none!important;opacity:1!important;z-index:0}
++html body .hp .hp-hero-art::before,
++html body .ab .ab-hero-art::before,
++html body .an .an-hero-art::before,
++html body .cd .cd-hero-art::before,
++html body .cu .cu-hero-art::before,
++html body .el .el-hero-art::before,
++html body .htv .htv-hero-art::before,
++html body .lr .lr-hero-art::before,
++html body .vnp .vnp-hero-art::before{content:"";display:block;position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#cde6ff 0%,rgba(205,230,255,.9) 30%,rgba(205,230,255,0) 60%)!important}
++html body .hp .hp-hero-art::after,
++html body .ab .ab-hero-art::after,
++html body .an .an-hero-art::after,
++html body .cd .cd-hero-art::after,
++html body .cu .cu-hero-art::after,
++html body .el .el-hero-art::after,
++html body .htv .htv-hero-art::after,
++html body .lr .lr-hero-art::after,
++html body .vnp .vnp-hero-art::after{display:none}
++}
++
++html body .hp .hp-hero-art img.hero-banner-img,
++html body .ab .ab-hero-art img.hero-banner-img,
++html body .an .an-hero-art img.hero-banner-img,
++html body .cd .cd-hero-art img.hero-banner-img,
++html body .cu .cu-hero-art img.hero-banner-img,
++html body .el .el-hero-art img.hero-banner-img,
++html body .htv .htv-hero-art img.hero-banner-img,
++html body .lr .lr-hero-art img.hero-banner-img,
++html body .vnp .vnp-hero-art img.hero-banner-img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;transform:none}
++@media (max-width:768px){
++html body .hp .hp-hero-art img.hero-banner-img{display:none}
++}
++
++@media (min-width:769px){
++html body .p5-hero-art{position:absolute;inset:0;z-index:0}
++html body .p5-hero-art::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#cde6ff 0%,rgba(205,230,255,.9) 30%,rgba(205,230,255,0) 60%)}
++}
++html body .p5-hero-art img.hero-banner-img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+diff --git a/src/components/public/home-page.tsx b/src/components/public/home-page.tsx
+index 5c58385..541fb7a 100644
+--- a/src/components/public/home-page.tsx
++++ b/src/components/public/home-page.tsx
+@@ -90,15 +90,14 @@ export default function HomePage() {
+     <div className="hp">
+       {/* Hero */}
+       <section className="hp-hero">
+-        <div className="hp-hero-art" aria-hidden="true">
+-          {/* eslint-disable-next-line @next/next/no-img-element */}
+-          <img className="hp-mobile-photo" src={hero.image || '/home/hero-mobile.jpg'} alt="" />
+-          {hero.image
+-            // eslint-disable-next-line @next/next/no-img-element
+-            ? <img src={hero.image} alt="" className="hp-hero-photo" style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />
+-            : <Image src="/home/hero-students.jpg" alt="" fill sizes="(max-width:980px) 100vw, 1096px" priority className="hp-hero-photo" />}
+-          <p className="hp-script">Students Today<br />Leaders Tomorrow</p>
+-        </div>
++        {hero.image && (
++          <div className="hp-hero-art" aria-hidden="true">
++            {/* eslint-disable-next-line @next/next/no-img-element */}
++            <img src={hero.image} alt="" className="hp-mobile-photo" />
++            {/* eslint-disable-next-line @next/next/no-img-element */}
++            <img src={hero.image} alt="" className="hero-banner-img hp-hero-photo" />
++          </div>
++        )}
+         <div className="hp-wrap hp-hero-inner">
+           <div className="hp-hero-copy">
+             <p className="hp-kicker">{hero.kicker || (current?.title ?? 'School Elections')}</p>
+diff --git a/src/components/public/how-to-vote-page.tsx b/src/components/public/how-to-vote-page.tsx
+index 51d250b..487a5f6 100644
+--- a/src/components/public/how-to-vote-page.tsx
++++ b/src/components/public/how-to-vote-page.tsx
+@@ -57,14 +57,14 @@ export default function HowToVotePage() {
+   const [openFaq, setOpenFaq] = useState<number | null>(null);
+   return (
+     <div className="htv">
+-      {/* Hero: photo at its natural size on the right; handwriting is positioned in photo coordinates. */}
++      {/* Hero: plain gradient unless a banner image has been uploaded. */}
+       <section className="htv-hero">
+-        <div className="htv-hero-art" aria-hidden="true">
+-          <Image src="/how-to-vote/hero-students.jpg" alt="" fill sizes="836px" priority className="htv-hero-photo" />
+-          {/* eslint-disable-next-line @next/next/no-img-element */}
+-          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
+-          <p className="htv-script">Informed<br />Students<br />Stronger<br />Tomorrows</p>
+-        </div>
++        {cms.image && (
++          <div className="htv-hero-art" aria-hidden="true">
++            {/* eslint-disable-next-line @next/next/no-img-element */}
++            <img src={cms.image} alt="" className="hero-banner-img" />
++          </div>
++        )}
+         <div className="htv-wrap htv-hero-grid">
+           <div className="htv-hero-copy">
+             <p className="htv-kicker">How to Vote</p>
+diff --git a/src/components/public/live-results-page.tsx b/src/components/public/live-results-page.tsx
+index 80eb438..0f34a13 100644
+--- a/src/components/public/live-results-page.tsx
++++ b/src/components/public/live-results-page.tsx
+@@ -118,10 +118,6 @@ export default function LiveResultsPage() {
+     <div className="lr">
+       {/* Hero */}
+       <section className="lr-hero">
+-        <div className="lr-hero-art" aria-hidden="true">
+-          <Image src="/live-results/hero-campus.jpg" alt="" fill sizes="(max-width:980px) 100vw, 936px" priority className="lr-hero-photo" />
+-          <p className="lr-script">Students Today<br />Leaders Tomorrow</p>
+-        </div>
+         <div className="lr-wrap lr-hero-inner">
+           <p className="lr-kicker">Live Report</p>
+           <h1>Live Election <span>Report</span></h1>
+diff --git a/src/components/public/public-site.tsx b/src/components/public/public-site.tsx
+index 31d05ca..916ace7 100644
+--- a/src/components/public/public-site.tsx
++++ b/src/components/public/public-site.tsx
+@@ -14,6 +14,7 @@ import LiveResultsPage from './live-results-page';
+ import MobileNav from './mobile/mobile-nav';
+ import type {MobileData} from '@/lib/public-mobile-data';
+ import './public-site.css';
++import './hero-banner.css';
+ const navigation=[['Home','/'],['Elections','/elections'],['Candidates','/candidates'],['How to Vote','/how-to-vote'],['Live Results','/live-results'],['Announcements','/announcements'],['About','/about'],['Contact Us','/contact-us']];
+ const socials=[['Facebook',process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK,Facebook],['X',process.env.NEXT_PUBLIC_SOCIAL_X,Twitter],['Instagram',process.env.NEXT_PUBLIC_SOCIAL_INSTAGRAM,Instagram],['YouTube',process.env.NEXT_PUBLIC_SOCIAL_YOUTUBE,Youtube]] as const;
+ const content:Record<string,[string,string,string]>={home:['Your Vote. Your School. Our Future.','School Elections','A secure, transparent, and modern voting platform empowering students to choose their school leaders.'],elections:['School Elections','Elections','Be informed. Get involved. Make a difference.'],candidates:['Meet Your Future Student Leaders','Candidates','Explore student leaders, platforms and leadership goals.'],'how-to-vote':['Your Voice Matters','How to Vote','A simple, secure, and fair way to participate.'],'live-results':['Live Election Report','Live Results','View authorized election results and participation.'],announcements:['Stay Informed','Announcements','Get the latest election updates and reminders.'],about:['Empowering Student Voices','About School Voting','A modern, transparent school election platform.'],'contact-us':["We're Here to Help",'Contact Us','Contact your authorized School Election Organizer.'],'vote-now':['Vote Now','Student Voting','Your vote matters. Identity verification is not yet available.']};
+@@ -24,7 +25,7 @@ const steps=['Enter Student ID','Verify Email OTP','Confirm Student Information'
+ function Stats(){return <div className="p5-stats">{[['Eligible Students','2,500'],['Students Voted','1,842'],['Not Yet Voted','658'],['Turnout','73.7%']].map(([k,v])=><div className="p5-card" key={k}><small>{k}</small><strong>{v}</strong><small>Sample data</small></div>)}</div>}
+ function CandidateCards({items}:{items:typeof candidates}){return <div className="p5-candidates">{items.map((c,i)=><article className="p5-card" key={c.name}><div className="p5-candidate-image"><Users size={54}/><span>#{i+1}</span></div><h3>{c.name}</h3><p>{c.position} · {c.party}</p><small>“{c.slogan}”</small><Link href="/candidates" className="p5-outline">View Profile</Link></article>)}</div>}
+ function Results(){return <section className="p5-card"><h2><ChartNoAxesColumnIncreasing size={23}/> Live Results Preview</h2>{[['Sample Candidate A',46],['Sample Candidate B',35],['Sample Candidate C',19]].map(([n,v])=><div className="p5-result" key={n}><span>{n}</span><div><i style={{width:`${v}%`}}/></div><b>{v}%</b></div>)}<p>Demonstration figures only. Live counting is scheduled for Phase 10.</p></section>}
+-function DesktopSite({page}:{page:string}){const brand=useSiteContent('branding'),pathname=usePathname(),[mobile,setMobile]=useState(false),[filter,setFilter]=useState('All'),[position,setPosition]=useState('All Positions'),[query,setQuery]=useState(''),[message,setMessage]=useState('');const [title,kicker,description]=content[page]||content.home;const unavailable=()=>setMessage('This feature is not enabled in Phase 5. No data or votes have been submitted.');return <div className={page==='home'?'p5-site is-home':['how-to-vote','vote-now','elections','candidates'].includes(page)?'p5-site is-custom':'p5-site'}><header className="p5-header"><div className="p5-container p5-headrow"><Link href="/" className="p5-brand"><span className="p5-logo">{brand.logo?<img src={brand.logo} alt="" style={{width:27,height:27,objectFit:'contain'}}/>:<GraduationCap size={27}/>}</span><span><b>{brand.name||'School Voting'}</b><small>{brand.tagline||'Your School. Your Voice. Our Future.'}</small></span></Link><nav className={mobile?'p5-nav open':'p5-nav'} aria-label="Public navigation">{navigation.map(([name,url])=><Link key={url} href={url} onClick={()=>setMobile(false)} aria-current={pathname===url?'page':undefined}>{name}</Link>)}</nav><div className="p5-actions"><Link className="p5-primary p5-votebtn" href="/vote-now"><Vote size={20}/> Vote Now</Link><button type="button" className="p5-menu" aria-label="Toggle navigation" aria-expanded={mobile} onClick={()=>setMobile(!mobile)}>{mobile?<X/>:<Menu/>}</button></div></div></header><main>{page==='home'?<HomePage/>:page==='contact-us'?<ContactUsPage/>:page==='how-to-vote'?<HowToVotePage/>:page==='vote-now'?<VoteNowPage/>:page==='elections'?<ElectionsPage/>:page==='live-results'?<LiveResultsPage/>:page==='candidates'?<CandidatesPage/>:<><section className="p5-hero"><div className="p5-container p5-hero-grid"><div><span className="p5-kicker">{kicker}</span><h1>{title}</h1><p>{description}</p><div className="p5-buttons"><Link className="p5-primary" href="/elections">View Elections</Link><Link className="p5-outline" href="/how-to-vote">How to Vote</Link></div></div><div className="p5-art"><GraduationCap size={90}/><strong>Your School.<br/>Your Voice.<br/>Our Future.</strong></div></div></section><div className="p5-container"><p className="p5-warning"><ShieldCheck size={18}/> <b>PHASE 5 DEVELOPMENT PREVIEW:</b> All names, dates, figures and election content below are fictional demonstration data. No real voting, OTP, or contact submission is enabled.</p>
++function DesktopSite({page}:{page:string}){const brand=useSiteContent('branding'),pathname=usePathname(),[mobile,setMobile]=useState(false),[filter,setFilter]=useState('All'),[position,setPosition]=useState('All Positions'),[query,setQuery]=useState(''),[message,setMessage]=useState('');const banner=useSiteContent(`page:${page}`).image;const [title,kicker,description]=content[page]||content.home;const unavailable=()=>setMessage('This feature is not enabled in Phase 5. No data or votes have been submitted.');return <div className={page==='home'?'p5-site is-home':['how-to-vote','vote-now','elections','candidates'].includes(page)?'p5-site is-custom':'p5-site'}><header className="p5-header"><div className="p5-container p5-headrow"><Link href="/" className="p5-brand"><span className="p5-logo">{brand.logo?<img src={brand.logo} alt="" style={{width:27,height:27,objectFit:'contain'}}/>:<GraduationCap size={27}/>}</span><span><b>{brand.name||'School Voting'}</b><small>{brand.tagline||'Your School. Your Voice. Our Future.'}</small></span></Link><nav className={mobile?'p5-nav open':'p5-nav'} aria-label="Public navigation">{navigation.map(([name,url])=><Link key={url} href={url} onClick={()=>setMobile(false)} aria-current={pathname===url?'page':undefined}>{name}</Link>)}</nav><div className="p5-actions"><Link className="p5-primary p5-votebtn" href="/vote-now"><Vote size={20}/> Vote Now</Link><button type="button" className="p5-menu" aria-label="Toggle navigation" aria-expanded={mobile} onClick={()=>setMobile(!mobile)}>{mobile?<X/>:<Menu/>}</button></div></div></header><main>{page==='home'?<HomePage/>:page==='contact-us'?<ContactUsPage/>:page==='how-to-vote'?<HowToVotePage/>:page==='vote-now'?<VoteNowPage/>:page==='elections'?<ElectionsPage/>:page==='live-results'?<LiveResultsPage/>:page==='candidates'?<CandidatesPage/>:<><section className="p5-hero">{banner&&<div className="p5-hero-art" aria-hidden="true"><img src={banner} alt="" className="hero-banner-img"/></div>}<div className="p5-container p5-hero-grid"><div><span className="p5-kicker">{kicker}</span><h1>{title}</h1><p>{description}</p><div className="p5-buttons"><Link className="p5-primary" href="/elections">View Elections</Link><Link className="p5-outline" href="/how-to-vote">How to Vote</Link></div></div></div></section><div className="p5-container"><p className="p5-warning"><ShieldCheck size={18}/> <b>PHASE 5 DEVELOPMENT PREVIEW:</b> All names, dates, figures and election content below are fictional demonstration data. No real voting, OTP, or contact submission is enabled.</p>
+ {page==='elections'&&<><Stats/><div className="p5-filters">{['All','Ongoing','Upcoming','Completed'].map(f=><button type="button" className={filter===f?'active':''} onClick={()=>setFilter(f)} key={f}>{f}</button>)}<input aria-label="Search elections" placeholder="Search elections" value={query} onChange={e=>setQuery(e.target.value)}/></div>{elections.filter(e=>(filter==='All'||filter===e.status)&&e.title.toLowerCase().includes(query.toLowerCase())).map(e=><article className="p5-card p5-election" key={e.title}><div className="p5-banner"><CalendarDays size={40}/></div><div><h2>{e.title}</h2><p>{e.dates}</p><small>{e.status} · Illustrative election</small></div><div><Link className="p5-primary" href={e.status==='Ongoing'?'/vote-now':'/live-results'}>{e.status==='Ongoing'?'Vote Now':'View Details'}</Link><Link className="p5-outline" href="/candidates">View Candidates</Link></div></article>)}</>}
+ {page==='candidates'&&<><div className="p5-filters"><input aria-label="Search candidates" placeholder="Search candidates" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Position filter" value={position} onChange={e=>setPosition(e.target.value)}>{['All Positions','President','Vice President','Secretary','Treasurer','Auditor','Public Information Officer','Grade-Level Representative'].map(p=><option key={p}>{p}</option>)}</select></div>{['President','Vice President','Secretary'].filter(p=>position==='All Positions'||position===p).map(p=><section key={p}><h2>{p}</h2><CandidateCards items={candidates.filter(c=>c.position===p&&c.name.toLowerCase().includes(query.toLowerCase()))}/></section>)}</>}
+ {page==='how-to-vote'&&<><h2>How to Vote: Step-by-Step</h2><div className="p5-steps">{steps.map((s,i)=><article className="p5-card" key={s}><span className="p5-step">{i+1}</span><h3>{s}</h3><p>Follow your school&apos;s authorized instructions when this step becomes available.</p></article>)}</div><div className="p5-three"><section className="p5-card"><h2>Important Reminders</h2><p>One eligible student, one ballot per election.</p></section><section className="p5-card"><h2>Privacy</h2><p>Ballot privacy requires an independently reviewed design.</p></section><section className="p5-card"><h2>Need Assistance?</h2><Link href="/contact-us">Contact Organizer</Link></section></div></>}
+diff --git a/src/components/public/vote-now-page.tsx b/src/components/public/vote-now-page.tsx
+index 5b8251c..83332ba 100644
+--- a/src/components/public/vote-now-page.tsx
++++ b/src/components/public/vote-now-page.tsx
+@@ -1,6 +1,5 @@
+ 'use client';
+ import {useSiteContent} from '@/lib/use-site-content';
+-import Image from 'next/image';
+ import Link from 'next/link';
+ import {useRouter} from 'next/navigation';
+ import {useEffect, useMemo, useState} from 'react';
+@@ -175,19 +174,12 @@ export default function VoteNowPage() {
+             <p className="vnp-lead">{cms.intro || <>Choose today. A brighter tomorrow.</>}</p>
+             <p className="vnp-sub">Select your student leaders and help shape a stronger, more united school community.</p>
+           </div>
+-          <div className="vnp-hero-art" aria-hidden="true">
+-            <Image
+-              src="/images/vote-now/hero-building.jpg"
+-              alt=""
+-              fill
+-              priority
+-              sizes="(max-width: 900px) 100vw, 60vw"
+-              className="vnp-hero-photo"
+-            />
+-          {/* eslint-disable-next-line @next/next/no-img-element */}
+-          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
+-            <span className="vnp-handwrite">Your Vote Builds<br />a Better<br />Tomorrow</span>
+-          </div>
++          {cms.image && (
++            <div className="vnp-hero-art" aria-hidden="true">
++              {/* eslint-disable-next-line @next/next/no-img-element */}
++              <img src={cms.image} alt="" className="hero-banner-img" />
++            </div>
++          )}
+         </div>
+       </section>
+ 

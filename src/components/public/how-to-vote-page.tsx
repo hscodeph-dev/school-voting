@@ -4,12 +4,10 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {useState, type ComponentType} from 'react';
 import {
-  ArrowRight, BookOpen, ChevronDown, CircleCheck, CircleHelp, Database, EyeOff, Headset,
+  ArrowRight, BookOpen, CalendarCheck, ChartNoAxesColumnIncreasing, ChevronDown, ChevronRight, Link2, Vote, CircleCheck, CircleHelp, Database, EyeOff, Headset,
   Info, Lightbulb, Lock, Shield, ShieldCheck, Users,
 } from 'lucide-react';
 import './how-to-vote-page.css';
-import './how-to-vote-mobile.css';
-import HeroImage from './hero-image';
 
 type Icon = ComponentType<{size?: number}>;
 
@@ -45,6 +43,16 @@ const PRIVACY: {icon: Icon; title: string; text: string}[] = [
   {icon: EyeOff, title: 'No Individual Tracking', text: 'Administrators cannot see who you voted for.'},
 ];
 
+const TABS = [
+  ['htv-guide', 'Steps', BookOpen], ['htv-reminders', 'Reminders', Lightbulb],
+  ['htv-privacy', 'Privacy', Shield], ['htv-faq', 'FAQs', CircleHelp],
+] as const;
+
+const LINKS = [
+  ['View Elections', '/elections', CalendarCheck], ['View Candidates', '/candidates', Users],
+  ['Vote Now', '/vote-now', Vote], ['Live Results', '/live-results', ChartNoAxesColumnIncreasing],
+] as const;
+
 const FAQS = [
   {q: 'Do I need to create an account to vote?', a: 'No. Students vote using their school-issued Student ID and the verification step. Contact your organizer if you are unsure.'},
   {q: 'What if my Student ID is not recognized?', a: 'Contact your authorized election organizer so they can check your registration in the school database.'},
@@ -57,16 +65,21 @@ const FAQS = [
 export default function HowToVotePage() {
   const cms = useSiteContent('page:how-to-vote');
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [tab, setTab] = useState<string>(TABS[0][0]);
   return (
     <div className="htv">
       {/* Hero: photo at its natural size on the right; handwriting is positioned in photo coordinates. */}
       <section className="htv-hero">
-        <HeroImage slot="how-to-vote" src={cms.image} />
+        <div className="htv-hero-art" aria-hidden="true">
+          <Image src="/how-to-vote/hero-students.jpg" alt="" fill sizes="836px" priority className="htv-hero-photo" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
+          <p className="htv-script">Informed<br />Students<br />Stronger<br />Tomorrows</p>
+        </div>
         <div className="htv-wrap htv-hero-grid">
-          <BallotArt />
           <div className="htv-hero-copy">
-            <p className="htv-kicker">How to Vote</p>
-            <h1>{cms.title || <>Your Voice <span>Matters.</span></>}</h1>
+            <p className="htv-kicker"><Vote size={15} className="htv-mobile" aria-hidden="true" /> How to Vote</p>
+            <h1>{cms.title || <>Your Voice <span className="htv-accent">Matters.</span></>}</h1>
             <p className="htv-sub">{cms.intro || <>A simple, secure, and fair way to vote.</>}</p>
             <p className="htv-lead">Follow these easy steps to cast your vote and help shape a brighter future for our school.</p>
             <ul className="htv-badges">
@@ -82,8 +95,15 @@ export default function HowToVotePage() {
       </section>
 
       <div className="htv-wrap htv-body">
+        <nav className="htv-mobile htv-tabs" aria-label="Sections">
+          {TABS.map(([id, label, I]) => (
+            <a key={id} href={`#${id}`} className={tab === id ? 'on' : undefined} onClick={() => setTab(id)}><I size={17} />{label}</a>
+          ))}
+        </nav>
+        <p className="htv-mobile htv-info"><Info size={20} /> Have your school-issued Student ID ready before you start.</p>
+
         {/* Step-by-step guide */}
-        <section className="htv-guide">
+        <section className="htv-guide" id="htv-guide">
           <header className="htv-guide-head">
             <span className="htv-guide-icon"><BookOpen size={24} /></span>
             <div>
@@ -114,7 +134,7 @@ export default function HowToVotePage() {
 
         {/* Reminders / privacy / FAQ */}
         <section className="htv-bottom">
-          <div className="htv-panel htv-reminders">
+          <div className="htv-panel htv-reminders" id="htv-reminders">
             <h2><Lightbulb size={22} /> Important Reminders</h2>
             <ul className="htv-check-list">
               {REMINDERS.map((r) => <li key={r}><CircleCheck size={17} /><span>{r}</span></li>)}
@@ -122,7 +142,7 @@ export default function HowToVotePage() {
             <p className="htv-note"><Info size={18} /> Let’s keep the election fair and honest for everyone!</p>
           </div>
 
-          <div className="htv-panel htv-privacy">
+          <div className="htv-panel htv-privacy" id="htv-privacy">
             <h2><Shield size={22} /> Your Privacy is Protected</h2>
             <p className="htv-privacy-sub">We are committed to a safe and fair election.</p>
             <ul className="htv-privacy-list">
@@ -136,7 +156,7 @@ export default function HowToVotePage() {
             <p className="htv-note htv-note-green"><CircleCheck size={18} /> Vote with confidence. Your privacy matters!</p>
           </div>
 
-          <div className="htv-panel htv-faq">
+          <div className="htv-panel htv-faq" id="htv-faq">
             <header className="htv-faq-head">
               <h2><CircleHelp size={22} /> Frequently Asked Questions</h2>
               <Link href="/faq" className="htv-view-all">View All FAQs <ArrowRight size={15} /></Link>
@@ -157,25 +177,14 @@ export default function HowToVotePage() {
             </ul>
           </div>
         </section>
+
+        <nav className="htv-mobile htv-links" aria-labelledby="htv-links-title">
+          <h2 id="htv-links-title"><Link2 size={22} /> Quick Links</h2>
+          {LINKS.map(([label, href, I]) => (
+            <Link key={href} href={href}><I size={20} /><span>{label}</span><ChevronRight size={16} /></Link>
+          ))}
+        </nav>
       </div>
     </div>
-  );
-}
-
-/** Ballot box drawing, shown on phones only. */
-function BallotArt() {
-  return (
-    <svg className="htv-ballot" viewBox="0 0 160 170" aria-hidden="true" focusable="false">
-      <path d="M22 62l-12-9M30 50l-7-14M16 76l-14-3" stroke="#0866f5" strokeWidth="5" strokeLinecap="round" />
-      <path d="M48 36l48 6-7 58-48-6z" fill="#fff" stroke="#cfe0fa" strokeWidth="2" />
-      <path d="M58 64l10 10 16-20" fill="none" stroke="#0866f5" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M84 40c8-12 24-18 40-14l10 24c-12 2-22 6-30 4l-14-6c-6-2-9-5-6-8z" fill="#f4bd94" />
-      <path d="M120 18l40-12v46l-30 8z" fill="#123a8c" />
-      <path d="M14 98l12-14h108l12 14z" fill="#3b8bf5" />
-      <path d="M44 92h68" stroke="#0a2a6b" strokeWidth="5" strokeLinecap="round" />
-      <rect x="14" y="98" width="132" height="14" fill="#1f6fe8" />
-      <path d="M22 112h116v52a5 5 0 0 1-5 5H27a5 5 0 0 1-5-5z" fill="#0b58cf" />
-      <text x="80" y="148" textAnchor="middle" fill="#fff" fontSize="26" fontWeight="800">VOTE</text>
-    </svg>
   );
 }

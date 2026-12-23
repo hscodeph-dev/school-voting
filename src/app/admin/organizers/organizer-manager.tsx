@@ -1,11 +1,13 @@
 'use client';
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { AtSign, Briefcase, KeyRound, List, LockKeyhole, Mail, Plus, RotateCcw, User, UserCheck, UserCog, UserPlus, Users, UserX } from 'lucide-react';
 import { api } from '@/components/admin/api';
-import './organizer-management.css';
+import { CardHead, PageHeader } from '@/components/admin/admin-ui';
 
 type Org = { id: string; full_name: string; username: string; email: string; position: string | null; active: boolean; must_change_password: boolean; assignments: number };
 const EMPTY = { full_name: '', username: '', email: '', position: '', password: '' };
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('');
 
 /** Random 16-character password from an unambiguous alphabet. */
 function generatePassword() {
@@ -70,83 +72,84 @@ export default function OrganizerManager() {
   const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });
 
   return (
-    <div className="om-page">
-      <header className="om-header">
-        <h1>Organizers</h1>
-        <p>Create organizer accounts, then assign them to elections.</p>
-      </header>
+    <div className="sm-page">
+      <PageHeader icon={UserCog} title="Organizers">Create organizer accounts, then assign them to elections.</PageHeader>
 
-      <section className="om-stats" aria-label="Organizer totals">
-        <div className="om-stat"><small>Total organizers</small><strong>{orgs.length}</strong></div>
-        <div className="om-stat"><small>Active</small><strong>{active}</strong></div>
-        <div className="om-stat"><small>Inactive</small><strong>{orgs.length - active}</strong></div>
+      {msg && <p className={`sm-alert ${msg.kind}`} role="status">{msg.text}</p>}
+      {created && (
+        <p className="sm-alert ok">
+          Username <b>{created.username}</b> · Password <b>{created.password}</b> (shown once, copy it now).
+        </p>
+      )}
+
+      <section className="ui-stats" aria-label="Organizer totals">
+        <div className="ui-stat"><span aria-hidden="true"><Users size={24} /></span><div><small>Total organizers</small><strong>{orgs.length}</strong></div></div>
+        <div className="ui-stat"><span className="green" aria-hidden="true"><UserCheck size={24} /></span><div><small>Active</small><strong>{active}</strong></div></div>
+        <div className="ui-stat"><span className="grey" aria-hidden="true"><UserX size={24} /></span><div><small>Inactive</small><strong>{orgs.length - active}</strong></div></div>
       </section>
 
-      <section className="om-card">
-        <h2>Create organizer</h2>
-        <p className="om-sub">The organizer signs in at the Organizer portal with this username and password. Organizers can never change election status or eligibility rules.</p>
-        <form className="om-form" onSubmit={submit}>
-          <label className="om-field"><span>Full name</span><input className="om-input" required minLength={2} maxLength={120} value={form.full_name} onChange={set('full_name')} placeholder="e.g. Maria Santos" /></label>
-          <label className="om-field"><span>Username</span><input className="om-input" required minLength={3} maxLength={40} pattern="[A-Za-z0-9_.\-]+" value={form.username} onChange={set('username')} placeholder="e.g. msantos" autoComplete="off" /></label>
-          <label className="om-field"><span>Email</span><input className="om-input" type="email" required value={form.email} onChange={set('email')} placeholder="organizer@school.edu" autoComplete="off" /></label>
-          <label className="om-field"><span>Position (optional)</span><input className="om-input" maxLength={80} value={form.position} onChange={set('position')} placeholder="e.g. Faculty Adviser" /></label>
-          <label className="om-field"><span>Initial password</span>
-            <span className="om-pw">
-              <input className="om-input" required minLength={12} maxLength={128} value={form.password} onChange={set('password')} autoComplete="new-password" placeholder="At least 12 characters" />
-              <button type="button" className="om-btn-alt" onClick={() => setForm({ ...form, password: generatePassword() })}>Generate</button>
+      <section className="sm-card sm-card-accent">
+        <CardHead icon={UserPlus} title="Create Organizer" text="The organizer signs in at the Organizer portal. Organizers can never change election status or eligibility rules." />
+        <form className="ui-form" onSubmit={submit}>
+          <label className="sm-field"><span className="sm-label"><User size={16} />Full name</span><input className="sm-input" required minLength={2} maxLength={120} value={form.full_name} onChange={set('full_name')} placeholder="e.g. Maria Santos" /></label>
+          <label className="sm-field"><span className="sm-label"><AtSign size={16} />Username</span><input className="sm-input" required minLength={3} maxLength={40} pattern="[A-Za-z0-9_.\-]+" value={form.username} onChange={set('username')} placeholder="e.g. msantos" autoComplete="off" /></label>
+          <label className="sm-field"><span className="sm-label"><Mail size={16} />Email</span><input className="sm-input" type="email" required value={form.email} onChange={set('email')} placeholder="organizer@school.edu" autoComplete="off" /></label>
+          <label className="sm-field"><span className="sm-label"><Briefcase size={16} />Position (optional)</span><input className="sm-input" maxLength={80} value={form.position} onChange={set('position')} placeholder="e.g. Faculty Adviser" /></label>
+          <label className="sm-field" style={{ gridColumn: 'span 2' }}><span className="sm-label"><LockKeyhole size={16} />Initial password</span>
+            <span className="ui-row">
+              <input className="sm-input" required minLength={12} maxLength={128} value={form.password} onChange={set('password')} autoComplete="new-password" placeholder="At least 12 characters" />
+              <button type="button" className="sm-btn sm-btn-clear" onClick={() => setForm({ ...form, password: generatePassword() })}><KeyRound size={17} />Generate</button>
             </span>
           </label>
-          <div className="om-actions">
-            <button className="om-btn" disabled={busy}>{busy ? 'Creating…' : 'Create organizer'}</button>
-            <span className="om-hint">Share the password securely. The organizer is asked to choose their own password when they first sign in.</span>
+          <div className="ui-actions">
+            <span className="ui-hint">Share the password securely. The organizer chooses their own at first sign-in.</span>
+            <button type="button" className="sm-btn sm-btn-clear" onClick={() => { setForm(EMPTY); setMsg(null); setCreated(null); }}><RotateCcw size={17} />Clear</button>
+            <button type="submit" className="sm-btn sm-btn-primary" disabled={busy}><Plus size={18} />{busy ? 'Creating…' : 'Create organizer'}</button>
           </div>
         </form>
-        {msg && <p className={`om-alert ${msg.kind}`} role="status" style={{ marginTop: 14 }}>{msg.text}</p>}
-        {created && (
-          <p className="om-alert ok" style={{ marginTop: 10 }}>
-            Username <b>{created.username}</b> · Password <b>{created.password}</b> — shown once. Copy it now.
-          </p>
-        )}
       </section>
 
-      <section className="om-card">
-        <div className="om-head">
-          <div><h2>All organizers <span className="om-sub">({orgs.length})</span></h2></div>
-          <Link className="om-btn-alt" href="/admin/organizer-assignments">Organizer Assignments</Link>
-        </div>
-        <div className="om-table-wrap">
-          <table className="om-table">
-            <thead><tr><th>Organizer</th><th>Username</th><th>Status</th><th>Active assignments</th><th>Action</th></tr></thead>
+      <section className="sm-card">
+        <CardHead icon={List} title={`All Organizers (${orgs.length})`} text="Reset passwords and activate or deactivate accounts.">
+          <Link className="sm-btn sm-btn-clear" href="/admin/organizer-assignments">Organizer Assignments</Link>
+        </CardHead>
+        <div className="sm-table-wrap">
+          <table className="sm-table">
+            <thead><tr><th>Organizer</th><th>Username</th><th>Status</th><th>Active assignments</th><th>Actions</th></tr></thead>
             <tbody>
-              {loading && <tr><td colSpan={5} className="om-empty">Loading…</td></tr>}
-              {!loading && orgs.length === 0 && <tr><td colSpan={5} className="om-empty">No organizers yet. Create the first one above.</td></tr>}
+              {loading && <tr><td colSpan={5} className="sm-empty">Loading…</td></tr>}
+              {!loading && orgs.length === 0 && <tr><td colSpan={5} className="sm-empty">No organizers yet. Create the first one above.</td></tr>}
               {orgs.map((o) => (
                 <Fragment key={o.id}>
                   <tr>
-                    <td><b>{o.full_name}</b><small>{o.email}{o.position ? ` · ${o.position}` : ''}</small></td>
-                    <td>{o.username}</td>
+                    <td><span className="ui-person"><span className="ui-avatar" aria-hidden="true">{initials(o.full_name)}</span><span><b>{o.full_name}</b><small>{o.email}{o.position ? ` · ${o.position}` : ''}</small></span></span></td>
+                    <td className="sm-id">{o.username}</td>
                     <td>
-                      <span className={`om-badge ${o.active ? 'on' : 'off'}`}>{o.active ? 'Active' : 'Inactive'}</span>
-                      {o.must_change_password && <span className="om-badge warn" title="Still on the temporary password">Temporary password</span>}
+                      <span className="ui-badges">
+                        <span className={`sm-badge s-${o.active ? 'active' : 'inactive'}`}>{o.active ? 'Active' : 'Inactive'}</span>
+                        {o.must_change_password && <span className="sm-badge s-warn" title="Still on the temporary password">Temporary password</span>}
+                      </span>
                     </td>
                     <td>{o.assignments}</td>
-                    <td className="om-actions-cell">
-                      <button className="om-btn-sm" onClick={() => { setResetting(resetting === o.id ? null : o.id); setResetPw(''); }}>Reset password</button>
-                      <button className={`om-btn-sm ${o.active ? 'danger' : ''}`} onClick={() => toggle(o)}>{o.active ? 'Deactivate' : 'Activate'}</button>
+                    <td>
+                      <div className="sm-row-actions">
+                        <button type="button" className="sm-edit" onClick={() => { setResetting(resetting === o.id ? null : o.id); setResetPw(''); }}><KeyRound size={14} />Reset password</button>
+                        <button type="button" className={`sm-edit ${o.active ? 'danger' : ''}`} onClick={() => toggle(o)}>{o.active ? 'Deactivate' : 'Activate'}</button>
+                      </div>
                     </td>
                   </tr>
                   {resetting === o.id && (
-                    <tr className="om-row-edit">
+                    <tr className="ui-edit-row">
                       <td colSpan={5}>
-                        <p className="om-hint" style={{ margin: '0 0 8px' }}>
+                        <p className="ui-hint" style={{ marginBottom: 10 }}>
                           Set a new temporary password for <b>{o.full_name}</b>. They must choose their own the next time they sign in.
                         </p>
-                        <span className="om-pw">
-                          <input className="om-input" value={resetPw} minLength={12} maxLength={128} autoComplete="new-password" aria-label="Temporary password"
+                        <span className="ui-row">
+                          <input className="sm-input" style={{ maxWidth: 360 }} value={resetPw} minLength={12} maxLength={128} autoComplete="new-password" aria-label="Temporary password"
                             placeholder="At least 12 characters" onChange={(e) => setResetPw(e.target.value)} />
-                          <button type="button" className="om-btn-alt" onClick={() => setResetPw(generatePassword())}>Generate</button>
-                          <button type="button" className="om-btn" disabled={resetBusy || resetPw.length < 12} onClick={() => doReset(o)}>{resetBusy ? 'Saving…' : 'Save'}</button>
-                          <button type="button" className="om-btn-alt" disabled={resetBusy} onClick={() => setResetting(null)}>Cancel</button>
+                          <button type="button" className="sm-btn sm-btn-clear" onClick={() => setResetPw(generatePassword())}>Generate</button>
+                          <button type="button" className="sm-btn sm-btn-primary" disabled={resetBusy || resetPw.length < 12} onClick={() => doReset(o)}>{resetBusy ? 'Saving…' : 'Save'}</button>
+                          <button type="button" className="sm-btn sm-btn-clear" disabled={resetBusy} onClick={() => setResetting(null)}>Cancel</button>
                         </span>
                       </td>
                     </tr>
