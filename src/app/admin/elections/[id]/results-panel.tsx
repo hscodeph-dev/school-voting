@@ -97,8 +97,8 @@ export default function ResultsPanel({ electionId }: { electionId: string }) {
         <div className="rp-form">
           <h3>Publication settings</h3>
           <label className="rp-check"><input type="checkbox" checked={form.on} onChange={(e) => setForm({ ...form, on: e.target.checked })} /> Allow candidate totals to be published</label>
-          <label>Minimum ballots per batch (at least 20)
-            <input type="number" min={20} value={form.cohort} onChange={(e) => setForm({ ...form, cohort: Number(e.target.value) })} />
+          <label>Minimum ballots per batch (at least 5)
+            <input type="number" min={5} value={form.cohort} onChange={(e) => setForm({ ...form, cohort: Number(e.target.value) })} />
           </label>
           <label>Do not publish before (optional)
             <input type="datetime-local" value={form.after} onChange={(e) => setForm({ ...form, after: e.target.value })} />
