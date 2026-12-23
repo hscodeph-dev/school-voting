@@ -1,0 +1,9 @@
+Column	      		Required        Example
+
+student_id		Yes		2026-00125
+full_name		Yes		Juan Dela Cruz
+school_email		Yes		juan.delacruz@example.com
+grade			No		11
+section			No		Rizal
+department		No		SHS
+enrollment_status	No		active

@@ -24,7 +24,7 @@ export default function ResultsPanel({ electionId }: { electionId: string }) {
   const [d, setD] = useState<Payload | null>(null);
   const [hidden, setHidden] = useState(false);
   const [msg, setMsg] = useState('');
-  const [form, setForm] = useState({ on: false, cohort: 20, after: '' });
+  const [form, setForm] = useState({ on: false, cohort: 5, after: '' });
   const [force, setForce] = useState(false);
 
   const load = useCallback(async () => {
@@ -35,7 +35,7 @@ export default function ResultsPanel({ electionId }: { electionId: string }) {
       const body = (await res.json()) as Payload;
       setD(body);
       if (body.settings) setForm((f) => (f.on || f.after ? f : {
-        on: body.settings!.publishCandidateTotals, cohort: body.settings!.minimumCohortSize,
+        on: body.settings!.publishCandidateTotals, cohort: 5,
         after: body.settings!.publishAfter ? body.settings!.publishAfter.slice(0, 16) : '',
       }));
     } catch { /* keep the last data */ }
@@ -97,8 +97,8 @@ export default function ResultsPanel({ electionId }: { electionId: string }) {
         <div className="rp-form">
           <h3>Publication settings</h3>
           <label className="rp-check"><input type="checkbox" checked={form.on} onChange={(e) => setForm({ ...form, on: e.target.checked })} /> Allow candidate totals to be published</label>
-          <label>Minimum ballots per batch (at least 5)
-            <input type="number" min={5} value={form.cohort} onChange={(e) => setForm({ ...form, cohort: Number(e.target.value) })} />
+          <label>Minimum ballots per batch
+            <input type="number" value={form.cohort} readOnly />
           </label>
           <label>Do not publish before (optional)
             <input type="datetime-local" value={form.after} onChange={(e) => setForm({ ...form, after: e.target.value })} />

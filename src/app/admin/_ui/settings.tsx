@@ -15,7 +15,7 @@ const toLocal = (iso: string) => {
 /** Controls when totals are released. The database allows a visibility change only before an election is finished. */
 export default function PublicationSettings({ electionId, status, visibility, data, onSaved }: Props) {
   const s = data.settings;
-  const [form, setForm] = useState({ on: !!s?.publishCandidateTotals, cohort: s?.minimumCohortSize ?? 20, after: s?.publishAfter ? toLocal(s.publishAfter) : '' });
+  const [form, setForm] = useState({ on: !!s?.publishCandidateTotals, cohort: 5, after: s?.publishAfter ? toLocal(s.publishAfter) : '' });
   const [shown, setShown] = useState(visibility);
   const [force, setForce] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -55,7 +55,7 @@ export default function PublicationSettings({ electionId, status, visibility, da
             {!canChangeVisibility && <small className="ak-sub">Locked because the election is finished.</small>}
           </label>
           <label className="sm-field"><span className="sm-label">Minimum ballots per batch</span>
-            <input className="sm-input" type="number" min={20} max={100000} required value={form.cohort} onChange={(e) => setForm({ ...form, cohort: Number(e.target.value) })} />
+            <input className="sm-input" type="number" value={form.cohort} readOnly />
           </label>
           <label className="sm-field"><span className="sm-label">Do not publish before (optional)</span>
             <input className="sm-input" type="datetime-local" value={form.after} onChange={(e) => setForm({ ...form, after: e.target.value })} />

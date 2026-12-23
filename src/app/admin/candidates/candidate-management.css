@@ -18,3 +18,7 @@
 .sm-edit.cm-approve:hover{background:#0a4bb8}
 .sm-edit.cm-danger{border-color:#DC2626;color:#B42318}
 .sm-edit.cm-danger:hover{background:#FFF5F5}
+
+/* Room for search and three filters */
+.cm-table{width:100%}
+.sm-search:has(.cm-filter){flex:1 1 100%;flex-wrap:wrap;justify-content:flex-end}

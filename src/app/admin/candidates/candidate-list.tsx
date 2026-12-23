@@ -58,17 +58,29 @@ export default function CandidateList() {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [tick, setTick] = useState(0);
+  const [election, setElection] = useState('');
+  const [position, setPosition] = useState('');
+  const [elections, setElections] = useState<{ id: string; title: string }[]>([]);
+  const [positions, setPositions] = useState<{ title: string; election_id: string }[]>([]);
+
+  useEffect(() => {
+    api('GET', '/api/admin/elections').then((r) => { if (r.ok) setElections(r.data.elections); });
+  }, []);
+  const positionOptions = [...new Set(positions.filter((p) => !election || p.election_id === election).map((p) => p.title))];
 
   useEffect(() => {
     let live = true;
     const qs = new URLSearchParams({ page: String(page) });
     if (q) qs.set('q', q);
     if (status) qs.set('status', status);
+    if (election) qs.set('election', election);
+    if (position) qs.set('position', position);
     api('GET', `/api/admin/candidates?${qs}`).then((r) => {
       if (!live) return;
       if (r.ok) {
         setRows(r.data.candidates);
         setTotal(r.data.count);
+        setPositions(r.data.positions ?? []);
         setErr('');
       } else {
         setErr(r.error);
@@ -78,7 +90,7 @@ export default function CandidateList() {
     return () => {
       live = false;
     };
-  }, [q, status, page, tick]);
+  }, [q, status, election, position, page, tick]);
 
   async function set(id: string, s: string) {
     const reason = s === 'disqualified' ? window.prompt('Reason for disqualification (required, recorded in the audit log):') ?? '' : undefined;
@@ -126,6 +138,24 @@ export default function CandidateList() {
               <span className="sm-sr">Search candidates</span>
               <Search size={18} aria-hidden="true" />
               <input className="sm-input" placeholder="Search by name or party..." value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
+            </label>
+            <label className="sm-select-wrap cm-filter">
+              <span className="sm-sr">Filter by election</span>
+              <Filter size={16} className="cm-filter-icon" aria-hidden="true" />
+              <select className="sm-input sm-select" value={election} onChange={(e) => { setElection(e.target.value); setPosition(''); setPage(1); }}>
+                <option value="">All elections</option>
+                {elections.map((el) => <option key={el.id} value={el.id}>{el.title}</option>)}
+              </select>
+              <ChevronDown size={18} className="sm-select-chevron" aria-hidden="true" />
+            </label>
+            <label className="sm-select-wrap cm-filter">
+              <span className="sm-sr">Filter by position</span>
+              <Filter size={16} className="cm-filter-icon" aria-hidden="true" />
+              <select className="sm-input sm-select" value={position} onChange={(e) => { setPosition(e.target.value); setPage(1); }}>
+                <option value="">All positions</option>
+                {positionOptions.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+              <ChevronDown size={18} className="sm-select-chevron" aria-hidden="true" />
             </label>
             <label className="sm-select-wrap cm-filter">
               <span className="sm-sr">Filter by approval status</span>

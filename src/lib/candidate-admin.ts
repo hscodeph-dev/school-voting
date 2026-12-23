@@ -22,6 +22,29 @@ export async function listSchoolCandidates(ctx: { schoolId: string; db: Supabase
   const status = params.get('status') || '';
   const page = Math.max(1, Math.min(100, Number(params.get('page')) || 1));
 
+  const electionParam = params.get('election') || '';
+  const electionId = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(electionParam) ? electionParam : '';
+  const position = (params.get('position') || '').slice(0, 120);
+  const failed = () => NextResponse.json({ error: 'Unable to load candidates' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+
+  // Every position in the school's elections: fills the filter and resolves the chosen one.
+  const found = await ctx.db
+    .from('election_positions')
+    .select('id,title,election_id,elections!inner(title,school_id)')
+    .eq('elections.school_id', ctx.schoolId)
+    .order('title')
+    .limit(1000);
+  if (found.error) return failed();
+  const allPositions = found.data as unknown as { id: string; title: string; election_id: string; elections: { title: string } }[];
+
+  let ids: string[] | null = null;
+  if (position) {
+    const positionIds = allPositions.filter((p) => p.title === position && (!electionId || p.election_id === electionId)).map((p) => p.id);
+    const links = await ctx.db.from('candidate_positions').select('candidate_id').in('position_id', positionIds);
+    if (links.error) return failed();
+    ids = [...new Set(links.data.map((l) => l.candidate_id as string))];
+  }
+
   let query = ctx.db
     .from('candidates')
     .select(
@@ -32,6 +55,8 @@ export async function listSchoolCandidates(ctx: { schoolId: string; db: Supabase
     .order('candidate_number')
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 
+  if (electionId) query = query.eq('election_id', electionId);
+  if (ids) query = query.in('id', ids);
   if (APPROVAL_STATUSES.includes(status)) query = query.eq('approval_status', status);
   if (q) query = query.or(`full_name.ilike.%${q}%,party.ilike.%${q}%`);
 
@@ -51,5 +76,6 @@ export async function listSchoolCandidates(ctx: { schoolId: string; db: Supabase
     photo_url: null,
   }));
 
-  return NextResponse.json({ candidates, count: count ?? 0, page }, { headers: { 'Cache-Control': 'no-store' } });
+  const positions = allPositions.map((p) => ({ title: p.title, election_id: p.election_id }));
+  return NextResponse.json({ candidates, count: count ?? 0, page, positions }, { headers: { 'Cache-Control': 'no-store' } });
 }

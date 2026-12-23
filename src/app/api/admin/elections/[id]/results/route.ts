@@ -7,7 +7,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 const settings = z.object({
   publishCandidateTotals: z.boolean(),
-  minimumCohortSize: z.number().int().min(5).max(100000),
+  minimumCohortSize: z.literal(5),
   publishAfter: z.string().datetime({ offset: true }).nullable(),
   /** Super Admin override for a final count that differs from the last batch by only a few ballots. */
   forceFinal: z.boolean().optional(),
