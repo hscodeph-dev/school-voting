@@ -4,10 +4,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {useEffect, useMemo, useState, type ComponentType} from 'react';
 import {
-  BarChart3, BookOpen, CalendarDays, ChevronDown, ChevronRight, Clock, Headset, Link as LinkIcon,
-  Mail, MapPin, Megaphone, Phone, Pin, Search, Send, Users, Vote,
+  BarChart3, BookOpen, CalendarDays, ChevronDown, ChevronRight, Link as LinkIcon,
+  Bell, Info, LayoutGrid, List,  Megaphone, Pin, Search, Users, Vote,
 } from 'lucide-react';
 import './announcements-page.css';
+import './announcements-mobile.css';
 import HeroImage from './hero-image';
 
 type Item = {id: string; title: string; body: string; category: string; pinned: boolean; published_at: string};
@@ -17,6 +18,11 @@ const FILTERS = ['All', 'Election Updates', 'Reminders', 'Schedule', 'Guidelines
 const TAG_COLOR: Record<string, string> = {
   'Election Updates': '#d7344f', General: '#0866e8', Reminders: '#16a34a',
   Guidelines: '#7c3aed', Schedule: '#f59e0b', Results: '#0891b2',
+};
+// Filter icons, shown on phones only.
+const FILTER_ICON: Record<string, Icon> = {
+  All: LayoutGrid, 'Election Updates': Bell, Reminders: CalendarDays, Schedule: List,
+  Guidelines: BookOpen, Results: BarChart3, General: Info,
 };
 const BANNER: Record<string, string> = {
   'Election Updates': '/announcements/banner-voting.jpg',
@@ -96,7 +102,9 @@ export default function AnnouncementsPage() {
         {/* Filters and search */}
         <div className="an-toolbar">
           <div className="an-filters" role="tablist" aria-label="Filter announcements">
-            {FILTERS.map((f) => (
+            {FILTERS.map((f) => {
+              const I = FILTER_ICON[f];
+              return (
               <button
                 key={f}
                 type="button"
@@ -105,9 +113,11 @@ export default function AnnouncementsPage() {
                 className={filter === f ? 'an-pill active' : 'an-pill'}
                 onClick={() => setFilter(f)}
               >
+                <I size={16} />
                 {f === 'All' ? 'All Announcements' : f}
               </button>
-            ))}
+              );
+            })}
           </div>
           <label className="an-search">
             <Search size={18} />
@@ -127,7 +137,7 @@ export default function AnnouncementsPage() {
             {items === null && <p className="an-state">Loading announcements…</p>}
             {items !== null && loadError && <p className="an-state an-state-error">{loadError}</p>}
             {items !== null && !loadError && all.length === 0 && (
-              <p className="an-state">No announcements have been published yet.</p>
+              <p className="an-state an-state-empty"><Info size={18} className="an-state-icon" /> No announcements have been published yet.</p>
             )}
             {items !== null && !loadError && all.length > 0 && visible.length === 0 && (
               <p className="an-state">No announcements match your search.</p>
@@ -144,7 +154,7 @@ export default function AnnouncementsPage() {
 
           {/* Right: pinned, quick links, help */}
           <div className="an-side">
-            <section className="an-card">
+            <section className={featured ? 'an-card' : 'an-card an-card-nopin'}>
               <header className="an-card-head">
                 <Pin size={22} />
                 <h2>Pinned Announcement</h2>
@@ -176,33 +186,6 @@ export default function AnnouncementsPage() {
                 ))}
               </div>
             </section>
-
-            <section className="an-card">
-              <header className="an-card-head">
-                <Headset size={26} />
-                <div>
-                  <h2>Need Help?</h2>
-                  <p>Contact the School Election Organizer.</p>
-                </div>
-              </header>
-              <div className="an-help">
-                <div className="an-help-person">
-                  <Image src="/about/organizer.jpg" alt="Mr. HS code" width={64} height={64} className="an-help-photo" />
-                  <div>
-                    <strong>Mr. HS code</strong>
-                    <span>School Election Coordinator</span>
-                    <span>Student Affairs Office</span>
-                  </div>
-                </div>
-                <ul className="an-help-contact">
-                  <HelpLine icon={Phone}><a href="tel:09XXXXXXXXX">09XX-XXX-XXXX</a></HelpLine>
-                  <HelpLine icon={Mail}><a href="mailto:elections@school.edu.ph">elections@school.edu.ph</a></HelpLine>
-                  <HelpLine icon={MapPin}><span>Student Affairs Office</span></HelpLine>
-                  <HelpLine icon={Clock}><span>Mon - Fri, 8:00 AM - 5:00 PM</span></HelpLine>
-                </ul>
-              </div>
-              <Link href="/contact-us" className="an-help-btn"><Send size={16} /> Contact Us</Link>
-            </section>
           </div>
         </div>
       </div>
@@ -233,14 +216,5 @@ function AnnouncementCard({item, expanded, onToggle}: {item: Item; expanded: boo
         <ChevronDown size={20} className={expanded ? 'an-chev open' : 'an-chev'} aria-hidden="true" />
       </button>
     </article>
-  );
-}
-
-function HelpLine({icon: I, children}: {icon: Icon; children: React.ReactNode}) {
-  return (
-    <li>
-      <I size={16} />
-      {children}
-    </li>
   );
 }

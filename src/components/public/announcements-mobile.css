@@ -1,0 +1,57 @@
+/* Announcements on phones only. Desktop, the top header and the bottom bar are untouched. */
+.an-pill>svg,.an-state-icon{display:none}
+
+@media (max-width:768px){
+html body .p5-site .an{background:linear-gradient(180deg,#e6f1ff 0,#f5f9ff 360px)}
+html body .p5-site .an .an-wrap{padding:0 12px;margin:0;max-width:none}
+
+/* Banner card */
+html body .p5-site .an section.an-hero{display:block!important;position:relative;overflow:hidden;margin:10px 12px 0;padding:0;min-height:0!important;height:auto!important;border-radius:20px;box-shadow:0 8px 22px rgba(20,62,130,.1)}
+html body .p5-site .an section.an-hero>.hero-media{display:block;position:absolute;top:0;bottom:0;right:0;left:34%;width:auto;height:auto;aspect-ratio:auto;margin:0;z-index:0}
+.an section.an-hero>.hero-media::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#d0e5fe 0%,rgba(208,229,254,.55) 28%,rgba(208,229,254,0) 60%)}
+html body .p5-site .an section.an-hero>.an-hero-inner{display:block;position:relative;z-index:2;min-height:190px;padding:20px 18px 22px;margin:0}
+html body .p5-site .an .an-hero-inner>*{margin-left:0;margin-right:0}
+html body .p5-site .an .an-hero .an-kicker{display:inline-flex;gap:8px;margin:0 0 14px;padding:6px 12px;border-radius:20px;background:rgba(255,255,255,.85);font-size:11px;letter-spacing:.04em;color:#0b3a9c}
+.an .an-kicker-icon{width:18px;height:18px;background:none}
+html body .p5-site .an .an-hero h1{font-size:clamp(30px,9.4vw,44px);line-height:1.08;margin:0 0 8px}
+html body .p5-site .an .an-hero .an-sub{max-width:230px;font-size:14px;font-weight:500;line-height:1.5;margin:0}
+.an .an-sub::after{content:"";display:block;width:72px;height:4px;margin-top:12px;border-radius:4px;background:#0866e8}
+html body .p5-site .an .an-hero .an-lead{display:none}
+
+/* Filter chips: two per row, so every filter is visible */
+html body .p5-site .an .an-toolbar{flex-direction:column;align-items:stretch;gap:8px;padding:12px 0 10px}
+html body .p5-site .an .an-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible;margin:0;padding:0}
+html body .p5-site .an .an-pill{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:auto;min-height:42px;padding:6px 8px;border-radius:22px;border-color:#dbe7f8;font-size:12px;line-height:1.25;white-space:normal}
+html body .p5-site .an .an-pill:last-child:nth-child(odd){grid-column:1/-1}
+html body .p5-site .an .an-pill.active{background:#0866e8;border-color:#0866e8;color:#fff}
+.an .an-pill>svg{display:block;flex:none}
+html body .p5-site .an .an-search{display:none;width:100%;border-radius:22px}
+.an:has(.an-item,.an-search input:not(:placeholder-shown)) .an-search{display:flex!important}
+
+/* One column: list, pinned, quick links */
+html body .p5-site .an .an-main{grid-template-columns:minmax(0,1fr);gap:10px;padding:0 0 14px}
+html body .p5-site .an .an-list,html body .p5-site .an .an-side{gap:10px}
+html body .p5-site .an .an-state{display:flex;align-items:center;gap:10px;padding:14px;border-radius:14px;background:#e8f2ff;border-color:#d5e6fc;font-size:12.5px;color:#27457f}
+html body .p5-site .an .an-state-error{color:#b42318;background:#fff1f0;border-color:#fbd5d1}
+.an .an-state-icon{display:block;flex:none;color:#0866e8}
+html body .p5-site .an .an-card{padding:14px;border-radius:18px;border-color:#dfeaf8;box-shadow:0 4px 14px rgba(20,62,130,.06)}
+html body .p5-site .an .an-card-head h2{font-size:15.5px}
+html body .p5-site .an .an-card-head p{font-size:12px}
+html body .p5-site .an .an-item{border-radius:16px}
+
+/* Empty pinned card */
+.an .an-card-nopin{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:14px;align-items:center}
+.an .an-card-nopin .an-card-head{display:contents}
+.an .an-card-nopin .an-card-head>svg{grid-row:1/span 2;width:52px;height:52px;padding:14px;border-radius:50%;background:#e3efff}
+.an .an-card-nopin h2{align-self:end}
+html body .p5-site .an .an-card-nopin .an-state{grid-column:2;align-self:start;margin-top:3px;padding:0;border:0;background:none;font-size:12px;color:#64748b}
+
+/* Quick links */
+html body .p5-site .an .an-quick{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html body .p5-site .an .an-quick-btn{height:46px;gap:8px;padding:0 8px 0 10px;border-radius:12px;border-color:#dbe7f8;font-size:12px;font-weight:600}
+}
+
+/* Narrow phones: keep the long title clear of the social icons. */
+@media (max-width:379px){
+html body:has(.an) .pm-top .pm-title{font-size:20px}
+}
