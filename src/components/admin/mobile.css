@@ -116,3 +116,10 @@
   .sa-root .sa-nav{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#3b6bb5 transparent}
   .sa-root .sa-backdrop{touch-action:none}
 }
+
+/* This project's header and pages */
+@media (max-width:850px){
+  .sa-root .sa-actions{display:none}
+  .sa-root .sa-popover{position:fixed;left:12px;right:12px;top:96px;width:auto}
+  .sa-root .ui-row,.sa-root .ui-tabs,.sa-root .ui-actions{flex-wrap:wrap}
+}

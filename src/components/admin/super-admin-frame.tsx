@@ -1,11 +1,12 @@
 'use client';
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Bell,
   CalendarDays,
   ChartNoAxesColumnIncreasing,
+  ChevronDown,
   ClipboardCheck,
   FileText,
   GraduationCap,
@@ -16,6 +17,7 @@ import {
   LogOut,
   Mail,
   Megaphone,
+  Menu,
   Palette,
   ScrollText,
   Search,
@@ -24,6 +26,7 @@ import {
   Trash2,
   Trophy,
   UserCog,
+  UserRound,
   UserRoundCheck,
   Users,
   X,
@@ -31,6 +34,8 @@ import {
 } from 'lucide-react';
 import FitToDesign from './fit-to-design';
 import './super-admin-frame.css';
+import './mobile.css';
+import useTableLabels from './use-table-labels';
 
 type NavItem = { label: string; icon: LucideIcon; href?: string };
 type NavGroup = { title: string; items: NavItem[] };
@@ -111,16 +116,42 @@ export default function SuperAdminFrame({ name, children }: { name?: string; chi
   const [notice, setNotice] = useState('');
   const [notifications, setNotifications] = useState(false);
 
+  const [menu, setMenu] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const logoutDialog = useRef<HTMLDialogElement>(null);
+  // Phone layout: slide-in menu and tables shown as cards.
+  const [drawer, setDrawer] = useState(false);
+  const content = useRef<HTMLElement>(null);
+  useTableLabels(content);
+  useEffect(() => {
+    if (!drawer) return;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const phone = window.matchMedia('(max-width:850px)');
+    const widened = () => { if (!phone.matches) setDrawer(false); };
+    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') setDrawer(false); };
+    phone.addEventListener('change', widened);
+    window.addEventListener('keydown', escape);
+    return () => {
+      document.body.style.overflow = overflow;
+      phone.removeEventListener('change', widened);
+      window.removeEventListener('keydown', escape);
+    };
+  }, [drawer]);
+
   const notify = (item: string) =>
     setNotice(`${item} is a preview. Functionality is scheduled for a later phase; no database operation was performed.`);
 
   async function logout() {
+    setLeaving(true);
     try {
       const r = await fetch('/api/auth/logout', { method: 'POST' });
       if (!r.ok) throw Error();
       router.push('/admin/login');
       router.refresh();
     } catch {
+      logoutDialog.current?.close();
+      setLeaving(false);
       setNotice('Logout failed; please try again.');
     }
   }
@@ -128,7 +159,20 @@ export default function SuperAdminFrame({ name, children }: { name?: string; chi
   return (
     <NoticeContext.Provider value={notify}>
       <div className="sa-root">
-        <aside className="sa-sidebar" aria-label="Super admin navigation">
+        <div className="sa-mobile">
+          <span className="sa-mlogo" aria-hidden="true"><GraduationCap size={28} /></span>
+          <span className="sa-mtitle"><b>School Voting</b><small>Super Admin</small></span>
+          <button type="button" className="sa-mbtn" onClick={() => { setDrawer(false); setNotifications(!notifications); }} aria-label="Notifications" aria-expanded={notifications}>
+            <Bell size={25} />
+          </button>
+          <span className="sa-mdivider" aria-hidden="true" />
+          <button type="button" className="sa-mbtn" onClick={() => { setNotifications(false); setDrawer(!drawer); }} aria-label={drawer ? 'Close menu' : 'Open menu'} aria-expanded={drawer} aria-controls="sa-drawer">
+            {drawer ? <X size={28} /> : <Menu size={28} />}
+          </button>
+        </div>
+        {drawer && <div className="sa-backdrop" onClick={() => setDrawer(false)} aria-hidden="true" />}
+
+        <aside id="sa-drawer" className={`sa-sidebar${drawer ? ' open' : ''}`} aria-label="Super admin navigation">
           <div className="sa-brand">
             <span className="sa-brand-mark">
               <GraduationCap size={20} aria-hidden="true" />
@@ -138,7 +182,7 @@ export default function SuperAdminFrame({ name, children }: { name?: string; chi
               <small>Super Admin</small>
             </span>
           </div>
-          <nav className="sa-nav">
+          <nav className="sa-nav" onClick={() => setDrawer(false)}>
             {NAV.map((group) => (
               <section key={group.title}>
                 <h3>{group.title}</h3>
@@ -169,46 +213,54 @@ export default function SuperAdminFrame({ name, children }: { name?: string; chi
               </section>
             ))}
           </nav>
+          <div className="sa-mfoot">
+            <span>{name || 'Admin'}<small>Super Admin</small></span>
+            <button type="button" onClick={() => { setDrawer(false); logoutDialog.current?.showModal(); }}><LogOut size={17} aria-hidden="true" />Logout</button>
+          </div>
         </aside>
 
         <div className="sa-work">
           <header className="sa-header">
-            <div className="sa-search">
-              <Search size={17} aria-hidden="true" />
-              <input
-                aria-label="Search dashboard"
-                placeholder="Search students, elections, candidates..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              <button type="button" onClick={() => notify('Search')}>
-                Search
+            <form className="sa-search" role="search" onSubmit={(e) => { e.preventDefault(); notify('Search'); }}>
+              <Search size={16} aria-hidden="true" />
+              <input aria-label="Search dashboard" placeholder="Search students, elections, candidates..." value={search} onChange={(e) => setSearch(e.target.value)} />
+              <button type="submit"><Search size={14} aria-hidden="true" />Search</button>
+            </form>
+            <div className="sa-actions">
+              <button type="button" className="sa-bell" onClick={() => { setNotifications(!notifications); setMenu(false); }} aria-label="Notifications" aria-expanded={notifications}>
+                <Bell size={17} />
+                <i aria-hidden="true" />
+              </button>
+              <button type="button" className="sa-profile" onClick={() => { setMenu(!menu); setNotifications(false); }} aria-label="Account menu" aria-expanded={menu}>
+                <span className="sa-avatar"><UserRound size={16} aria-hidden="true" /></span>
+                <span className="sa-user">{name || 'Admin'}<small>Super Admin</small></span>
+                <ChevronDown size={15} aria-hidden="true" />
               </button>
             </div>
-            <button
-              type="button"
-              className="sa-icon-btn"
-              onClick={() => setNotifications(!notifications)}
-              aria-label="Notifications"
-            >
-              <Bell size={20} />
-            </button>
-            {name && (
-              <span className="sa-user">
-                {name}
-                <small>Super Admin</small>
-              </span>
-            )}
-            <button type="button" className="sa-icon-btn" onClick={logout} aria-label="Logout">
-              <LogOut size={19} />
-            </button>
             {notifications && <div className="sa-popover">Sample notifications only.</div>}
+            {menu && (
+              <div className="sa-popover sa-menu">
+                <button type="button" onClick={() => { setMenu(false); logoutDialog.current?.showModal(); }}>
+                  <LogOut size={15} aria-hidden="true" />Logout
+                </button>
+              </div>
+            )}
           </header>
 
-          <main className="sa-content">
+          <main className="sa-content" ref={content}>
             <FitToDesign>{children}</FitToDesign>
           </main>
         </div>
+
+        <dialog ref={logoutDialog} className="sa-modal" aria-labelledby="sa-logout-title">
+          <span><LogOut size={22} aria-hidden="true" /></span>
+          <h2 id="sa-logout-title">Log out?</h2>
+          <p>You will need to sign in again to use the admin page.</p>
+          <div>
+            <button type="button" autoFocus onClick={() => logoutDialog.current?.close()}>Cancel</button>
+            <button type="button" className="yes" disabled={leaving} onClick={logout}>{leaving ? 'Logging out...' : 'Yes, log out'}</button>
+          </div>
+        </dialog>
 
         {notice && (
           <div className="sa-toast" role="status">
