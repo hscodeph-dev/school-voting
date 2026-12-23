@@ -33,3 +33,9 @@
 .svf-links a{color:#0866f5}
 .svf-small{color:#647a9b;font-size:12px}
 @media (max-width:420px){.svf-steps li{font-size:10px}.svf-code{letter-spacing:.35em}}
+.svf-modal{margin:auto;width:min(92vw,400px);border:0;border-radius:16px;padding:26px;text-align:center;color:#092b68;box-shadow:0 24px 60px #05184040}
+.svf-modal::backdrop{background:#061a3d99}
+.svf-modal h2{margin:0 0 8px;font-size:21px}
+.svf-modal p{margin:8px 0;line-height:1.5;overflow-wrap:anywhere}
+.svf-modal .svf-modal-election{background:#eaf4ff;border:1px solid #c6dcf7;border-radius:10px;padding:14px;font-size:20px;font-weight:800;color:#0866f5}
+.svf-modal .svf-row{margin-top:18px}

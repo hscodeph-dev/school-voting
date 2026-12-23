@@ -1,0 +1,14 @@
+.ld{width:min(380px,calc(100vw - 32px));margin:auto;padding:0;border:0;border-radius:18px;background:#fff;color:#435477;box-shadow:0 24px 60px rgba(8,30,75,.35);font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif}
+.ld::backdrop{background:rgba(3,18,52,.55);backdrop-filter:blur(3px)}
+.ld-body{padding:26px 24px 22px;text-align:center}
+.ld-icon{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#fdecec;color:#d92d20}
+.ld h2{margin:14px 0 6px;font-size:20px;font-weight:800;color:#101f45}
+.ld p{margin:0;font-size:14px;line-height:1.5}
+.ld-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+.ld-actions button{height:44px;border-radius:10px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.ld-actions button:disabled{opacity:.6;cursor:default}
+.ld-actions button:focus-visible{outline:3px solid #7aa7f5;outline-offset:2px}
+.ld-cancel{border:1px solid #c9d6ef;background:#fff;color:#101f45}
+.ld-cancel:hover{background:#f4f8ff}
+.ld-confirm{border:0;background:#d92d20;color:#fff}
+.ld-confirm:hover{background:#b42318}

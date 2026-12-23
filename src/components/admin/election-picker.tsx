@@ -14,7 +14,8 @@ export function useElections(statuses?: string) {
       if (!r.ok) { setError(r.error); return; }
       const found = (r.data.elections as Election[]).filter((e) => !statuses || statuses.split(',').includes(e.status));
       setList(found);
-      setId(found[0]?.id ?? '');
+      const wanted = new URLSearchParams(window.location.search).get('election');
+      setId(found.find((e) => e.id === wanted)?.id ?? found[0]?.id ?? '');
     });
   }, [statuses]);
   return { list, id, setId, error, current: list.find((e) => e.id === id) };

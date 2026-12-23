@@ -1,0 +1,45 @@
+/* Desktop admin header. The phone header is in mobile.css. */
+.sa-button-icon{display:none}
+
+@media (min-width:851px){
+  .sa-root .sa-header{gap:clamp(12px,1.2vw,18px);min-height:66px;padding:10px clamp(16px,1.8vw,26px);background:#f8faff;border-bottom:1px solid #e3ebf9;font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif}
+
+  /* Search */
+  .sa-root .sa-search{flex:1;max-width:none;height:44px;gap:10px;padding:4px 4px 4px 18px;border:1px solid #dbe3f4;border-radius:999px;background:#fbfcff;box-shadow:0 6px 18px rgba(30,58,120,.09);color:#5b6784}
+  .sa-root .sa-search:focus-within{border-color:#8fb4f7;box-shadow:0 0 0 4px rgba(8,102,245,.12)}
+  .sa-root .sa-search-icon{width:18px;height:18px;flex:0 0 18px}
+  .sa-root .sa-search input{font-size:14px;text-overflow:ellipsis;color:#101f45}
+  .sa-root .sa-search input::placeholder{color:#66708c}
+  .sa-root .sa-search button{display:inline-flex;align-items:center;gap:8px;align-self:stretch;padding:0 20px;border-radius:999px;font-size:13px;background:#0b5ee8;box-shadow:0 6px 14px rgba(11,94,232,.28)}
+  .sa-root .sa-search button:hover{background:#0950cc}
+  .sa-root .sa-button-icon{display:block;width:16px;height:16px}
+
+  /* Divider and bell */
+  .sa-root .sa-bell{position:relative;width:42px;height:42px;flex:0 0 42px;margin-left:clamp(12px,1.2vw,18px);border:1px solid #dfe6f5;border-radius:50%;background:#fbfcff;color:#1c2a4d;box-shadow:0 4px 12px rgba(30,58,120,.08)}
+  .sa-root .sa-bell::before{content:"";position:absolute;left:calc(-1 * clamp(12px,1.2vw,18px) - 1px);top:-2px;bottom:-2px;width:1px;background:#d8e0f0}
+  .sa-root .sa-bell svg{width:20px;height:20px}
+  .sa-root .sa-bell .sa-dot{top:1px;right:1px;width:10px;height:10px;background:#f02d4a}
+
+  /* Account */
+  .sa-account{position:relative;flex:0 0 auto}
+  .sa-root .sa-account-btn{display:flex;align-items:center;gap:10px;height:46px;min-width:170px;padding:0 14px 0 7px;border:1px solid #dfe6f5;border-radius:999px;background:#fbfcff;box-shadow:0 4px 14px rgba(30,58,120,.09);text-align:left;color:#1c2a4d}
+  .sa-avatar{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border-radius:50%;background:#0b5ee8;color:#fff}
+  .sa-account-name{flex:1;min-width:0}
+  .sa-account-name b{display:block;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#0c1838}
+  .sa-account-name small{display:block;font-size:11px;color:#66708c}
+  .sa-chevron{flex:0 0 auto;transition:transform .15s}
+  .sa-root .sa-account-btn[aria-expanded="true"] .sa-chevron{transform:rotate(180deg)}
+  .sa-account-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:100%;padding:8px;border:1px solid #dbe3f4;border-radius:16px;background:#fff;box-shadow:0 14px 32px rgba(18,50,106,.16)}
+  .sa-root .sa-account-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:0;border-radius:10px;background:transparent;color:#b42318;font-size:14px;font-weight:700}
+  .sa-root .sa-account-menu button:hover{background:#fff1f1}
+  .sa-root .sa-header button:focus-visible{outline:3px solid #7aa7f5;outline-offset:2px}
+  .sa-root .sa-popover{top:64px;right:clamp(16px,2.2vw,34px)}
+}
+
+/* Narrower desktops: keep the search box usable */
+@media (min-width:851px) and (max-width:1150px){
+  .sa-root .sa-account-btn{min-width:0;gap:6px;padding:0 10px 0 6px}
+  .sa-root .sa-account-name{display:none}
+  .sa-root .sa-search button{padding:0 16px}
+}
+@media (max-width:850px){ .sa-account{display:none} }

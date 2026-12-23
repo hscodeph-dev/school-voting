@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 
 type Election = { id: string; title: string };
@@ -22,8 +22,20 @@ export default function VerifyForm({ elections, defaultElection }: { elections: 
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  async function submit(e: FormEvent) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const chosen = elections.find((el) => el.id === election)?.title ?? '';
+
+  // Step 1: the button only asks the student to check the election.
+  function ask(e: FormEvent) {
     e.preventDefault();
+    if (busy || !election || studentId.trim().length < 3) return;
+    setError('');
+    dialog.current?.showModal();
+  }
+
+  // Step 2: runs only after the student confirms.
+  async function proceed() {
+    dialog.current?.close();
     setBusy(true); setError('');
     try {
       const res = await fetch('/api/student/verify-id', {
@@ -42,7 +54,8 @@ export default function VerifyForm({ elections, defaultElection }: { elections: 
   }
 
   return (
-    <form className="svf-form" onSubmit={submit} noValidate>
+    <>
+    <form className="svf-form" onSubmit={ask} noValidate>
       <label>
         Election
         <select value={election} onChange={(e) => setElection(e.target.value)} required>
@@ -59,5 +72,16 @@ export default function VerifyForm({ elections, defaultElection }: { elections: 
       </button>
       <p className="svf-err" role="alert">{error}</p>
     </form>
+    <dialog ref={dialog} className="svf-modal" aria-labelledby="svf-modal-title">
+      <h2 id="svf-modal-title">Is this the right election?</h2>
+      <p>You are about to verify for:</p>
+      <p className="svf-modal-election">{chosen}</p>
+      <p>Student ID: <b>{studentId.trim()}</b></p>
+      <div className="svf-row">
+        <button type="button" className="svf-btn" onClick={proceed}>Yes, continue</button>
+        <button type="button" className="svf-btn alt" autoFocus onClick={() => dialog.current?.close()}>No, change election</button>
+      </div>
+    </dialog>
+    </>
   );
 }
