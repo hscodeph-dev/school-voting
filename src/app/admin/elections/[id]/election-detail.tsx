@@ -1,10 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- JSON from our own validated routes */
 'use client';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { api, upload, STATUS_LABEL, NEXT } from '@/components/admin/api';
+import {
+  ArrowDown, ArrowLeft, ArrowUp, BadgeCheck, CalendarDays, ChartNoAxesColumnIncreasing, ImageIcon, ListOrdered,
+  Settings2, ShieldCheck, SlidersHorizontal, UserCheck, UserCog, UserPlus, Users, Vote, type LucideIcon,
+} from 'lucide-react';
 import VotingStatusPanel from './voting-status-panel';
 import ResultsPanel from './results-panel';
+import '../../students/student-management.css';
 import './election-detail.css';
 
 type Election = { id: string; title: string; description: string; category: string; school_year: string; status: string; starts_at: string; ends_at: string; results_visibility: string; eligibility_rule: any; banner_url: string | null; voting_rules: Record<string, boolean> | null };
@@ -16,12 +21,27 @@ type Org = { id: string; full_name: string; username: string; account_active: bo
 const CATS = ['student_council', 'classroom', 'grade_level', 'club', 'organization', 'custom'];
 const toLocal = (iso: string) => { const d = new Date(iso); const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 
-function Stat({ label, value, hint }: { label: string; value: number | string; hint?: string }) {
+function Stat({ label, value, hint, icon: Icon, tone }: { label: string; value: number | string; hint?: string; icon: LucideIcon; tone: string }) {
   return (
     <div className="ed-stat">
-      <small>{label}</small>
-      <strong>{value}</strong>
-      {hint && <span>{hint}</span>}
+      <span className={`ed-stat-icon ${tone}`} aria-hidden="true"><Icon size={24} /></span>
+      <div>
+        <strong>{value}</strong>
+        <small>{label}</small>
+        {hint && <span>{hint}</span>}
+      </div>
+    </div>
+  );
+}
+
+function Head({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
+  return (
+    <div className="ed-head">
+      <span className="ed-head-icon" aria-hidden="true"><Icon size={22} /></span>
+      <div>
+        <h2>{title}</h2>
+        <p>{children}</p>
+      </div>
     </div>
   );
 }
@@ -33,6 +53,7 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
   const [orgs, setOrgs] = useState<Org[]>([]);
   const [orgEditPerm, setOrgEditPerm] = useState(false);
   const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
+  const [tab, setTab] = useState('');
   const [reason, setReason] = useState('');
   const [tick, setTick] = useState(0);
   const refresh = () => setTick((t) => t + 1);
@@ -197,31 +218,44 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
   if (!d) return <p className="ed-loading">Loading…</p>;
   const e = d.election; const p = d.permissions; const actions = NEXT[e.status] ?? [];
   const stats = d.stats;
+  const voting = ['ongoing', 'paused', 'completed'].includes(e.status);
+  const current = tab || (voting ? 'voting' : 'details');
+  const tabs: { key: string; label: string; icon: LucideIcon }[] = [
+    ...(voting ? [{ key: 'voting', label: 'Voting & results', icon: ChartNoAxesColumnIncreasing }] : []),
+    { key: 'details', label: 'Details', icon: Settings2 },
+    { key: 'positions', label: `Positions (${pos.length})`, icon: ListOrdered },
+    { key: 'candidates', label: `Candidates (${cands.length})`, icon: Users },
+    { key: 'access', label: p.lifecycle ? 'Voters & organizers' : 'Voters', icon: UserCheck },
+  ];
 
   return (
-    <div className="ed-page">
-      <header className="ed-hero">
-        <div className="ed-title">
-          <Link href={base} className="ed-back">← All elections</Link>
+    <div className="sm-page ed-page">
+      <Link href={base} className="ed-back"><ArrowLeft size={16} aria-hidden="true" /> All elections</Link>
+      <header className="sm-header">
+        <span className="sm-header-icon" aria-hidden="true"><Vote size={36} /></span>
+        <div>
           <h1>{e.title}</h1>
           <div className="ed-meta">
             <span className={`ed-status s-${e.status}`}>{STATUS_LABEL[e.status]}</span>
-            <span>{e.category.replace(/_/g, ' ')}</span>
-            <span className="ed-dot">·</span>
-            <span>{e.school_year || 'School year not set'}</span>
-            <span className="ed-dot">·</span>
-            <span>{new Date(e.starts_at).toLocaleString()} to {new Date(e.ends_at).toLocaleString()}</span>
+            <span className="ed-chip">{e.category.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}</span>
+            <span className="ed-chip">{e.school_year || 'School year not set'}</span>
+            <span className="ed-chip"><CalendarDays size={14} aria-hidden="true" /> {new Date(e.starts_at).toLocaleString()} to {new Date(e.ends_at).toLocaleString()}</span>
           </div>
         </div>
-        {p.lifecycle && actions.length > 0 && (
+        <span className="sm-dots" aria-hidden="true" />
+      </header>
+
+      {p.lifecycle && actions.length > 0 && (
+        <section className="ed-card ed-controls">
+          <Head icon={SlidersHorizontal} title="Election controls">A reason is required to pause, cancel or close an election, and to disqualify a candidate.</Head>
           <div className="ed-actionbar">
-            <input className="ed-input ed-reason" placeholder="Reason (required for pause, cancel, close)" value={reason} onChange={(x) => setReason(x.target.value)} aria-label="Reason" />
+            <input className="ed-input ed-reason" placeholder="Reason" value={reason} onChange={(x) => setReason(x.target.value)} aria-label="Reason" />
             {actions.map((a) => (
-              <button key={a.to} type="button" className={`ed-btn ${a.to === 'cancelled' ? 'danger' : 'ghost'}`} onClick={() => transition(a.to, a.needsReason)}>{a.label}</button>
+              <button key={a.to} type="button" className={`ed-btn ${a.to === 'cancelled' ? 'danger' : ''}`} onClick={() => transition(a.to, a.needsReason)}>{a.label}</button>
             ))}
           </div>
-        )}
-      </header>
+        </section>
+      )}
 
       {e.status === 'draft' && d.problems.length > 0 && (
         <div role="alert" className="ed-alert warn">
@@ -234,20 +268,31 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
       {err && <div role="alert" className="ed-alert err">{err}</div>}
 
       <section className="ed-stats">
-        <Stat label="Positions" value={stats?.positions ?? pos.length} />
-        <Stat label="Candidates" value={stats?.candidates.total ?? cands.length} hint={`${stats?.candidates.approved ?? 0} approved · ${stats?.candidates.pending ?? 0} pending`} />
-        <Stat label="Eligible students" value={stats?.eligible ?? 0} />
-        <Stat label="Voted" value={stats?.voted ?? 0} />
+        <Stat label="Positions" value={stats?.positions ?? pos.length} icon={ListOrdered} tone="blue" />
+        <Stat label="Candidates" value={stats?.candidates.total ?? cands.length} hint={`${stats?.candidates.approved ?? 0} approved · ${stats?.candidates.pending ?? 0} pending`} icon={Users} tone="violet" />
+        <Stat label="Eligible students" value={stats?.eligible ?? 0} icon={UserCheck} tone="amber" />
+        <Stat label="Voted" value={stats?.voted ?? 0} icon={BadgeCheck} tone="green" />
       </section>
 
-      {p.students && ['ongoing', 'paused', 'completed'].includes(e.status) && <VotingStatusPanel electionId={id} />}
-      {['ongoing', 'paused', 'completed'].includes(e.status) && <ResultsPanel electionId={id} />}
+      <nav className="ed-tabs" aria-label="Election sections">
+        {tabs.map(({ key, label, icon: Icon }) => (
+          <button key={key} type="button" className="ed-tab" aria-pressed={current === key} onClick={() => setTab(key)}>
+            <Icon size={17} aria-hidden="true" />
+            {label}
+          </button>
+        ))}
+      </nav>
 
-      <div className="ed-grid">
-        <div className="ed-col">
+      {voting && (
+        <div hidden={current !== 'voting'}>
+          {p.students && <VotingStatusPanel electionId={id} />}
+          <ResultsPanel electionId={id} />
+        </div>
+      )}
+
+      <div className="ed-grid" hidden={current !== 'details'}>
           <section className="ed-card">
-            <h2>Election details</h2>
-            <p className="ed-sub">Draft and scheduled elections can be edited. The server decides which fields are allowed.</p>
+            <Head icon={Settings2} title="Election details">Draft and scheduled elections can be edited. The server decides which fields are allowed.</Head>
             {p.edit ? (
               <form onSubmit={saveElection}>
                 <div className="ed-form-grid">
@@ -296,8 +341,23 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
           </section>
 
           <section className="ed-card">
-            <h2>Positions</h2>
-            <p className="ed-sub">Voters choose from these positions, in this order.</p>
+            <Head icon={ImageIcon} title="Banner image">Shown at the top of the public election page.</Head>
+            {e.banner_url && <img src={e.banner_url} alt="Election banner" className="ed-banner" />}
+            {p.edit ? (
+              <>
+                <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Banner image file" className="ed-file" onChange={(x) => setBanner(x.target.files?.[0])} />
+                <div className="ed-actions ed-banner-actions">
+                  <button type="button" className="ed-btn sm" onClick={uploadBanner} disabled={!banner}>Upload banner</button>
+                  {e.banner_url && <button type="button" className="ed-btn danger sm" onClick={removeBanner}>Remove banner</button>}
+                </div>
+                <small className="ed-muted">JPG, PNG or WebP, up to 3 MB.</small>
+              </>
+            ) : !e.banner_url && <p className="ed-muted">No banner uploaded.</p>}
+          </section>
+      </div>
+
+          <section className="ed-card" hidden={current !== 'positions'}>
+            <Head icon={ListOrdered} title="Positions">Voters choose from these positions, in this order.</Head>
             {pos.length === 0 && <p className="ed-muted">No positions yet.</p>}
             {pos.map((x, i) => (
               <div key={x.id} className="ed-row">
@@ -319,8 +379,8 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
                     </div>
                     {editable && p.edit && (
                       <div className="ed-actions">
-                        <button type="button" className="ed-btn ghost sm" onClick={() => movePosition(i, -1)} aria-label={`Move ${x.title} up`}>↑</button>
-                        <button type="button" className="ed-btn ghost sm" onClick={() => movePosition(i, 1)} aria-label={`Move ${x.title} down`}>↓</button>
+                        <button type="button" className="ed-btn ghost sm" onClick={() => movePosition(i, -1)} aria-label={`Move ${x.title} up`}><ArrowUp size={15} /></button>
+                        <button type="button" className="ed-btn ghost sm" onClick={() => movePosition(i, 1)} aria-label={`Move ${x.title} down`}><ArrowDown size={15} /></button>
                         <button type="button" className="ed-btn ghost sm" onClick={() => { setEditPos(x.id); setPEdit({ title: x.title, min_selections: x.min_selections, max_selections: x.max_selections, allow_abstain: x.allow_abstain }); }}>Edit</button>
                         <button type="button" className="ed-btn danger sm" onClick={() => delPosition(x.id)}>Delete</button>
                       </div>
@@ -340,9 +400,8 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
             )}
           </section>
 
-          <section className="ed-card">
-            <h2>Candidates</h2>
-            <p className="ed-sub">Only approved candidates appear publicly. Use the reason box at the top to disqualify a candidate.</p>
+          <section className="ed-card" hidden={current !== 'candidates'}>
+            <Head icon={Users} title="Candidates">Only approved candidates appear publicly. Use the reason box under Election controls to disqualify a candidate.</Head>
             {cands.length === 0 && <p className="ed-muted">No candidates yet.</p>}
             {cands.map((c) => (
               <div key={c.id} className="ed-cand">
@@ -404,7 +463,7 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
               </div>))}
             {p.candidates && editable && pos.length > 0 && (
               <form onSubmit={addCandidate} className="ed-add-cand">
-                <h3>Add candidate</h3>
+                <h3><UserPlus size={18} aria-hidden="true" /> Add candidate</h3>
                 <div className="ed-form-grid">
                   <input className="ed-input" required min={1} type="number" value={cNum} onChange={(x) => setCNum(Number(x.target.value))} aria-label="Candidate number" />
                   <input className="ed-input" required minLength={2} maxLength={160} placeholder="Full name" value={cName} onChange={(x) => setCName(x.target.value)} />
@@ -417,29 +476,11 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
               </form>)}
             <small className="ed-muted">Archived candidates are kept for records and cannot be edited.</small>
           </section>
-        </div>
 
-        <aside className="ed-col">
-          <section className="ed-card">
-            <h2>Banner image</h2>
-            <p className="ed-sub">Shown at the top of the public election page.</p>
-            {e.banner_url && <img src={e.banner_url} alt="Election banner" className="ed-banner" />}
-            {p.edit ? (
-              <>
-                <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Banner image file" className="ed-file" onChange={(x) => setBanner(x.target.files?.[0])} />
-                <div className="ed-actions ed-banner-actions">
-                  <button type="button" className="ed-btn sm" onClick={uploadBanner} disabled={!banner}>Upload banner</button>
-                  {e.banner_url && <button type="button" className="ed-btn danger sm" onClick={removeBanner}>Remove banner</button>}
-                </div>
-                <small className="ed-muted">JPG, PNG or WebP, up to 3 MB.</small>
-              </>
-            ) : !e.banner_url && <p className="ed-muted">No banner uploaded.</p>}
-          </section>
-
+      <div className="ed-grid even" hidden={current !== 'access'}>
           {p.lifecycle && (
             <section className="ed-card">
-              <h2>Organizers</h2>
-              <p className="ed-sub">Organizers can never change election status or eligibility rules.</p>
+              <Head icon={UserCog} title="Organizers">Organizers can never change election status or eligibility rules.</Head>
               <label className="ed-check ed-check-block">
                 <input type="checkbox" checked={orgEditPerm} onChange={(x) => toggleOrgEdit(x.target.checked)} /> Assigned organizers may edit this school&apos;s election details (off by default)
               </label>
@@ -458,8 +499,7 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
           )}
 
           <section className="ed-card">
-            <h2>Eligible students</h2>
-            <p className="ed-sub">Eligible: <strong>{d.stats?.eligible ?? 0}</strong> · Current rule: {e.eligibility_rule?.mode ?? 'not set'}</p>
+            <Head icon={ShieldCheck} title="Eligible students">Eligible: <strong>{d.stats?.eligible ?? 0}</strong>. Current rule: {e.eligibility_rule?.mode ?? 'not set'}.</Head>
             {p.eligibility && editable && (
               <div className="ed-eligibility">
                 <select className="ed-input" value={rule} onChange={(x) => setRule(x.target.value as any)} aria-label="Eligibility rule">
@@ -474,7 +514,6 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
                 <small className="ed-muted">Applying never removes students who have already voted.</small>
               </div>)}
           </section>
-        </aside>
       </div>
     </div>
   );

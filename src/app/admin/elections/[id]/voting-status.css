@@ -1,7 +1,7 @@
 /* Voting status panel (who voted, who failed). Shared by the Super Admin and organizer election pages. */
-.vs-card{background:#fff;border:1px solid #DCE5F5;border-radius:16px;padding:22px 24px;box-shadow:0 10px 28px rgba(18,50,106,.06);margin-bottom:20px;min-width:0}
+.vs-card{background:#fff;border:1px solid #DCE5F5;border-radius:16px;padding:22px 24px;box-shadow:0 10px 28px rgba(18,50,106,.08);margin-bottom:18px;min-width:0}
 .vs-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
-.vs-head h2{margin:0;font-size:18px;font-weight:700;color:#101F45}
+.vs-head h2{margin:0;font-size:20px;font-weight:700;color:#101F45}
 .vs-sub{margin:4px 0 0;font-size:14px;color:#71809D}
 .vs-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:18px 0 14px}
 .vs-tile{border:1px solid #DCE5F5;border-radius:12px;padding:12px 14px;background:#F8FAFF}
@@ -20,7 +20,7 @@
 .vs-search{flex:1;min-width:200px;max-width:320px;margin-left:auto}
 .vs-wrap{overflow-x:auto;border:1px solid #DCE5F5;border-radius:12px}
 .vs-table{width:100%;border-collapse:collapse;min-width:680px}
-.vs-table th{background:#EAF0FB;color:#101F45;font-size:12px;letter-spacing:.4px;text-transform:uppercase;text-align:left;padding:11px 14px}
+.vs-table th{background:#EEF3FB;color:#0F2A5C;font-weight:700;font-size:12px;letter-spacing:.4px;text-transform:uppercase;text-align:left;padding:11px 14px}
 .vs-table td{padding:12px 14px;border-top:1px solid #E4ECF8;color:#101F45;vertical-align:middle;font-size:14px}
 .vs-table td small{display:block;color:#71809D;margin-top:2px;font-size:12px}
 .vs-badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}

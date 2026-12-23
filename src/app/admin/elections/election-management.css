@@ -1,81 +1,29 @@
-/* Elections list. Clean, professional layout; colors follow the admin design system. */
+/* Elections page extras. The base look comes from student-management.css (.sm-*). */
+.em-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-bottom:18px}
+.em-stat{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid var(--sm-border);border-radius:16px;padding:18px 20px;box-shadow:0 10px 28px rgba(18,50,106,.08)}
+.em-stat-icon{width:52px;height:52px;flex:0 0 52px;border-radius:14px;display:grid;place-items:center}
+.em-stat-icon.blue{background:#E8F1FF;color:#0B57D0}
+.em-stat-icon.green{background:#DDF7EC;color:#067647}
+.em-stat-icon.violet{background:#F1ECFF;color:#5B3BB0}
+.em-stat-icon.amber{background:#FEF3C7;color:#B45309}
+.em-stat strong{display:block;font-size:28px;line-height:1.1;color:var(--sm-heading)}
+.em-stat div span{display:block;margin-top:2px;font-size:14px}
 
-.em-page{
-  width:100%;
-  padding:28px 24px 40px;
-  min-height:100%;
-  background:#F4F7FF;
-  color:#435477;
-  font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;
-  font-size:14px;
-  display:flex;
-  flex-direction:column;
-  gap:20px;
-}
-.em-page *{box-sizing:border-box}
-.em-page h1,.em-page h2,.em-page p{margin:0}
-.em-page button{font-family:inherit;cursor:pointer}
-.em-page button:disabled{cursor:not-allowed;opacity:.5}
-.em-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sm-form.em-form{grid-template-columns:repeat(5,minmax(0,1fr))}
+.em-wide{grid-column:span 2}
+.em-form-actions{grid-column:1 / -1;justify-self:end;display:flex;gap:12px}
 
-/* Header */
-.em-header h1{font-size:32px;font-weight:800;color:#101F45;letter-spacing:-.4px;line-height:1.15}
-.em-header p{margin-top:6px;font-size:15px;color:#52607C}
+.em-filter{width:200px;flex:0 0 200px}
+.em-filter .sm-input{padding-left:40px}
+.em-filter-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#7b8aa6;pointer-events:none}
 
-/* Stats */
-.em-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.em-stat{background:#fff;border:1px solid #DCE5F5;border-radius:14px;padding:18px 20px;box-shadow:0 6px 18px rgba(18,50,106,.05)}
-.em-stat small{display:block;font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#71809D}
-.em-stat strong{display:block;margin-top:6px;font-size:28px;font-weight:800;color:#101F45}
+.em-date{display:block;color:var(--sm-heading);white-space:nowrap}
+.em-time{display:block;margin-top:2px;font-size:13px;color:var(--sm-muted)}
+.sm-edit.em-manage{text-decoration:none}
 
-/* Cards */
-.em-card{background:#fff;border:1px solid #DCE5F5;border-radius:16px;padding:22px 24px;box-shadow:0 10px 28px rgba(18,50,106,.06);min-width:0}
-.em-card h2{font-size:18px;font-weight:700;color:#101F45}
-.em-card-head{margin-bottom:18px}
-.em-card-head p{margin-top:4px;font-size:14px;color:#71809D}
-.em-list-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
-.em-count{font-size:14px;font-weight:500;color:#71809D}
-
-/* Form */
-.em-form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:16px;align-items:end}
-.em-field{display:flex;flex-direction:column;gap:6px;min-width:0}
-.em-field > span{font-size:13px;font-weight:600;color:#101F45}
-.em-form-action{display:flex}
-.em-input{width:100%;height:44px;padding:0 12px;border:1px solid #C9D7EE;border-radius:10px;background:#fff;color:#101F45;font:inherit;font-size:14px;outline:none}
-.em-input::placeholder{color:#8B98B3}
-.em-input:focus{border-color:#0B57D0;box-shadow:0 0 0 3px rgba(11,87,208,.15)}
-.em-btn{height:44px;padding:0 22px;border:0;border-radius:10px;background:linear-gradient(180deg,#1464e0 0%,#0B57D0 100%);color:#fff;font-size:14px;font-weight:700;box-shadow:0 8px 18px rgba(11,87,208,.22);white-space:nowrap}
-.em-btn:hover:not(:disabled){box-shadow:0 12px 22px rgba(11,87,208,.3)}
-.em-alert{margin-top:14px;padding:12px 16px;border-radius:10px;font-size:14px}
-.em-alert.err{background:#FDECEC;color:#B42318}
-.em-alert.ok{background:#DDF7EC;color:#067647}
-
-/* Toolbar */
-.em-toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-.em-search{position:relative;width:320px}
-.em-select{width:220px}
-
-/* Status pills */
-.em-status{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
-.em-status.s-draft,.em-status.s-archived{background:#EEF2F7;color:#42566F}
-.em-status.s-scheduled{background:#E8F1FF;color:#0B57D0}
-.em-status.s-ongoing{background:#DDF7EC;color:#067647}
-.em-status.s-paused{background:#FEF3C7;color:#B45309}
-.em-status.s-completed{background:#F1ECFF;color:#5B3BB0}
-.em-status.s-cancelled{background:#FEE2E2;color:#B42318}
-
-/* Table */
-.em-table-wrap{overflow-x:auto;border:1px solid #DCE5F5;border-radius:12px}
-.em-table{width:100%;border-collapse:collapse;font-size:14px}
-.em-table thead th{background:#EEF3FB;color:#0F2A5C;font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;text-align:left;padding:14px 18px;white-space:nowrap}
-.em-table tbody td{padding:16px 18px;border-top:1px solid #E7EEF9;color:#435477;vertical-align:middle}
-.em-table tbody tr:first-child td{border-top:0}
-.em-table tbody tr:hover td{background:#F8FBFF}
-.em-name{display:block;font-size:15px;color:#101F45}
-.em-sub{display:block;margin-top:3px;font-size:13px;color:#71809D;text-transform:capitalize}
-.em-window{color:#101F45;white-space:nowrap}
-.em-col-status{white-space:nowrap}
-.em-col-action{width:1%;white-space:nowrap;text-align:right}
-.em-manage{display:inline-flex;align-items:center;height:36px;padding:0 14px;border:1.5px solid #0B57D0;border-radius:8px;color:#0B57D0;font-weight:700;font-size:13px;text-decoration:none;white-space:nowrap}
-.em-manage:hover{background:#EAF2FF}
-.em-empty{padding:24px;text-align:center;color:#71809D;background:#FBFCFE;border:1px dashed #DCE5F5;border-radius:12px}
+.sm-badge.em-s-draft,.sm-badge.em-s-archived{background:#EEF2F7;color:#42566F}
+.sm-badge.em-s-scheduled{background:#E8F1FF;color:#0B57D0}
+.sm-badge.em-s-ongoing{background:#DDF7EC;color:#067647}
+.sm-badge.em-s-paused{background:#FEF3C7;color:#B45309}
+.sm-badge.em-s-completed{background:#F1ECFF;color:#5B3BB0}
+.sm-badge.em-s-cancelled{background:#FDECEC;color:#B42318}

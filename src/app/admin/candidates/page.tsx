@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import AdminShell from '@/components/admin/admin-shell';
+import SuperAdminFrame from '@/components/admin/super-admin-frame';
 import { activeRole } from '@/lib/auth-server';
 import CandidateList from './candidate-list';
 
@@ -10,8 +10,8 @@ export default async function Page() {
   try { role = await activeRole('admin'); } catch { /* signed out */ }
   if (!role) redirect('/admin/login');
   return (
-    <AdminShell title="Candidates" name={role.profile.full_name}>
+    <SuperAdminFrame name={role.profile.full_name}>
       <CandidateList />
-    </AdminShell>
+    </SuperAdminFrame>
   );
 }
