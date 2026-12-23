@@ -1,0 +1,31 @@
+/* Phone view of the FAQ only. Desktop uses faq-page.css. */
+.fq-num,.fq-links{display:none}
+@media (max-width:768px){
+  .fq{background:linear-gradient(165deg,#e3f0ff 0%,#f7faff 30%,#f7faff 70%,#dcecff 100%);padding-bottom:20px}
+  .fq-wrap{padding:0 12px}
+  .fq-hero{background:none;padding-top:12px}
+  .fq-hero-inner{position:relative;overflow:hidden;min-height:0;margin:0 12px;padding:20px 16px;gap:10px;border-radius:22px;background:linear-gradient(125deg,#0448c4,#0b7bff);box-shadow:0 10px 24px rgba(8,90,220,.25)}
+  .fq-hero h1{font-size:23px;line-height:1.2}
+  .fq-hero p{margin-top:8px;font-size:12.5px}
+  .fq-bubbles{display:flex}
+  .fq-bubbles>span{width:52px;height:46px;border-radius:16px;font-size:30px;background:#fff}
+  .fq-bubbles>span+span{width:36px;height:30px;margin:0 0 -14px -10px;border-radius:11px;background:#8cc2ff;color:#fff}
+  .fq-bubbles>span+span svg{width:20px;height:20px}
+  .fq-body{margin-top:14px;gap:0}
+  .fq-body>.ps-side{display:none}
+  .fq-main{grid-template-columns:minmax(0,1fr);gap:10px;padding:0;border:0;background:none}
+  .fq-group{border-color:#cfe0fb;border-radius:18px;background:#fff;box-shadow:0 4px 14px rgba(30,80,170,.08)}
+  .fq-group button{min-height:56px;gap:12px;padding:12px 14px;font-size:15px;color:#0a1f6b;background:#dbe9ff}
+  .fq-group button>svg{flex:none;color:#0b4fc4}
+  .fq-group.open button{background:#d3e5ff}
+  .fq-group>div{padding:2px 14px}
+  .fq-item{grid-template-columns:30px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid #e1eafa}
+  .fq-item:last-child{border-bottom:0}
+  .fq-q{width:30px;height:30px;border-radius:50%;background:#0b72f5;color:#fff;font-size:13px}
+  .fq-letter{display:none}
+  .fq-num{display:inline}
+  .fq-item h3{margin:3px 0 6px;font-size:14px;line-height:1.4;color:#0a1f6b}
+  .fq-item p{padding:0;background:none;font-size:13px;line-height:1.6;color:#3d4d78}
+  .fq-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin:4px 0 0;font-size:13px;font-weight:700}
+  .fq-links a{color:#0a55cc}
+}

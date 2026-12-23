@@ -3,10 +3,15 @@ import {useSiteContent} from '@/lib/use-site-content';
 import Image from 'next/image';
 import Link from 'next/link';
 import {useRef, useState, type ComponentType, type FormEvent, type ReactNode} from 'react';
+import {createElement} from 'react';
 import {
-  ArrowRight, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Clock, Facebook, Headset, IdCard,
-  Mail, MapPin, MessageCircle, Phone, Send, ShieldCheck, User, Users,
+  ArrowRight, ChevronRight, CircleAlert, CircleCheck, Clock, IdCard,
+  Mail, MapPin, Phone, Send, User,
 } from 'lucide-react';
+import * as Lucide from 'lucide-react';
+import {FIELDS, ICON_NAMES} from '@/lib/editable-content';
+import {parseSocials, type Social} from '@/lib/social-links';
+import SocialIcon from './social-icon';
 import {SUPPORT_CONCERN_TYPES, supportRequestSchema} from '@/lib/support-request';
 import './contact-us-page.css';
 import HeroImage from './hero-image';
@@ -18,41 +23,23 @@ type Notice = {type: 'success' | 'error'; text: string} | null;
 const EMPTY_FIELDS: Fields = {name: '', studentId: '', email: '', concernType: '', message: ''};
 const MAX_MESSAGE = 500;
 
-// Organizer details as shown on the approved design. Replace the phone placeholder before launch.
-const ORGANIZER = {
-  name: 'Mr. HS code',
-  position: 'School Election Coordinator',
-  office: 'Student Affairs Office',
-  school: 'San Isidro National High School',
-  phone: '09XX-XXX-XXXX',
-  email: 'elections@school.edu.ph',
-  room: 'Room 102, Main Building',
-  hours: 'Mon - Fri, 8:00 AM - 5:00 PM',
+// Added from Admin > Website > Page Content. These show until the admin saves their own links.
+const DEFAULT_SOCIALS: Social[] = [
+  {platform: 'Facebook', handle: '@VoteSphere.SINHS', url: process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK || ''},
+  {platform: 'Messenger', handle: 'm.me/VoteSphere.SINHS', url: 'https://m.me/VoteSphere.SINHS'},
+];
+const SOCIAL_TEXT: Record<string, [string, string]> = {
+  Facebook: ['Facebook Page', 'Visit Page'], Messenger: ['Messenger', 'Send Message'], Website: ['Website', 'Visit Site'],
 };
-const SCHOOL_ADDRESS = '123 Education St., San Isidro, Taguig City, Metro Manila';
-const GENERAL_EMAIL = 'info@school.edu.ph';
-const MESSENGER_URL = 'https://m.me/VoteSphere.SINHS';
-const FACEBOOK_URL = process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK || '';
-
-const FAQS = [
-  'What if my Student ID is not recognized?',
-  'Do I need to create an account to vote?',
-  'Can I change my vote after submitting?',
-  'Is my vote really anonymous?',
-  'How will I know if my vote was successful?',
-  'Who can I contact if I have other concerns?',
-];
-const FAQ_ANSWERS = [
-  'Send a message with this form, or contact the School Election Organizer at the Student Affairs Office.',
-  'Accounts are not yet required. Official voting instructions will be posted on this site when voting opens.',
-  'The School Election Organizer will confirm the final ballot rules before voting opens.',
-  'Ballot privacy depends on a design that is still under independent review.',
-  'A confirmation will be shown after you submit, once voting is enabled.',
-  'Use the form above or the General Inquiries email to reach the School Election Organizer.',
-];
 
 export default function ContactUsPage() {
   const cms = useSiteContent('page:contact-us');
+  const c = (key: string) => cms[key] || FIELDS['contact-us'].find((f) => f.key === key)?.original || '';
+  const icon = (key: string, size: number) => {
+    const name = ICON_NAMES.includes(c(key)) ? c(key) : 'Star';
+    return createElement(Lucide[name as keyof typeof Lucide] as ComponentType<{size?: number}>, {size});
+  };
+  const socials = parseSocials(cms.socials) ?? DEFAULT_SOCIALS;
   const [fields, setFields] = useState<Fields>(EMPTY_FIELDS);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [notice, setNotice] = useState<Notice>(null);
@@ -115,26 +102,17 @@ export default function ContactUsPage() {
         <div className="cu-mobile-photo" aria-hidden="true" />
         <div className="cu-wrap cu-hero-inner">
           <div className="cu-hero-copy">
-            <p className="cu-kicker">Contact Us</p>
+            <p className="cu-kicker">{c('kicker')}</p>
             <h1>{cms.title || <>We’re Here <span className="cu-to">to</span> <span className="cu-help">Help</span></>}</h1>
             <h2 className="cu-subhead">{cms.intro || <>Have questions or need assistance?</>}</h2>
-            <p className="cu-sub">
-              The School Election Organizer is ready to assist you. Feel free to reach out for any concerns
-              about student ID verification, voting, or other election-related inquiries.
-            </p>
+            <p className="cu-sub">{c('lead')}</p>
             <ul className="cu-highlights">
-              <li>
-                <span className="cu-icon"><Headset size={24} /></span>
-                <span><b>Get Support</b><small>Fast and reliable assistance</small></span>
-              </li>
-              <li>
-                <span className="cu-icon"><Users size={24} /></span>
-                <span><b>For All Students</b><small>Your concerns matter</small></span>
-              </li>
-              <li>
-                <span className="cu-icon"><ShieldCheck size={24} /></span>
-                <span><b>A Fairer Election</b><small>Together for a better school</small></span>
-              </li>
+              {[0, 1, 2].map((i) => (
+                <li key={i}>
+                  <span className="cu-icon">{icon(`highlight${i}Icon`, 24)}</span>
+                  <span><b>{c(`highlight${i}Title`)}</b><small>{c(`highlight${i}Text`)}</small></span>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
@@ -145,10 +123,10 @@ export default function ContactUsPage() {
         <div className="cu-col">
           <form className="cu-card" onSubmit={handleSubmit} noValidate aria-busy={sending}>
             <header className="cu-card-head">
-              <span className="cu-icon"><Mail size={24} /></span>
+              <span className="cu-icon">{icon('formIcon', 24)}</span>
               <div>
-                <h2>Send Us a Message</h2>
-                <p>Fill out the form below and we’ll get back to you as soon as possible.</p>
+                <h2>{c('formTitle')}</h2>
+                <p>{c('formText')}</p>
               </div>
             </header>
 
@@ -192,24 +170,25 @@ export default function ContactUsPage() {
 
           <section className="cu-card">
             <header className="cu-card-head">
-              <span className="cu-icon"><CircleHelp size={24} /></span>
+              <span className="cu-icon">{icon('faqIcon', 24)}</span>
               <div className="cu-grow">
-                <h2>Frequently Asked Questions</h2>
-                <p>Find quick answers to common questions.</p>
+                <h2>{c('faqTitle')}</h2>
+                <p>{c('faqText')}</p>
               </div>
               <Link href="/faq" className="cu-link">View All FAQs <ArrowRight size={16} /></Link>
             </header>
             <div className="cu-faq-list">
-              {FAQS.map((q, i) => {
+              {[0, 1, 2, 3, 4, 5].map((i) => {
                 const expanded = openFaq === i;
+                const q = c(`q${i}`);
                 return (
-                  <div className="cu-faq-item" key={q}>
+                  <div className="cu-faq-item" key={i}>
                     <button type="button" className="cu-faq-q" aria-expanded={expanded} aria-controls={`cu-faq-${i}`}
                       onClick={() => setOpenFaq(expanded ? null : i)}>
                       <span>{q}</span>
                       <ChevronRight size={18} className={expanded ? 'cu-chev open' : 'cu-chev'} />
                     </button>
-                    {expanded && <p className="cu-faq-a" id={`cu-faq-${i}`}>{FAQ_ANSWERS[i]}</p>}
+                    {expanded && <p className="cu-faq-a" id={`cu-faq-${i}`}>{c(`a${i}`)}</p>}
                   </div>
                 );
               })}
@@ -220,33 +199,33 @@ export default function ContactUsPage() {
         <div className="cu-col">
           <section className="cu-card">
             <header className="cu-card-head">
-              <span className="cu-icon"><Users size={24} /></span>
+              <span className="cu-icon">{icon('orgIcon', 24)}</span>
               <div>
-                <h2>School Election Organizer</h2>
-                <p>For direct assistance, you may contact the election organizer through the following channels:</p>
+                <h2>{c('orgTitle')}</h2>
+                <p>{c('orgText')}</p>
               </div>
             </header>
             <div className="cu-profile">
-              <Image src="/contact-us/organizer.jpg" alt={ORGANIZER.name} width={116} height={108} className="cu-avatar" />
+              <Image src="/contact-us/organizer.jpg" alt={c('orgName')} width={116} height={108} className="cu-avatar" />
               <div>
-                <strong>{ORGANIZER.name}</strong>
-                <span className="cu-role">{ORGANIZER.position}</span>
-                <span className="cu-office">{ORGANIZER.office}</span>
-                <span>{ORGANIZER.school}</span>
+                <strong>{c('orgName')}</strong>
+                <span className="cu-role">{c('orgPosition')}</span>
+                <span className="cu-office">{c('orgOffice')}</span>
+                <span>{c('school')}</span>
               </div>
             </div>
             <ul className="cu-contact-grid">
               <ContactItem icon={Phone} note="Call or Text">
-                <a href={`tel:${ORGANIZER.phone.replace(/\D/g, '')}`}>{ORGANIZER.phone}</a>
+                <a href={`tel:${c('orgPhone').replace(/\D/g, '')}`}>{c('orgPhone')}</a>
               </ContactItem>
               <ContactItem icon={Mail} note="Send an Email">
-                <a href={`mailto:${ORGANIZER.email}`}>{ORGANIZER.email}</a>
+                <a href={`mailto:${c('orgEmail')}`}>{c('orgEmail')}</a>
               </ContactItem>
-              <ContactItem icon={MapPin} note={ORGANIZER.room}>
-                <b>{ORGANIZER.office}</b>
+              <ContactItem icon={MapPin} note={c('orgRoom')}>
+                <b>{c('orgOffice')}</b>
               </ContactItem>
               <ContactItem icon={Clock} note="Office Hours" wide>
-                <b>{ORGANIZER.hours}</b>
+                <b>{c('orgHours')}</b>
               </ContactItem>
             </ul>
           </section>
@@ -254,24 +233,24 @@ export default function ContactUsPage() {
           <section className="cu-card cu-visit-card">
             <div className="cu-visit-text">
               <header className="cu-card-head">
-                <span className="cu-icon"><MapPin size={24} /></span>
+                <span className="cu-icon">{icon('visitIcon', 24)}</span>
                 <div>
-                  <h2>Visit Us</h2>
-                  <p>You can also visit the Student Affairs Office for in-person assistance.</p>
+                  <h2>{c('visitTitle')}</h2>
+                  <p>{c('visitText')}</p>
                 </div>
               </header>
               <div className="cu-address">
                 <MapPin size={20} />
                 <div>
-                  <b>{ORGANIZER.school}</b>
-                  <span>{SCHOOL_ADDRESS}</span>
+                  <b>{c('school')}</b>
+                  <span>{c('address')}</span>
                 </div>
               </div>
             </div>
             <iframe
               className="cu-map"
-              title={`Map of ${ORGANIZER.school}`}
-              src={`https://www.google.com/maps?q=${encodeURIComponent(`${ORGANIZER.school}, ${SCHOOL_ADDRESS}`)}&output=embed`}
+              title={`Map of ${c('school')}`}
+              src={`https://www.google.com/maps?q=${encodeURIComponent(`${c('school')}, ${c('address')}`)}&output=embed`}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
             />
@@ -279,34 +258,33 @@ export default function ContactUsPage() {
 
           <section className="cu-card">
             <header className="cu-card-head">
-              <span className="cu-icon"><Send size={24} /></span>
+              <span className="cu-icon">{icon('othersIcon', 24)}</span>
               <div>
-                <h2>Other Ways to Reach Us</h2>
-                <p>Stay connected through our official channels.</p>
+                <h2>{c('othersTitle')}</h2>
+                <p>{c('othersText')}</p>
               </div>
             </header>
             <div className="cu-others">
-              <article className="cu-other">
-                <Facebook size={28} className="cu-other-icon" />
-                <h3>Facebook Page</h3>
-                <p>@VoteSphere.SINHS</p>
-                {FACEBOOK_URL ? (
-                  <a className="cu-btn" href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer">Visit Page</a>
-                ) : (
-                  <span className="cu-btn" aria-disabled="true">Link not set</span>
-                )}
-              </article>
-              <article className="cu-other">
-                <MessageCircle size={28} className="cu-other-icon" />
-                <h3>Messenger</h3>
-                <p>m.me/VoteSphere.SINHS</p>
-                <a className="cu-btn" href={MESSENGER_URL} target="_blank" rel="noopener noreferrer">Send Message</a>
-              </article>
+              {socials.map((social, i) => {
+                const [heading, action] = SOCIAL_TEXT[social.platform] ?? [social.platform, 'Visit Page'];
+                return (
+                  <article className="cu-other" key={i}>
+                    <SocialIcon platform={social.platform} size={28} className="cu-other-icon" />
+                    <h3>{heading}</h3>
+                    <p>{social.handle}</p>
+                    {social.url ? (
+                      <a className="cu-btn" href={social.url} target="_blank" rel="noopener noreferrer">{action}</a>
+                    ) : (
+                      <span className="cu-btn" aria-disabled="true">Link not set</span>
+                    )}
+                  </article>
+                );
+              })}
               <article className="cu-other">
                 <Mail size={28} className="cu-other-icon" />
                 <h3>General Inquiries</h3>
-                <p>{GENERAL_EMAIL}</p>
-                <a className="cu-btn" href={`mailto:${GENERAL_EMAIL}`}>Send Email</a>
+                <p>{c('generalEmail')}</p>
+                <a className="cu-btn" href={`mailto:${c('generalEmail')}`}>Send Email</a>
               </article>
             </div>
           </section>

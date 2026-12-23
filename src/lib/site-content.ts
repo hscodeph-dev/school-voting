@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { FIELDS } from './editable-content';
+import { validSocials } from './social-links';
 
 export const PAGES = [
   ['about', 'About'], ['announcements', 'Announcements'], ['candidates', 'Candidates'], ['contact-us', 'Contact Us'],
@@ -21,6 +22,7 @@ export const brandingSchema = z.object({ name: text(40), tagline: text(60), logo
 
 export const schemaFor = (key: string) =>
   key === 'hero' ? heroSchema : key === 'branding' ? brandingSchema : PAGES.some(([slug]) => key === `page:${slug}`)
-    ? pageSchema.extend(Object.fromEntries((FIELDS[key.slice(5)] ?? []).map((f) => [f.key, text(2000)]))) : null;
+    ? pageSchema.extend(Object.fromEntries((FIELDS[key.slice(5)] ?? []).map((f) => [f.key, text(2000)])))
+      .extend(key === 'page:contact-us' ? { socials: z.string().max(4000).refine(validSocials, 'Each social media link must start with https://').optional() } : {}) : null;
 
 export type Content = Record<string, string | undefined>;

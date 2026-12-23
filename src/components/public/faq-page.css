@@ -1,0 +1,38 @@
+.fq{background:#f7f9fd;color:#14244a;padding-bottom:32px}
+.fq-wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.fq-hero{--fq-photo:url('/about/hero-campus.jpg');color:#fff;background:linear-gradient(90deg,#062f86 0%,#0a47a8 60%,rgba(10,71,168,.55) 80%,rgba(10,71,168,.4) 100%),var(--fq-photo) right center/auto 100% no-repeat,#0a47a8}
+.fq-hero-inner{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:150px}
+.fq-hero h1{margin:0;font-size:38px;font-weight:800;line-height:1.15;color:#fff}
+.fq-hero p{margin:10px 0 0;font-size:16px;line-height:1.5}
+.fq-bubbles{display:flex;align-items:flex-end;flex:none}
+.fq-bubbles>span{display:flex;align-items:center;justify-content:center;width:92px;height:72px;border-radius:20px;background:#d6e8ff;color:#0a47a8;font-size:52px;font-weight:800;box-shadow:0 8px 20px rgba(0,20,70,.3)}
+.fq-bubbles>span+span{width:80px;height:62px;margin:0 0 -22px -14px;background:#5da2f5;color:#fff}
+.fq-body{display:grid;grid-template-columns:250px minmax(0,1fr);gap:22px;align-items:start;margin-top:24px}
+.fq-main{display:grid;gap:12px;padding:14px;border:1px solid #dbe4f3;border-radius:12px;background:#fff}
+.fq-draft{margin:0;padding:8px 12px;border-radius:8px;background:#fff6dc;color:#6b4e00;font-size:13px}
+.fq-group{overflow:hidden;border:1px solid #c9d8f0;border-radius:8px}
+.fq-group h2{margin:0}
+.fq-group button{display:flex;gap:18px;align-items:center;width:100%;padding:12px 18px;border:0;background:#dfeafa;color:#0b1f4d;font:inherit;font-size:18px;font-weight:700;text-align:left;cursor:pointer}
+.fq-group button span{flex:1}
+.fq-group.open button{background:#b9d6fb}
+.fq-group.open button>svg:last-child{transform:rotate(180deg)}
+.fq-group>div{padding:6px 14px}
+.fq-group>div[hidden]{display:none}
+.fq-item{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:7px 0}
+.fq-q{display:flex;align-items:center;justify-content:center;height:24px;border-radius:12px;background:#cfe3ff;color:#08306f;font-size:14px}
+.fq-item h3{margin:2px 0 6px;font-size:15px;font-weight:700}
+.fq-item p{margin:0;padding:8px 14px;border-radius:8px;background:#eef2f9;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.fq-item a{color:#0a55cc;text-decoration:underline}
+@media(max-width:860px){
+  .fq-wrap{padding:0 14px}
+  .fq-body{grid-template-columns:minmax(0,1fr)}
+  .fq-main{order:-1;padding:8px}
+  .fq-hero{background:linear-gradient(120deg,#062f86,#0a55cc)}
+  .fq-hero-inner{min-height:130px}
+  .fq-hero h1{font-size:25px}
+  .fq-hero p{font-size:14px}
+  .fq-bubbles{display:none}
+  .fq-group button{gap:12px;padding:12px;font-size:16px}
+  .fq-group>div{padding:4px 8px}
+  .fq-item{grid-template-columns:28px minmax(0,1fr);gap:8px}
+}

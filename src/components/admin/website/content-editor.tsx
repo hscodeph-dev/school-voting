@@ -6,6 +6,7 @@ import { CardHead, PageHeader } from '@/components/admin/admin-ui';
 import * as Lucide from 'lucide-react';
 import { FIELDS, ICON_NAMES } from '@/lib/editable-content';
 import MediaLibrary from './media-library';
+import SocialEditor from './social-editor';
 
 const HERO = [
   ['kicker', 'Small heading (blank shows the election title)'], ['line1', 'Headline line 1'], ['line2', 'Headline line 2'],
@@ -111,6 +112,7 @@ export default function ContentEditor({ mode }: { mode: 'hero' | 'pages' | 'bran
                 </label>
               );
             })}
+            {mode === 'pages' && slug === 'contact-us' && <SocialEditor value={value.socials} onChange={(v) => set('socials', v)} />}
           </div>
         </section>
 

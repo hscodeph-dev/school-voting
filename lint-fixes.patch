@@ -1,0 +1,182 @@
+diff --git a/src/app/admin/elections/[id]/election-detail.tsx b/src/app/admin/elections/[id]/election-detail.tsx
+index 6a95f21..6c1799c 100644
+--- a/src/app/admin/elections/[id]/election-detail.tsx
++++ b/src/app/admin/elections/[id]/election-detail.tsx
+@@ -132,7 +132,7 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id:
+     if (JSON.stringify(rules) !== JSON.stringify(cur.voting_rules ?? {})) body.voting_rules = rules;
+     if (Object.keys(body).length === 0) return fail('Nothing has changed.');
+     const r = await api('PATCH', `/api/admin/elections/${id}`, body);
+-    r.ok ? ok('Election saved.') : fail(r.error);
++    if (r.ok) ok('Election saved.'); else fail(r.error);
+   }
+   async function uploadBanner() {
+     if (!banner) return;
+@@ -141,7 +141,7 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id:
+   }
+   async function removeBanner() {
+     const r = await api('DELETE', '/api/admin/uploads', { kind: 'election-banner', targetId: id });
+-    r.ok ? ok('Banner removed.') : fail(r.error);
++    if (r.ok) ok('Banner removed.'); else fail(r.error);
+   }
+ 
+   async function addPosition(e: FormEvent) {
+@@ -155,14 +155,14 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id:
+   }
+   async function delPosition(pid: string) {
+     const r = await api('DELETE', `/api/admin/positions/${pid}`);
+-    r.ok ? ok('Position deleted.') : fail(r.error);
++    if (r.ok) ok('Position deleted.'); else fail(r.error);
+   }
+   async function movePosition(index: number, dir: -1 | 1) {
+     const ids = pos.map((p) => p.id); const j = index + dir;
+     if (j < 0 || j >= ids.length) return;
+     [ids[index], ids[j]] = [ids[j], ids[index]];
+     const r = await api('POST', '/api/admin/positions/reorder', { election_id: id, ids });
+-    r.ok ? ok('Order saved.') : fail(r.error);
++    if (r.ok) ok('Order saved.'); else fail(r.error);
+   }
+ 
+   async function addCandidate(e: FormEvent) {
+@@ -188,21 +188,21 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id:
+   async function photo(cid: string, file: File | undefined) {
+     if (!file) return;
+     const r = await upload('candidate-photo', cid, file);
+-    r.ok ? ok('Photo saved.') : fail(r.error);
++    if (r.ok) ok('Photo saved.'); else fail(r.error);
+   }
+   async function removePhoto(cid: string) {
+     const r = await api('DELETE', '/api/admin/uploads', { kind: 'candidate-photo', targetId: cid });
+-    r.ok ? ok('Photo removed.') : fail(r.error);
++    if (r.ok) ok('Photo removed.'); else fail(r.error);
+   }
+ 
+   async function setOrg(o: Org, patch: Partial<Pick<Org, 'assigned' | 'can_manage_candidates' | 'can_manage_students'>>) {
+     const next = { assigned: o.assigned, can_manage_candidates: o.can_manage_candidates, can_manage_students: o.can_manage_students, ...patch };
+     const r = await api('POST', `/api/admin/elections/${id}/organizers`, { organizer_id: o.id, active: next.assigned, can_manage_candidates: next.can_manage_candidates, can_manage_students: next.can_manage_students });
+-    r.ok ? ok(`Organizer ${o.full_name} updated.`) : fail(r.error);
++    if (r.ok) ok(`Organizer ${o.full_name} updated.`); else fail(r.error);
+   }
+   async function toggleOrgEdit(enabled: boolean) {
+     const r = await api('POST', '/api/admin/organizer-permissions', { enabled });
+-    r.ok ? ok(`Assigned organizers ${enabled ? 'can now' : 'can no longer'} edit election details.`) : fail(r.error);
++    if (r.ok) ok(`Assigned organizers ${enabled ? 'can now' : 'can no longer'} edit election details.`); else fail(r.error);
+   }
+ 
+   async function runRule(action: 'preview' | 'apply') {
+diff --git a/src/app/admin/elections/election-list.tsx b/src/app/admin/elections/election-list.tsx
+index 7e01314..63fe539 100644
+--- a/src/app/admin/elections/election-list.tsx
++++ b/src/app/admin/elections/election-list.tsx
+@@ -1,13 +1,14 @@
+-/* eslint-disable @typescript-eslint/no-explicit-any -- JSON from our own validated routes */
+ 'use client';
+ import { useEffect, useState, type FormEvent } from 'react';
+ import Link from 'next/link';
++import { useRouter } from 'next/navigation';
+ import { api, STATUS_LABEL, btn, card, input } from '@/components/admin/api';
+ 
+ type Row = { id: string; title: string; status: string; category: string; starts_at: string; ends_at: string; positions: number; candidate_count: number };
+ const CATS = ['student_council', 'classroom', 'grade_level', 'club', 'organization', 'custom'];
+ 
+ export default function ElectionList({ base = '/admin/elections' }: { base?: string }) {
++  const router = useRouter();
+   const [rows, setRows] = useState<Row[]>([]);
+   const [canCreate, setCanCreate] = useState(false);
+   const [q, setQ] = useState(''); const [status, setStatus] = useState('');
+@@ -29,7 +30,7 @@ export default function ElectionList({ base = '/admin/elections' }: { base?: str
+     e.preventDefault(); setBusy(true); setMsg('');
+     const r = await api('POST', '/api/admin/elections', { title, category, description: '', school_year: '', starts_at: new Date(start).toISOString(), ends_at: new Date(end).toISOString() });
+     setBusy(false);
+-    if (r.ok) { setTitle(''); setStart(''); setEnd(''); setMsg('Draft election created.'); setTick((t) => t + 1); window.location.href = `${base}/${r.data.id}`; }
++    if (r.ok) { setTitle(''); setStart(''); setEnd(''); setMsg('Draft election created.'); setTick((t) => t + 1); router.push(`${base}/${r.data.id}`); }
+     else setMsg(r.error);
+   }
+ 
+diff --git a/src/app/admin/website/website-manager.tsx b/src/app/admin/website/website-manager.tsx
+index 953f81c..16cb62c 100644
+--- a/src/app/admin/website/website-manager.tsx
++++ b/src/app/admin/website/website-manager.tsx
+@@ -20,7 +20,7 @@ export default function WebsiteManager() {
+     setVersion(Date.now());
+     setMessage('');
+   }, []);
+-  useEffect(() => { void load(); }, [load]);
++  useEffect(() => { void (async () => { await load(); })(); }, [load]);
+ 
+   async function send(init: RequestInit, done: string, query = '') {
+     setBusy(true);
+diff --git a/src/components/admin/api.ts b/src/components/admin/api.ts
+index f4bcd9f..37cf79b 100644
+--- a/src/components/admin/api.ts
++++ b/src/components/admin/api.ts
+@@ -1,4 +1,3 @@
+-/* eslint-disable @typescript-eslint/no-explicit-any -- JSON from our own validated routes */
+ 'use client';
+ /* eslint-disable @typescript-eslint/no-explicit-any -- JSON responses are validated by the server routes */
+ /** Small fetch helper for the admin screens. Never throws; returns a friendly message on failure. */
+diff --git a/src/components/public/about-page.tsx b/src/components/public/about-page.tsx
+index b9c922e..b355595 100644
+--- a/src/components/public/about-page.tsx
++++ b/src/components/public/about-page.tsx
+@@ -2,10 +2,10 @@
+ import {useSiteContent} from '@/lib/use-site-content';
+ import Image from 'next/image';
+ import Link from 'next/link';
+-import type {ComponentType, ReactNode} from 'react';
++import {createElement, type ComponentType, type ReactNode} from 'react';
+ import {
+-  BarChart3, CircleCheck, Clock, GraduationCap, Headset, Lock, Mail, MapPin,
+-  Monitor, Phone, Send, ShieldCheck, User, Users,
++  CircleCheck, Clock, Headset, Mail, MapPin,
++  Phone, Send,
+ } from 'lucide-react';
+ import './about-page.css';
+ import './about-mobile.css';
+@@ -23,7 +23,6 @@ export default function AboutPage() {
+   const STATS = [0, 1, 2, 3].map((i) => ({icon: ic(`stat${i}Icon`), value: c(`stat${i}Value`), label: c(`stat${i}Label`), note: c(`stat${i}Note`)}));
+   const FEATURES = [0, 1, 2, 3].map((i) => ({icon: ic(`feature${i}Icon`), title: c(`feature${i}Title`), short: c(`feature${i}Short`), text: c(`feature${i}Text`)}));
+   const ORGANIZER = {name: c('orgName'), position: c('orgPosition'), office: c('orgOffice'), phone: c('orgPhone'), email: c('orgEmail'), room: c('orgRoom'), hours: c('orgHours')};
+-  const Mission = ic('missionIcon'), Vision = ic('visionIcon'), Values = ic('valuesIcon');
+   return (
+     <div className="ab">
+       {/* Hero: photo at its natural size on the right; handwriting and fades are positioned in photo coordinates. */}
+@@ -45,21 +44,21 @@ export default function AboutPage() {
+         {/* Mission / Vision / Values */}
+         <section className="ab-three">
+           <article className="ab-panel">
+-            <span className="ab-circle"><Mission size={34} /></span>
++            <span className="ab-circle">{createElement(ic('missionIcon'), {size: 34})}</span>
+             <div>
+               <h2>{c('missionTitle')}</h2>
+               <p>{c('missionText')}</p>
+             </div>
+           </article>
+           <article className="ab-panel">
+-            <span className="ab-circle"><Vision size={34} /></span>
++            <span className="ab-circle">{createElement(ic('visionIcon'), {size: 34})}</span>
+             <div>
+               <h2>{c('visionTitle')}</h2>
+               <p>{c('visionText')}</p>
+             </div>
+           </article>
+           <article className="ab-panel">
+-            <span className="ab-circle"><Values size={34} /></span>
++            <span className="ab-circle">{createElement(ic('valuesIcon'), {size: 34})}</span>
+             <div>
+               <h2>{c('valuesTitle')}</h2>
+               <ul className="ab-values">
+diff --git a/tests/e2e/voting-live.test.ts b/tests/e2e/voting-live.test.ts
+index 2075ae3..755c4b2 100644
+--- a/tests/e2e/voting-live.test.ts
++++ b/tests/e2e/voting-live.test.ts
+@@ -44,10 +44,6 @@ async function rpc(name: string, args: Record<string, unknown>) {
+   if (!res.ok) throw new Error(`rpc ${name} failed: ${res.status} ${await res.text()}`);
+   return res.json();
+ }
+-async function table(path: string) {
+-  const res = await fetch(`${API}/${path}`, { headers: { Authorization: `Bearer ${SERVICE}` } });
+-  return (await res.json()) as Record<string, unknown>[];
+-}
+ /** Administrator view of the database (what someone with DB access could read). */
+ function adminRows(sql: string): Record<string, unknown>[] {
+   const out = execFileSync('su', ['postgres', '-c', `psql -At -d svlive -c ${JSON.stringify(`select row_to_json(t) from (${sql}) t`)}`], { encoding: 'utf8' });

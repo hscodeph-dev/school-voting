@@ -1,0 +1,553 @@
+diff --git a/src/components/admin/website/content-editor.tsx b/src/components/admin/website/content-editor.tsx
+index be2056a..f459dbb 100644
+--- a/src/components/admin/website/content-editor.tsx
++++ b/src/components/admin/website/content-editor.tsx
+@@ -6,6 +6,7 @@ import { CardHead, PageHeader } from '@/components/admin/admin-ui';
+ import * as Lucide from 'lucide-react';
+ import { FIELDS, ICON_NAMES } from '@/lib/editable-content';
+ import MediaLibrary from './media-library';
++import SocialEditor from './social-editor';
+ 
+ const HERO = [
+   ['kicker', 'Small heading (blank shows the election title)'], ['line1', 'Headline line 1'], ['line2', 'Headline line 2'],
+@@ -111,6 +112,7 @@ export default function ContentEditor({ mode }: { mode: 'hero' | 'pages' | 'bran
+                 </label>
+               );
+             })}
++            {mode === 'pages' && slug === 'contact-us' && <SocialEditor value={value.socials} onChange={(v) => set('socials', v)} />}
+           </div>
+         </section>
+ 
+diff --git a/src/components/admin/website/social-editor.tsx b/src/components/admin/website/social-editor.tsx
+new file mode 100644
+index 0000000..0c2bf03
+--- /dev/null
++++ b/src/components/admin/website/social-editor.tsx
+@@ -0,0 +1,33 @@
++'use client';
++import { Plus, Trash2 } from 'lucide-react';
++import { MAX_SOCIALS, PLATFORMS, parseSocials, type Social } from '@/lib/social-links';
++
++export default function SocialEditor({ value, onChange }: { value?: string; onChange: (v: string) => void }) {
++  const list = parseSocials(value) ?? [];
++  const save = (next: Social[]) => onChange(JSON.stringify(next));
++  const edit = (i: number, patch: Partial<Social>) => save(list.map((s, n) => (n === i ? { ...s, ...patch } : s)));
++
++  return (
++    <div className="sm-field wide">
++      <span className="sm-label">Social media links</span>
++      <span className="ui-hint">
++        {value ? 'These links replace the original ones.' : 'The original links show until you add your own. Include every link you want to appear.'} Links must start with https://
++      </span>
++      {list.map((s, i) => (
++        <div key={i} className="ui-row">
++          <select className="sm-input" aria-label="Platform" value={s.platform} onChange={(e) => edit(i, { platform: e.target.value })}>
++            {PLATFORMS.map((p) => <option key={p}>{p}</option>)}
++          </select>
++          <input className="sm-input" aria-label="Name shown" placeholder="Name shown, e.g. @school" maxLength={80} value={s.handle} onChange={(e) => edit(i, { handle: e.target.value })} />
++          <input className="sm-input" aria-label="Link" placeholder="https://..." maxLength={250} value={s.url} onChange={(e) => edit(i, { url: e.target.value })} />
++          <button type="button" className="sm-btn sm-btn-clear" onClick={() => save(list.filter((_, n) => n !== i))}><Trash2 size={17} />Remove</button>
++        </div>
++      ))}
++      <div className="ui-row">
++        <button type="button" className="sm-btn sm-btn-clear" disabled={list.length >= MAX_SOCIALS}
++          onClick={() => save([...list, { platform: 'Facebook', handle: '', url: '' }])}><Plus size={17} />Add social media</button>
++        {value && <button type="button" className="sm-btn sm-btn-clear" onClick={() => onChange('')}>Use original links</button>}
++      </div>
++    </div>
++  );
++}
+diff --git a/src/components/public/contact-us-page.tsx b/src/components/public/contact-us-page.tsx
+index 68aa7fe..c7cfc36 100644
+--- a/src/components/public/contact-us-page.tsx
++++ b/src/components/public/contact-us-page.tsx
+@@ -3,10 +3,15 @@ import {useSiteContent} from '@/lib/use-site-content';
+ import Image from 'next/image';
+ import Link from 'next/link';
+ import {useRef, useState, type ComponentType, type FormEvent, type ReactNode} from 'react';
++import {createElement} from 'react';
+ import {
+-  ArrowRight, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Clock, Facebook, Headset, IdCard,
+-  Mail, MapPin, MessageCircle, Phone, Send, ShieldCheck, User, Users,
++  ArrowRight, ChevronRight, CircleAlert, CircleCheck, Clock, IdCard,
++  Mail, MapPin, Phone, Send, User,
+ } from 'lucide-react';
++import * as Lucide from 'lucide-react';
++import {FIELDS, ICON_NAMES} from '@/lib/editable-content';
++import {parseSocials, type Social} from '@/lib/social-links';
++import SocialIcon from './social-icon';
+ import {SUPPORT_CONCERN_TYPES, supportRequestSchema} from '@/lib/support-request';
+ import './contact-us-page.css';
+ import HeroImage from './hero-image';
+@@ -18,41 +23,23 @@ type Notice = {type: 'success' | 'error'; text: string} | null;
+ const EMPTY_FIELDS: Fields = {name: '', studentId: '', email: '', concernType: '', message: ''};
+ const MAX_MESSAGE = 500;
+ 
+-// Organizer details as shown on the approved design. Replace the phone placeholder before launch.
+-const ORGANIZER = {
+-  name: 'Mr. HS code',
+-  position: 'School Election Coordinator',
+-  office: 'Student Affairs Office',
+-  school: 'San Isidro National High School',
+-  phone: '09XX-XXX-XXXX',
+-  email: 'elections@school.edu.ph',
+-  room: 'Room 102, Main Building',
+-  hours: 'Mon - Fri, 8:00 AM - 5:00 PM',
+-};
+-const SCHOOL_ADDRESS = '123 Education St., San Isidro, Taguig City, Metro Manila';
+-const GENERAL_EMAIL = 'info@school.edu.ph';
+-const MESSENGER_URL = 'https://m.me/VoteSphere.SINHS';
+-const FACEBOOK_URL = process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK || '';
+-
+-const FAQS = [
+-  'What if my Student ID is not recognized?',
+-  'Do I need to create an account to vote?',
+-  'Can I change my vote after submitting?',
+-  'Is my vote really anonymous?',
+-  'How will I know if my vote was successful?',
+-  'Who can I contact if I have other concerns?',
+-];
+-const FAQ_ANSWERS = [
+-  'Send a message with this form, or contact the School Election Organizer at the Student Affairs Office.',
+-  'Accounts are not yet required. Official voting instructions will be posted on this site when voting opens.',
+-  'The School Election Organizer will confirm the final ballot rules before voting opens.',
+-  'Ballot privacy depends on a design that is still under independent review.',
+-  'A confirmation will be shown after you submit, once voting is enabled.',
+-  'Use the form above or the General Inquiries email to reach the School Election Organizer.',
++// Added from Admin > Website > Page Content. These show until the admin saves their own links.
++const DEFAULT_SOCIALS: Social[] = [
++  {platform: 'Facebook', handle: '@VoteSphere.SINHS', url: process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK || ''},
++  {platform: 'Messenger', handle: 'm.me/VoteSphere.SINHS', url: 'https://m.me/VoteSphere.SINHS'},
+ ];
++const SOCIAL_TEXT: Record<string, [string, string]> = {
++  Facebook: ['Facebook Page', 'Visit Page'], Messenger: ['Messenger', 'Send Message'], Website: ['Website', 'Visit Site'],
++};
+ 
+ export default function ContactUsPage() {
+   const cms = useSiteContent('page:contact-us');
++  const c = (key: string) => cms[key] || FIELDS['contact-us'].find((f) => f.key === key)?.original || '';
++  const icon = (key: string, size: number) => {
++    const name = ICON_NAMES.includes(c(key)) ? c(key) : 'Star';
++    return createElement(Lucide[name as keyof typeof Lucide] as ComponentType<{size?: number}>, {size});
++  };
++  const socials = parseSocials(cms.socials) ?? DEFAULT_SOCIALS;
+   const [fields, setFields] = useState<Fields>(EMPTY_FIELDS);
+   const [errors, setErrors] = useState<FieldErrors>({});
+   const [notice, setNotice] = useState<Notice>(null);
+@@ -115,26 +102,17 @@ export default function ContactUsPage() {
+         <div className="cu-mobile-photo" aria-hidden="true" />
+         <div className="cu-wrap cu-hero-inner">
+           <div className="cu-hero-copy">
+-            <p className="cu-kicker">Contact Us</p>
++            <p className="cu-kicker">{c('kicker')}</p>
+             <h1>{cms.title || <>We’re Here <span className="cu-to">to</span> <span className="cu-help">Help</span></>}</h1>
+             <h2 className="cu-subhead">{cms.intro || <>Have questions or need assistance?</>}</h2>
+-            <p className="cu-sub">
+-              The School Election Organizer is ready to assist you. Feel free to reach out for any concerns
+-              about student ID verification, voting, or other election-related inquiries.
+-            </p>
++            <p className="cu-sub">{c('lead')}</p>
+             <ul className="cu-highlights">
+-              <li>
+-                <span className="cu-icon"><Headset size={24} /></span>
+-                <span><b>Get Support</b><small>Fast and reliable assistance</small></span>
+-              </li>
+-              <li>
+-                <span className="cu-icon"><Users size={24} /></span>
+-                <span><b>For All Students</b><small>Your concerns matter</small></span>
+-              </li>
+-              <li>
+-                <span className="cu-icon"><ShieldCheck size={24} /></span>
+-                <span><b>A Fairer Election</b><small>Together for a better school</small></span>
+-              </li>
++              {[0, 1, 2].map((i) => (
++                <li key={i}>
++                  <span className="cu-icon">{icon(`highlight${i}Icon`, 24)}</span>
++                  <span><b>{c(`highlight${i}Title`)}</b><small>{c(`highlight${i}Text`)}</small></span>
++                </li>
++              ))}
+             </ul>
+           </div>
+         </div>
+@@ -145,10 +123,10 @@ export default function ContactUsPage() {
+         <div className="cu-col">
+           <form className="cu-card" onSubmit={handleSubmit} noValidate aria-busy={sending}>
+             <header className="cu-card-head">
+-              <span className="cu-icon"><Mail size={24} /></span>
++              <span className="cu-icon">{icon('formIcon', 24)}</span>
+               <div>
+-                <h2>Send Us a Message</h2>
+-                <p>Fill out the form below and we’ll get back to you as soon as possible.</p>
++                <h2>{c('formTitle')}</h2>
++                <p>{c('formText')}</p>
+               </div>
+             </header>
+ 
+@@ -192,24 +170,25 @@ export default function ContactUsPage() {
+ 
+           <section className="cu-card">
+             <header className="cu-card-head">
+-              <span className="cu-icon"><CircleHelp size={24} /></span>
++              <span className="cu-icon">{icon('faqIcon', 24)}</span>
+               <div className="cu-grow">
+-                <h2>Frequently Asked Questions</h2>
+-                <p>Find quick answers to common questions.</p>
++                <h2>{c('faqTitle')}</h2>
++                <p>{c('faqText')}</p>
+               </div>
+               <Link href="/faq" className="cu-link">View All FAQs <ArrowRight size={16} /></Link>
+             </header>
+             <div className="cu-faq-list">
+-              {FAQS.map((q, i) => {
++              {[0, 1, 2, 3, 4, 5].map((i) => {
+                 const expanded = openFaq === i;
++                const q = c(`q${i}`);
+                 return (
+-                  <div className="cu-faq-item" key={q}>
++                  <div className="cu-faq-item" key={i}>
+                     <button type="button" className="cu-faq-q" aria-expanded={expanded} aria-controls={`cu-faq-${i}`}
+                       onClick={() => setOpenFaq(expanded ? null : i)}>
+                       <span>{q}</span>
+                       <ChevronRight size={18} className={expanded ? 'cu-chev open' : 'cu-chev'} />
+                     </button>
+-                    {expanded && <p className="cu-faq-a" id={`cu-faq-${i}`}>{FAQ_ANSWERS[i]}</p>}
++                    {expanded && <p className="cu-faq-a" id={`cu-faq-${i}`}>{c(`a${i}`)}</p>}
+                   </div>
+                 );
+               })}
+@@ -220,33 +199,33 @@ export default function ContactUsPage() {
+         <div className="cu-col">
+           <section className="cu-card">
+             <header className="cu-card-head">
+-              <span className="cu-icon"><Users size={24} /></span>
++              <span className="cu-icon">{icon('orgIcon', 24)}</span>
+               <div>
+-                <h2>School Election Organizer</h2>
+-                <p>For direct assistance, you may contact the election organizer through the following channels:</p>
++                <h2>{c('orgTitle')}</h2>
++                <p>{c('orgText')}</p>
+               </div>
+             </header>
+             <div className="cu-profile">
+-              <Image src="/contact-us/organizer.jpg" alt={ORGANIZER.name} width={116} height={108} className="cu-avatar" />
++              <Image src="/contact-us/organizer.jpg" alt={c('orgName')} width={116} height={108} className="cu-avatar" />
+               <div>
+-                <strong>{ORGANIZER.name}</strong>
+-                <span className="cu-role">{ORGANIZER.position}</span>
+-                <span className="cu-office">{ORGANIZER.office}</span>
+-                <span>{ORGANIZER.school}</span>
++                <strong>{c('orgName')}</strong>
++                <span className="cu-role">{c('orgPosition')}</span>
++                <span className="cu-office">{c('orgOffice')}</span>
++                <span>{c('school')}</span>
+               </div>
+             </div>
+             <ul className="cu-contact-grid">
+               <ContactItem icon={Phone} note="Call or Text">
+-                <a href={`tel:${ORGANIZER.phone.replace(/\D/g, '')}`}>{ORGANIZER.phone}</a>
++                <a href={`tel:${c('orgPhone').replace(/\D/g, '')}`}>{c('orgPhone')}</a>
+               </ContactItem>
+               <ContactItem icon={Mail} note="Send an Email">
+-                <a href={`mailto:${ORGANIZER.email}`}>{ORGANIZER.email}</a>
++                <a href={`mailto:${c('orgEmail')}`}>{c('orgEmail')}</a>
+               </ContactItem>
+-              <ContactItem icon={MapPin} note={ORGANIZER.room}>
+-                <b>{ORGANIZER.office}</b>
++              <ContactItem icon={MapPin} note={c('orgRoom')}>
++                <b>{c('orgOffice')}</b>
+               </ContactItem>
+               <ContactItem icon={Clock} note="Office Hours" wide>
+-                <b>{ORGANIZER.hours}</b>
++                <b>{c('orgHours')}</b>
+               </ContactItem>
+             </ul>
+           </section>
+@@ -254,24 +233,24 @@ export default function ContactUsPage() {
+           <section className="cu-card cu-visit-card">
+             <div className="cu-visit-text">
+               <header className="cu-card-head">
+-                <span className="cu-icon"><MapPin size={24} /></span>
++                <span className="cu-icon">{icon('visitIcon', 24)}</span>
+                 <div>
+-                  <h2>Visit Us</h2>
+-                  <p>You can also visit the Student Affairs Office for in-person assistance.</p>
++                  <h2>{c('visitTitle')}</h2>
++                  <p>{c('visitText')}</p>
+                 </div>
+               </header>
+               <div className="cu-address">
+                 <MapPin size={20} />
+                 <div>
+-                  <b>{ORGANIZER.school}</b>
+-                  <span>{SCHOOL_ADDRESS}</span>
++                  <b>{c('school')}</b>
++                  <span>{c('address')}</span>
+                 </div>
+               </div>
+             </div>
+             <iframe
+               className="cu-map"
+-              title={`Map of ${ORGANIZER.school}`}
+-              src={`https://www.google.com/maps?q=${encodeURIComponent(`${ORGANIZER.school}, ${SCHOOL_ADDRESS}`)}&output=embed`}
++              title={`Map of ${c('school')}`}
++              src={`https://www.google.com/maps?q=${encodeURIComponent(`${c('school')}, ${c('address')}`)}&output=embed`}
+               loading="lazy"
+               referrerPolicy="no-referrer-when-downgrade"
+             />
+@@ -279,34 +258,33 @@ export default function ContactUsPage() {
+ 
+           <section className="cu-card">
+             <header className="cu-card-head">
+-              <span className="cu-icon"><Send size={24} /></span>
++              <span className="cu-icon">{icon('othersIcon', 24)}</span>
+               <div>
+-                <h2>Other Ways to Reach Us</h2>
+-                <p>Stay connected through our official channels.</p>
++                <h2>{c('othersTitle')}</h2>
++                <p>{c('othersText')}</p>
+               </div>
+             </header>
+             <div className="cu-others">
+-              <article className="cu-other">
+-                <Facebook size={28} className="cu-other-icon" />
+-                <h3>Facebook Page</h3>
+-                <p>@VoteSphere.SINHS</p>
+-                {FACEBOOK_URL ? (
+-                  <a className="cu-btn" href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer">Visit Page</a>
+-                ) : (
+-                  <span className="cu-btn" aria-disabled="true">Link not set</span>
+-                )}
+-              </article>
+-              <article className="cu-other">
+-                <MessageCircle size={28} className="cu-other-icon" />
+-                <h3>Messenger</h3>
+-                <p>m.me/VoteSphere.SINHS</p>
+-                <a className="cu-btn" href={MESSENGER_URL} target="_blank" rel="noopener noreferrer">Send Message</a>
+-              </article>
++              {socials.map((social, i) => {
++                const [heading, action] = SOCIAL_TEXT[social.platform] ?? [social.platform, 'Visit Page'];
++                return (
++                  <article className="cu-other" key={i}>
++                    <SocialIcon platform={social.platform} size={28} className="cu-other-icon" />
++                    <h3>{heading}</h3>
++                    <p>{social.handle}</p>
++                    {social.url ? (
++                      <a className="cu-btn" href={social.url} target="_blank" rel="noopener noreferrer">{action}</a>
++                    ) : (
++                      <span className="cu-btn" aria-disabled="true">Link not set</span>
++                    )}
++                  </article>
++                );
++              })}
+               <article className="cu-other">
+                 <Mail size={28} className="cu-other-icon" />
+                 <h3>General Inquiries</h3>
+-                <p>{GENERAL_EMAIL}</p>
+-                <a className="cu-btn" href={`mailto:${GENERAL_EMAIL}`}>Send Email</a>
++                <p>{c('generalEmail')}</p>
++                <a className="cu-btn" href={`mailto:${c('generalEmail')}`}>Send Email</a>
+               </article>
+             </div>
+           </section>
+diff --git a/src/components/public/mobile/mobile-site.tsx b/src/components/public/mobile/mobile-site.tsx
+index dbc76d4..7b62cfd 100644
+--- a/src/components/public/mobile/mobile-site.tsx
++++ b/src/components/public/mobile/mobile-site.tsx
+@@ -11,6 +11,9 @@ import {
+ import type {MobileData} from '@/lib/public-mobile-data';
+ import {SUPPORT_CONCERN_TYPES, supportRequestSchema} from '@/lib/support-request';
+ import {CONTACT, FAQS, REMINDERS, STEPS} from './mobile-content';
++import {parseSocials} from '@/lib/social-links';
++import SocialIcon from '../social-icon';
++import {useSiteContent} from '@/lib/use-site-content';
+ import './mobile.css';
+ 
+ const TITLES: Record<string, string> = {
+@@ -222,7 +225,15 @@ function Contact() {
+   const [note, setNote] = useState<{ok: boolean; text: string} | null>(null);
+   const [busy, setBusy] = useState(false);
+   const set = (k: keyof typeof f) => (e: {target: {value: string}}) => setF(p => ({...p, [k]: e.target.value}));
+-  const dialable = /^[\d+\-\s]+$/.test(CONTACT.phone);
++  const cms = useSiteContent('page:contact-us');
++  const socials = parseSocials(cms.socials);
++  const info = {
++    name: cms.orgName || CONTACT.name, role: cms.orgPosition || CONTACT.role, phone: cms.orgPhone || CONTACT.phone,
++    email: cms.orgEmail || CONTACT.email, room: cms.orgRoom || CONTACT.room,
++    messenger: socials ? socials.find((s) => s.platform === 'Messenger')?.url : CONTACT.messenger,
++  };
++  const faqs = FAQS.map(([q, a], i) => [cms[`q${i}`] || q, cms[`a${i}`] || a] as (typeof FAQS)[number]);
++  const dialable = /^[\d+\-\s]+$/.test(info.phone);
+   async function submit(e: FormEvent) {
+     e.preventDefault();
+     const r = supportRequestSchema.safeParse(f);
+@@ -240,11 +251,21 @@ function Contact() {
+   return (
+     <>
+       <div className="pm-actions3">
+-        {dialable ? <a href={`tel:${CONTACT.phone.replace(/[^\d+]/g, '')}`}><Phone size={22} aria-hidden="true" />Call</a> : <span><Phone size={22} aria-hidden="true" />{CONTACT.phone}</span>}
+-        <a href={`mailto:${CONTACT.email}`}><Mail size={22} aria-hidden="true" />Email</a>
+-        <a href={CONTACT.messenger} target="_blank" rel="noopener noreferrer"><MessageCircle size={22} aria-hidden="true" />Messenger</a>
++        {dialable ? <a href={`tel:${info.phone.replace(/[^\d+]/g, '')}`}><Phone size={22} aria-hidden="true" />Call</a> : <span><Phone size={22} aria-hidden="true" />{info.phone}</span>}
++        <a href={`mailto:${info.email}`}><Mail size={22} aria-hidden="true" />Email</a>
++        {info.messenger && <a href={info.messenger} target="_blank" rel="noopener noreferrer"><MessageCircle size={22} aria-hidden="true" />Messenger</a>}
+       </div>
+-      <section className="pm-card pm-org"><span><UserRound size={26} aria-hidden="true" /></span><div><strong>{CONTACT.name}</strong><p>{CONTACT.role}</p><small>{CONTACT.room}</small></div></section>
++      <section className="pm-card pm-org"><span><UserRound size={26} aria-hidden="true" /></span><div><strong>{info.name}</strong><p>{info.role}</p><small>{info.room}</small></div></section>
++      {socials && socials.length > 0 && (
++        <section className="pm-sec">
++          <header><h2>Follow us</h2></header>
++          {socials.map((s, i) => (
++            <a key={i} className="pm-card pm-org" href={s.url} target="_blank" rel="noopener noreferrer">
++              <span><SocialIcon platform={s.platform} size={26} /></span><div><strong>{s.platform}</strong><p>{s.handle}</p></div>
++            </a>
++          ))}
++        </section>
++      )}
+       <form className="pm-form" onSubmit={submit} noValidate>
+         <h2>Send a message</h2>
+         {field('name', 'Full name', {autoComplete: 'name'})}
+@@ -255,7 +276,7 @@ function Contact() {
+         <button type="submit" className="pm-btn solid wide" disabled={busy}>{busy ? 'Sending…' : 'Send message'}</button>
+         {note && <p className={note.ok ? 'pm-note-ok' : 'pm-note-bad'} role="status">{note.text}</p>}
+       </form>
+-      <section className="pm-sec"><header><h2>Quick answers</h2></header><Faq items={FAQS} /></section>
++      <section className="pm-sec"><header><h2>Quick answers</h2></header><Faq items={faqs} /></section>
+     </>
+   );
+ }
+diff --git a/src/components/public/social-icon.tsx b/src/components/public/social-icon.tsx
+new file mode 100644
+index 0000000..d7abb92
+--- /dev/null
++++ b/src/components/public/social-icon.tsx
+@@ -0,0 +1,8 @@
++import { Facebook, Globe, Instagram, MessageCircle, Music2, Twitter, Youtube, type LucideIcon } from 'lucide-react';
++
++const ICONS: Record<string, LucideIcon> = { Facebook, Messenger: MessageCircle, Instagram, YouTube: Youtube, X: Twitter, TikTok: Music2, Website: Globe };
++
++export default function SocialIcon({ platform, size, className }: { platform: string; size: number; className?: string }) {
++  const Icon = ICONS[platform] ?? Globe;
++  return <Icon size={size} className={className} aria-hidden="true" />;
++}
+diff --git a/src/lib/editable-content.ts b/src/lib/editable-content.ts
+index 3ec9b74..a5dad9a 100644
+--- a/src/lib/editable-content.ts
++++ b/src/lib/editable-content.ts
+@@ -1,7 +1,7 @@
+ import { INFO } from '@/components/public/info-content';
+ 
+ export type Field = { key: string; label: string; original: string; type?: 'long' | 'icon' };
+-export const ICON_NAMES = ['BarChart3', 'CircleCheck', 'Clock', 'Eye', 'Gem', 'GraduationCap', 'Headset', 'Lock', 'Mail', 'MapPin', 'Monitor', 'Phone', 'Send', 'ShieldCheck', 'Target', 'User', 'Users', 'Bell', 'Calendar', 'Star', 'Heart', 'Award', 'Flag', 'Vote'];
++export const ICON_NAMES = ['BarChart3', 'CircleCheck', 'Clock', 'Eye', 'Gem', 'GraduationCap', 'Headset', 'Lock', 'Mail', 'MapPin', 'Monitor', 'Phone', 'Send', 'ShieldCheck', 'Target', 'User', 'Users', 'Bell', 'Calendar', 'Star', 'Heart', 'Award', 'Flag', 'Vote', 'CircleHelp', 'MessageCircle'];
+ 
+ const t = (key: string, label: string, original: string): Field => ({ key, label, original, type: original.length > 60 ? 'long' : undefined });
+ const icon = (key: string, label: string, original: string): Field => ({ key, label, original, type: 'icon' });
+@@ -27,6 +27,57 @@ const about: Field[] = [
+   t('orgPhone', 'Phone', '09XX-XXX-XXXX'), t('orgEmail', 'Email', 'elections@school.edu.ph'), t('orgRoom', 'Room', 'Student Affairs Office'), t('orgHours', 'Office hours', 'Mon - Fri, 8:00 AM - 5:00 PM'),
+ ];
+ 
++const contactUs: Field[] = [
++  t('kicker', 'Small heading', 'Contact Us'),
++  t('lead', 'Hero description', 'The School Election Organizer is ready to assist you. Feel free to reach out for any concerns about student ID verification, voting, or other election-related inquiries.'),
++  icon('highlight0Icon', 'Highlight 1 icon', 'Headset'),
++  t('highlight0Title', 'Highlight 1 title', 'Get Support'),
++  t('highlight0Text', 'Highlight 1 text', 'Fast and reliable assistance'),
++  icon('highlight1Icon', 'Highlight 2 icon', 'Users'),
++  t('highlight1Title', 'Highlight 2 title', 'For All Students'),
++  t('highlight1Text', 'Highlight 2 text', 'Your concerns matter'),
++  icon('highlight2Icon', 'Highlight 3 icon', 'ShieldCheck'),
++  t('highlight2Title', 'Highlight 3 title', 'A Fairer Election'),
++  t('highlight2Text', 'Highlight 3 text', 'Together for a better school'),
++  icon('formIcon', 'Message form icon', 'Mail'),
++  t('formTitle', 'Message form heading', 'Send Us a Message'),
++  t('formText', 'Message form introduction', 'Fill out the form below and we’ll get back to you as soon as possible.'),
++  icon('faqIcon', 'FAQ icon', 'CircleHelp'),
++  t('faqTitle', 'FAQ heading', 'Frequently Asked Questions'),
++  t('faqText', 'FAQ introduction', 'Find quick answers to common questions.'),
++  icon('orgIcon', 'Organizer icon', 'Users'),
++  t('orgTitle', 'Organizer heading', 'School Election Organizer'),
++  t('orgText', 'Organizer introduction', 'For direct assistance, you may contact the election organizer through the following channels:'),
++  icon('visitIcon', 'Visit Us icon', 'MapPin'),
++  t('visitTitle', 'Visit Us heading', 'Visit Us'),
++  t('visitText', 'Visit Us introduction', 'You can also visit the Student Affairs Office for in-person assistance.'),
++  icon('othersIcon', 'Other ways icon', 'Send'),
++  t('othersTitle', 'Other ways heading', 'Other Ways to Reach Us'),
++  t('othersText', 'Other ways introduction', 'Stay connected through our official channels.'),
++  t('q0', 'Question 1', 'What if my Student ID is not recognized?'),
++  t('a0', 'Answer 1', 'Send a message with this form, or contact the School Election Organizer at the Student Affairs Office.'),
++  t('q1', 'Question 2', 'Do I need to create an account to vote?'),
++  t('a1', 'Answer 2', 'Accounts are not yet required. Official voting instructions will be posted on this site when voting opens.'),
++  t('q2', 'Question 3', 'Can I change my vote after submitting?'),
++  t('a2', 'Answer 3', 'The School Election Organizer will confirm the final ballot rules before voting opens.'),
++  t('q3', 'Question 4', 'Is my vote really anonymous?'),
++  t('a3', 'Answer 4', 'Ballot privacy depends on a design that is still under independent review.'),
++  t('q4', 'Question 5', 'How will I know if my vote was successful?'),
++  t('a4', 'Answer 5', 'A confirmation will be shown after you submit, once voting is enabled.'),
++  t('q5', 'Question 6', 'Who can I contact if I have other concerns?'),
++  t('a5', 'Answer 6', 'Use the form above or the General Inquiries email to reach the School Election Organizer.'),
++  t('orgName', 'Organizer name', 'Mr. HS code'),
++  t('orgPosition', 'Position', 'School Election Coordinator'),
++  t('orgOffice', 'Office', 'Student Affairs Office'),
++  t('school', 'School name', 'San Isidro National High School'),
++  t('orgPhone', 'Phone', '09XX-XXX-XXXX'),
++  t('orgEmail', 'Organizer email', 'elections@school.edu.ph'),
++  t('orgRoom', 'Room', 'Room 102, Main Building'),
++  t('orgHours', 'Office hours', 'Mon - Fri, 8:00 AM - 5:00 PM'),
++  t('address', 'School address (also used for the map)', '123 Education St., San Isidro, Taguig City, Metro Manila'),
++  t('generalEmail', 'General inquiries email', 'info@school.edu.ph'),
++];
++
+ const liveResults: Field[] = [
+   t('kicker', 'Small heading above the title', 'Live Report'),
+   t('sub2', 'Second description line', 'Transparent results for a stronger, brighter tomorrow.'),
+@@ -42,4 +93,4 @@ const info = Object.fromEntries(Object.entries(INFO).map(([slug, doc]) => [slug,
+   ...(s.qa ?? []).flatMap(([q, a], i) => [t(`${s.id}.q${i}`, `${s.title}: question ${i + 1}`, q), t(`${s.id}.a${i}`, `${s.title}: answer ${i + 1}`, a)]),
+ ])]));
+ 
+-export const FIELDS: Record<string, Field[]> = { about, 'live-results': liveResults, ...info };
++export const FIELDS: Record<string, Field[]> = { about, 'contact-us': contactUs, 'live-results': liveResults, ...info };
+diff --git a/src/lib/site-content.ts b/src/lib/site-content.ts
+index 21d5dbc..7a0281d 100644
+--- a/src/lib/site-content.ts
++++ b/src/lib/site-content.ts
+@@ -1,5 +1,6 @@
+ import { z } from 'zod';
+ import { FIELDS } from './editable-content';
++import { validSocials } from './social-links';
+ 
+ export const PAGES = [
+   ['about', 'About'], ['announcements', 'Announcements'], ['candidates', 'Candidates'], ['contact-us', 'Contact Us'],
+@@ -21,6 +22,7 @@ export const brandingSchema = z.object({ name: text(40), tagline: text(60), logo
+ 
+ export const schemaFor = (key: string) =>
+   key === 'hero' ? heroSchema : key === 'branding' ? brandingSchema : PAGES.some(([slug]) => key === `page:${slug}`)
+-    ? pageSchema.extend(Object.fromEntries((FIELDS[key.slice(5)] ?? []).map((f) => [f.key, text(2000)]))) : null;
++    ? pageSchema.extend(Object.fromEntries((FIELDS[key.slice(5)] ?? []).map((f) => [f.key, text(2000)])))
++      .extend(key === 'page:contact-us' ? { socials: z.string().max(4000).refine(validSocials, 'Each social media link must start with https://').optional() } : {}) : null;
+ 
+ export type Content = Record<string, string | undefined>;
+diff --git a/src/lib/social-links.ts b/src/lib/social-links.ts
+new file mode 100644
+index 0000000..c633df3
+--- /dev/null
++++ b/src/lib/social-links.ts
+@@ -0,0 +1,19 @@
++export const PLATFORMS = ['Facebook', 'Messenger', 'Instagram', 'YouTube', 'X', 'TikTok', 'Website'] as const;
++export type Social = { platform: string; handle: string; url: string };
++export const MAX_SOCIALS = 8;
++
++/** Saved links, or null when the admin has never saved any (so the original ones show). */
++export function parseSocials(raw?: string): Social[] | null {
++  if (!raw) return null;
++  try {
++    const list: unknown = JSON.parse(raw);
++    if (!Array.isArray(list)) return null;
++    return list.map((s) => ({ platform: String(s?.platform ?? ''), handle: String(s?.handle ?? ''), url: String(s?.url ?? '') }));
++  } catch { return null; }
++}
++
++export const validSocials = (raw: string) => {
++  const list = parseSocials(raw);
++  return !raw || (!!list && list.length <= MAX_SOCIALS && list.every((s) =>
++    (PLATFORMS as readonly string[]).includes(s.platform) && s.handle.length <= 80 && s.url.length <= 250 && /^https:\/\/[^\s]+$/i.test(s.url)));
++};

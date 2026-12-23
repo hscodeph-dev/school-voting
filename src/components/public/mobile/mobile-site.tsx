@@ -11,6 +11,9 @@ import {
 import type {MobileData} from '@/lib/public-mobile-data';
 import {SUPPORT_CONCERN_TYPES, supportRequestSchema} from '@/lib/support-request';
 import {CONTACT, FAQS, REMINDERS, STEPS} from './mobile-content';
+import {parseSocials} from '@/lib/social-links';
+import SocialIcon from '../social-icon';
+import {useSiteContent} from '@/lib/use-site-content';
 import './mobile.css';
 
 const TITLES: Record<string, string> = {
@@ -222,7 +225,15 @@ function Contact() {
   const [note, setNote] = useState<{ok: boolean; text: string} | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: {target: {value: string}}) => setF(p => ({...p, [k]: e.target.value}));
-  const dialable = /^[\d+\-\s]+$/.test(CONTACT.phone);
+  const cms = useSiteContent('page:contact-us');
+  const socials = parseSocials(cms.socials);
+  const info = {
+    name: cms.orgName || CONTACT.name, role: cms.orgPosition || CONTACT.role, phone: cms.orgPhone || CONTACT.phone,
+    email: cms.orgEmail || CONTACT.email, room: cms.orgRoom || CONTACT.room,
+    messenger: socials ? socials.find((s) => s.platform === 'Messenger')?.url : CONTACT.messenger,
+  };
+  const faqs = FAQS.map(([q, a], i) => [cms[`q${i}`] || q, cms[`a${i}`] || a] as (typeof FAQS)[number]);
+  const dialable = /^[\d+\-\s]+$/.test(info.phone);
   async function submit(e: FormEvent) {
     e.preventDefault();
     const r = supportRequestSchema.safeParse(f);
@@ -240,11 +251,21 @@ function Contact() {
   return (
     <>
       <div className="pm-actions3">
-        {dialable ? <a href={`tel:${CONTACT.phone.replace(/[^\d+]/g, '')}`}><Phone size={22} aria-hidden="true" />Call</a> : <span><Phone size={22} aria-hidden="true" />{CONTACT.phone}</span>}
-        <a href={`mailto:${CONTACT.email}`}><Mail size={22} aria-hidden="true" />Email</a>
-        <a href={CONTACT.messenger} target="_blank" rel="noopener noreferrer"><MessageCircle size={22} aria-hidden="true" />Messenger</a>
+        {dialable ? <a href={`tel:${info.phone.replace(/[^\d+]/g, '')}`}><Phone size={22} aria-hidden="true" />Call</a> : <span><Phone size={22} aria-hidden="true" />{info.phone}</span>}
+        <a href={`mailto:${info.email}`}><Mail size={22} aria-hidden="true" />Email</a>
+        {info.messenger && <a href={info.messenger} target="_blank" rel="noopener noreferrer"><MessageCircle size={22} aria-hidden="true" />Messenger</a>}
       </div>
-      <section className="pm-card pm-org"><span><UserRound size={26} aria-hidden="true" /></span><div><strong>{CONTACT.name}</strong><p>{CONTACT.role}</p><small>{CONTACT.room}</small></div></section>
+      <section className="pm-card pm-org"><span><UserRound size={26} aria-hidden="true" /></span><div><strong>{info.name}</strong><p>{info.role}</p><small>{info.room}</small></div></section>
+      {socials && socials.length > 0 && (
+        <section className="pm-sec">
+          <header><h2>Follow us</h2></header>
+          {socials.map((s, i) => (
+            <a key={i} className="pm-card pm-org" href={s.url} target="_blank" rel="noopener noreferrer">
+              <span><SocialIcon platform={s.platform} size={26} /></span><div><strong>{s.platform}</strong><p>{s.handle}</p></div>
+            </a>
+          ))}
+        </section>
+      )}
       <form className="pm-form" onSubmit={submit} noValidate>
         <h2>Send a message</h2>
         {field('name', 'Full name', {autoComplete: 'name'})}
@@ -255,7 +276,7 @@ function Contact() {
         <button type="submit" className="pm-btn solid wide" disabled={busy}>{busy ? 'Sending…' : 'Send message'}</button>
         {note && <p className={note.ok ? 'pm-note-ok' : 'pm-note-bad'} role="status">{note.text}</p>}
       </form>
-      <section className="pm-sec"><header><h2>Quick answers</h2></header><Faq items={FAQS} /></section>
+      <section className="pm-sec"><header><h2>Quick answers</h2></header><Faq items={faqs} /></section>
     </>
   );
 }
