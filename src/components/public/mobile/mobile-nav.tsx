@@ -33,8 +33,8 @@ export default function MobileNav({page, children}: {page: string; children: Rea
     <>
       <div className="pm-only pm">
       <header className="pm-top">
-        {page === 'home' || page === 'how-to-vote'
-          ? <Link href="/" className="pm-brand"><span>{brand.logo ? <img src={brand.logo} alt="" width={22} height={22} style={{objectFit: 'contain'}} /> : <Vote size={22} aria-hidden="true" />}</span><b>{brand.name || 'SCHOOL ELECTION'}</b></Link>
+        {page === 'home' || page === 'how-to-vote' || page === 'contact-us'
+          ? <Link href="/" className="pm-brand"><span>{brand.logo ? <img src={brand.logo} alt="" width={22} height={22} style={{objectFit: 'contain'}} /> : <Vote size={22} aria-hidden="true" />}</span><b>{brand.name || (page === 'contact-us' ? 'School Voting' : 'SCHOOL ELECTION')}</b></Link>
           : <p className="pm-title">{TITLES[page] ?? 'School Voting'}</p>}
       </header>
       </div>

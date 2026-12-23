@@ -111,6 +111,8 @@ export default function ContactUsPage() {
       {/* Hero: photo sits at its natural size on the right; overlays use photo coordinates so they line up with the design. */}
       <section className="cu-hero">
         <HeroImage slot="contact-us" src={cms.image} />
+        {/* Phones only. Hidden when an uploaded banner exists. */}
+        <div className="cu-mobile-photo" aria-hidden="true" />
         <div className="cu-wrap cu-hero-inner">
           <div className="cu-hero-copy">
             <p className="cu-kicker">Contact Us</p>
