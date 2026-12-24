@@ -260,7 +260,7 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
       {e.status === 'draft' && d.problems.length > 0 && (
         <div role="alert" className="ed-alert warn">
           <strong>Not ready to publish. Fix these first:</strong>
-          <ul>{d.problems.map((x) => <li key={x.code}>{x.message}</li>)}</ul>
+          <ul>{d.problems.map((x, i) => <li key={`${x.code}-${i}`}>{x.message}</li>)}</ul>
         </div>
       )}
       {e.status === 'draft' && d.problems.length === 0 && <div className="ed-alert ok">All publishing checks pass.</div>}

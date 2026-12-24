@@ -24,6 +24,9 @@ const about: Field[] = [
   t('whyText', 'Features introduction', 'We combine technology, security, and transparency to create a better voting experience for everyone.'),
   ...[['Lock', 'Secure Voting', 'Verified student IDs and identity verification.', 'Verified student IDs and additional identity verification ensure that only eligible students can vote.'], ['BarChart3', 'Real-Time Results', 'Live vote counts and participation statistics.', 'Live vote counts and student participation statistics keep everyone informed.'], ['User', 'Anonymous', 'Private votes that cannot be traced back to you.', 'Your vote is private. Individual selections cannot be traced back to you.'], ['Monitor', 'Accessible Anywhere', 'Vote anytime using any device.', 'Vote using any device, anytime, with a simple and user-friendly interface.']]
     .flatMap(([i, a, s, x], n) => [icon(`feature${n}Icon`, `Feature ${n + 1} icon`, i), t(`feature${n}Title`, `Feature ${n + 1} title`, a), t(`feature${n}Short`, `Feature ${n + 1} text (phone)`, s), t(`feature${n}Text`, `Feature ${n + 1} text (desktop)`, x)]),
+  t('orgTitle', 'Organizer heading', 'School Election Organizer'), t('orgText', 'Organizer introduction', 'For questions, concerns, or assistance, please contact:'),
+  t('orgName', 'Organizer name', 'Mr. HS code'), t('orgPosition', 'Position', 'School Election Coordinator'), t('orgOffice', 'Office', 'Student Affairs Office'),
+  t('orgPhone', 'Phone', '09XX-XXX-XXXX'), t('orgEmail', 'Email', 'elections@school.edu.ph'), t('orgRoom', 'Room', 'Student Affairs Office'), t('orgHours', 'Office hours', 'Mon - Fri, 8:00 AM - 5:00 PM'),
 ];
 
 const contactUs: Field[] = [
@@ -50,9 +53,6 @@ const contactUs: Field[] = [
   icon('visitIcon', 'Visit Us icon', 'MapPin'),
   t('visitTitle', 'Visit Us heading', 'Visit Us'),
   t('visitText', 'Visit Us introduction', 'You can also visit the Student Affairs Office for in-person assistance.'),
-  icon('othersIcon', 'Other ways icon', 'Send'),
-  t('othersTitle', 'Other ways heading', 'Other Ways to Reach Us'),
-  t('othersText', 'Other ways introduction', 'Stay connected through our official channels.'),
   t('q0', 'Question 1', 'What if my Student ID is not recognized?'),
   t('a0', 'Answer 1', 'Send a message with this form, or contact the School Election Organizer at the Student Affairs Office.'),
   t('q1', 'Question 2', 'Do I need to create an account to vote?'),
@@ -64,7 +64,7 @@ const contactUs: Field[] = [
   t('q4', 'Question 5', 'How will I know if my vote was successful?'),
   t('a4', 'Answer 5', 'A confirmation will be shown after you submit, once voting is enabled.'),
   t('q5', 'Question 6', 'Who can I contact if I have other concerns?'),
-  t('a5', 'Answer 6', 'Use the form above or the General Inquiries email to reach the School Election Organizer.'),
+  t('a5', 'Answer 6', 'Use the form above to reach the School Election Organizer.'),
   t('orgName', 'Organizer name', 'Mr. HS code'),
   t('orgPosition', 'Position', 'School Election Coordinator'),
   t('orgOffice', 'Office', 'Student Affairs Office'),
@@ -74,7 +74,6 @@ const contactUs: Field[] = [
   t('orgRoom', 'Room', 'Room 102, Main Building'),
   t('orgHours', 'Office hours', 'Mon - Fri, 8:00 AM - 5:00 PM'),
   t('address', 'School address (also used for the map)', '123 Education St., San Isidro, Taguig City, Metro Manila'),
-  t('generalEmail', 'General inquiries email', 'info@school.edu.ph'),
 ];
 
 const liveResults: Field[] = [

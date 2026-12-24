@@ -10,8 +10,6 @@ import {
 } from 'lucide-react';
 import * as Lucide from 'lucide-react';
 import {FIELDS, ICON_NAMES} from '@/lib/editable-content';
-import {parseSocials, type Social} from '@/lib/social-links';
-import SocialIcon from './social-icon';
 import {SUPPORT_CONCERN_TYPES, supportRequestSchema} from '@/lib/support-request';
 import './contact-us-page.css';
 import HeroImage from './hero-image';
@@ -23,15 +21,6 @@ type Notice = {type: 'success' | 'error'; text: string} | null;
 const EMPTY_FIELDS: Fields = {name: '', studentId: '', email: '', concernType: '', message: ''};
 const MAX_MESSAGE = 500;
 
-// Added from Admin > Website > Page Content. These show until the admin saves their own links.
-const DEFAULT_SOCIALS: Social[] = [
-  {platform: 'Facebook', handle: '@VoteSphere.SINHS', url: process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK || ''},
-  {platform: 'Messenger', handle: 'm.me/VoteSphere.SINHS', url: 'https://m.me/VoteSphere.SINHS'},
-];
-const SOCIAL_TEXT: Record<string, [string, string]> = {
-  Facebook: ['Facebook Page', 'Visit Page'], Messenger: ['Messenger', 'Send Message'], Website: ['Website', 'Visit Site'],
-};
-
 export default function ContactUsPage() {
   const cms = useSiteContent('page:contact-us');
   const c = (key: string) => cms[key] || FIELDS['contact-us'].find((f) => f.key === key)?.original || '';
@@ -39,7 +28,6 @@ export default function ContactUsPage() {
     const name = ICON_NAMES.includes(c(key)) ? c(key) : 'Star';
     return createElement(Lucide[name as keyof typeof Lucide] as ComponentType<{size?: number}>, {size});
   };
-  const socials = parseSocials(cms.socials) ?? DEFAULT_SOCIALS;
   const [fields, setFields] = useState<Fields>(EMPTY_FIELDS);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [notice, setNotice] = useState<Notice>(null);
@@ -118,7 +106,7 @@ export default function ContactUsPage() {
         </div>
       </section>
 
-      {/* Main two-column layout: left = form + FAQ, right = organizer + visit + other ways */}
+      {/* Main two-column layout: left = form + FAQ, right = organizer + visit */}
       <div className="cu-wrap cu-main">
         <div className="cu-col">
           <form className="cu-card" onSubmit={handleSubmit} noValidate aria-busy={sending}>
@@ -206,7 +194,7 @@ export default function ContactUsPage() {
               </div>
             </header>
             <div className="cu-profile">
-              <Image src={c('orgPhoto') || '/contact-us/organizer.jpg'} unoptimized alt={c('orgName')} width={116} height={108} className="cu-avatar" />
+              <Image src="/contact-us/organizer.jpg" alt={c('orgName')} width={116} height={108} className="cu-avatar" />
               <div>
                 <strong>{c('orgName')}</strong>
                 <span className="cu-role">{c('orgPosition')}</span>
@@ -254,39 +242,6 @@ export default function ContactUsPage() {
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
             />
-          </section>
-
-          <section className="cu-card">
-            <header className="cu-card-head">
-              <span className="cu-icon">{icon('othersIcon', 24)}</span>
-              <div>
-                <h2>{c('othersTitle')}</h2>
-                <p>{c('othersText')}</p>
-              </div>
-            </header>
-            <div className="cu-others">
-              {socials.map((social, i) => {
-                const [heading, action] = SOCIAL_TEXT[social.platform] ?? [social.platform, 'Visit Page'];
-                return (
-                  <article className="cu-other" key={i}>
-                    <SocialIcon platform={social.platform} size={28} className="cu-other-icon" />
-                    <h3>{heading}</h3>
-                    <p>{social.handle}</p>
-                    {social.url ? (
-                      <a className="cu-btn" href={social.url} target="_blank" rel="noopener noreferrer">{action}</a>
-                    ) : (
-                      <span className="cu-btn" aria-disabled="true">Link not set</span>
-                    )}
-                  </article>
-                );
-              })}
-              <article className="cu-other">
-                <Mail size={28} className="cu-other-icon" />
-                <h3>General Inquiries</h3>
-                <p>{c('generalEmail')}</p>
-                <a className="cu-btn" href={`mailto:${c('generalEmail')}`}>Send Email</a>
-              </article>
-            </div>
           </section>
         </div>
       </div>

@@ -117,16 +117,6 @@
 .cu-address span{font-size:14px;color:var(--ink);line-height:1.4}
 .cu-map{width:100%;height:118px;border:1px solid var(--border);border-radius:var(--radius-sm);background:#eef3fa}
 
-/* Other ways */
-.cu-others{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.cu-other{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:14px 10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:#fbfdff;min-width:0}
-.cu-other-icon{color:var(--primary)}
-.cu-other h3{font-size:15px;color:var(--navy);margin-top:4px}
-.cu-other p{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
-.cu-btn{margin-top:auto;display:inline-flex;align-items:center;justify-content:center;padding:6px 14px;border:1px solid #9cc2f5;border-radius:6px;background:var(--white);color:var(--primary);font-weight:700;font-size:14px;white-space:nowrap}
-.cu-btn:hover{background:var(--light)}
-.cu-btn[aria-disabled="true"]{color:#8a97ab;border-color:#d5deeb;cursor:not-allowed}
-
 /* Responsive */
 @media (max-width:1100px){
   .cu-script{display:none}
@@ -148,7 +138,7 @@
 @media (max-width:760px){
   .cu-fields,.cu-contact-grid{grid-template-columns:1fr}
   .cu-contact-grid .cu-wide{grid-column:auto}
-  .cu-faq-list,.cu-others{grid-template-columns:1fr}
+  .cu-faq-list{grid-template-columns:1fr}
   .cu-visit-card{grid-template-columns:1fr}
   .cu-map{height:200px}
   .cu-profile{flex-direction:column;align-items:flex-start}
@@ -194,7 +184,7 @@ html body .cu .cu-highlights .cu-icon svg{width:19px;height:19px}
 html body .cu .cu-highlights b{font-size:11px;line-height:1.25}
 html body .cu .cu-highlights small{margin-top:2px;font-size:10px;line-height:1.3}
 
-/* One column, in reading order: form, organizer, FAQ, visit, other ways */
+/* One column, in reading order: form, organizer, FAQ, visit */
 html body .cu .cu-main{display:flex;flex-direction:column;gap:12px;padding-top:12px;padding-bottom:16px}
 html body .cu .cu-col{display:contents}
 html body .cu .cu-card{width:100%;margin:0;padding:16px;border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 24px rgba(9,43,112,.06)}
@@ -202,7 +192,6 @@ html body .cu form.cu-card{order:1}
 html body .cu .cu-card:has(.cu-profile){order:2}
 html body .cu .cu-card:has(.cu-faq-list){order:3}
 html body .cu .cu-visit-card{order:4}
-html body .cu .cu-card:has(.cu-others){order:5}
 html body .cu .cu-card-head{flex-wrap:nowrap;align-items:center;gap:12px;margin-bottom:14px}
 html body .cu .cu-card-head>div{min-width:0}
 html body .cu .cu-card-head .cu-icon{width:44px;height:44px;border-radius:13px;box-shadow:none}
@@ -246,13 +235,4 @@ html body .cu .cu-visit-card .cu-card-head{margin:0}
 html body .cu .cu-map{order:1;height:150px;border-radius:14px}
 html body .cu .cu-address{order:2;border-radius:12px;background:var(--tint)}
 html body .cu .cu-address :is(b,span){font-size:12.5px}
-
-/* Other ways: one row per channel so handles and emails stay readable */
-html body .cu .cu-others{grid-template-columns:minmax(0,1fr);gap:0}
-html body .cu .cu-other{display:grid;grid-template-columns:32px minmax(0,1fr) 108px;column-gap:10px;align-items:center;padding:11px 0;border:0;border-radius:0;background:none;text-align:left}
-html body .cu .cu-other+.cu-other{border-top:1px solid var(--line)}
-html body .cu .cu-other-icon{grid-row:1/3;width:26px;height:26px}
-html body .cu .cu-other h3{grid-column:2;margin:0;font-size:13px}
-html body .cu .cu-other p{grid-column:2;font-size:11.5px}
-html body .cu .cu-btn{grid-column:3;grid-row:1/3;margin:0;min-height:36px;padding:4px;border-radius:99px;font-size:11.5px}
 }

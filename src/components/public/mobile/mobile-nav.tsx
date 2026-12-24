@@ -7,11 +7,6 @@ import {BookOpen, CalendarDays, ChartNoAxesColumnIncreasing, Ellipsis, FileText,
 import './mobile.css';
 import './mobile-overrides.css';
 
-const TITLES: Record<string, string> = {
-  elections: 'Elections', candidates: 'Candidates', 'how-to-vote': 'How to vote', 'live-results': 'Live results',
-  announcements: 'Announcements', about: 'About', 'contact-us': 'Contact us', 'vote-now': 'Vote now',
-  'privacy-policy': 'School Voting', terms: 'School Voting', faq: 'School Voting',
-};
 const MORE = [
   ['Live results', '/live-results', ChartNoAxesColumnIncreasing], ['How to vote', '/how-to-vote', BookOpen],
   ['Announcements', '/announcements', Megaphone], ['About', '/about', Info], ['Contact us', '/contact-us', Headset],
@@ -19,7 +14,7 @@ const MORE = [
 ] as const;
 const TABS = [['Home', '/', House], ['Elections', '/elections', CalendarDays], ['Vote', '/vote-now', Vote], ['Candidates', '/candidates', Users]] as const;
 
-export default function MobileNav({page, children}: {page: string; children: ReactNode}) {
+export default function MobileNav({children}: {page: string; children: ReactNode}) {
   const brand = useSiteContent('branding');
   const path = usePathname();
   const [more, setMore] = useState(false);
@@ -34,9 +29,11 @@ export default function MobileNav({page, children}: {page: string; children: Rea
     <>
       <div className="pm-only pm">
       <header className="pm-top">
-        {page === 'home' || page === 'how-to-vote' || page === 'contact-us' || page === 'about'
-          ? <Link href="/" className="pm-brand"><span>{brand.logo ? <img src={brand.logo} alt="" width={22} height={22} style={{objectFit: 'contain'}} /> : <Vote size={22} aria-hidden="true" />}</span><b>{brand.name || 'School Voting'}</b></Link>
-          : <p className="pm-title">{TITLES[page] ?? 'School Voting'}</p>}
+        {/* Every page shows the same saved name and logo as the web header. */}
+        <Link href="/" className="pm-brand" aria-label={brand.name || 'Home'}>
+          {brand.logo && <span><img src={brand.logo} alt="" width={36} height={36} style={{width: '100%', height: '100%', objectFit: 'contain'}} /></span>}
+          {brand.name && <b>{brand.name}</b>}
+        </Link>
       </header>
       </div>
       {children}

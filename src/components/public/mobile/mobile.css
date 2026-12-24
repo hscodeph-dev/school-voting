@@ -18,6 +18,10 @@
 .pm-top .pm-title{font-size:28px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
 .pm-brand{display:flex;align-items:center;gap:10px;font-size:18px}
 .pm-brand span{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--ink);color:#fff}
+/* Same size on every page; long names stop before the social icons. */
+.pm-top .pm-brand{min-height:36px;max-width:calc(100% - 132px);font-size:18px}
+.pm-brand span{flex:none}
+.pm-brand b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .pm-main{padding:4px 16px calc(112px + env(safe-area-inset-bottom,0px));display:grid;gap:18px}
 
 /* bottom tabs */

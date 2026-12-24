@@ -1,62 +1,58 @@
-/* Desktop and web header. Phones (768px and below) use the mobile header instead. */
+/* Desktop and web header and footer. Phones (768px and below) use the mobile header instead. */
 .p5-vote-arrow{display:none}
+.p5-head-social,.p5-clock,.p5-copyright{display:none}
 
 @media (min-width:769px){
-  html{scroll-padding-top:96px}
+  html{scroll-padding-top:120px}
   .p5-site .p5-header{position:sticky;top:0;z-index:50;border-bottom:1px solid #e1eafa;box-shadow:0 6px 24px rgba(18,50,106,.08);
-    font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
-    background:radial-gradient(70% 180% at 28% 130%,rgba(214,230,255,.55),transparent 60%),linear-gradient(180deg,#fff 0%,#fbfdff 100%)}
-  .p5-site .p5-header .p5-headrow{max-width:1720px;min-height:90px;gap:clamp(12px,1.6vw,28px);padding:0 clamp(16px,1.6vw,28px)}
+    font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;background:#fff}
 
-  /* Logo | name */
+  /* Both header rows use the same 1392px column as the footer, so their edges line up at any zoom */
+  /* First header: logo and name on the left, social media at the right corner */
+  .p5-site .p5-header .p5-headrow{max-width:1392px;margin:0 auto;min-height:56px;flex-wrap:nowrap;justify-content:space-between;gap:20px;padding:0 24px}
   .p5-site .p5-header .p5-brand{gap:0}
-  .p5-site .p5-header .p5-logo{width:64px;height:64px;flex:0 0 64px;border-radius:14px;background:linear-gradient(145deg,#1f7bff 0%,#0759ea 100%);box-shadow:0 8px 18px rgba(8,102,245,.28)}
-  .p5-site .p5-header .p5-logo svg{width:36px;height:36px}
-  .p5-site .p5-header .p5-logo img{width:40px!important;height:40px!important}
-  .p5-site .p5-header .p5-brand>span:last-child{margin-left:clamp(14px,1.4vw,26px);padding-left:clamp(14px,1.4vw,26px);border-left:1px solid #d5e0f3;min-height:58px;display:flex;flex-direction:column;justify-content:center}
-  .p5-site .p5-header .p5-brand b{font-size:26px;line-height:1.15;font-weight:800;color:#06173f}
-  .p5-site .p5-header .p5-brand small{display:block;margin-top:4px;font-size:12px;color:#52607e}
+  .p5-site .p5-header .p5-logo{width:40px;height:40px;flex:0 0 40px;border-radius:10px;background:linear-gradient(145deg,#1f7bff 0%,#0759ea 100%);box-shadow:0 4px 10px rgba(8,102,245,.24)}
+  .p5-site .p5-header .p5-logo svg{width:23px;height:23px}
+  .p5-site .p5-header .p5-logo img{width:100%!important;height:100%!important}
+  .p5-site .p5-header .p5-brand-text{min-height:38px;display:flex;flex-direction:column;justify-content:center}
+  .p5-site .p5-header .p5-logo+.p5-brand-text{margin-left:12px;padding-left:12px;border-left:1px solid #d5e0f3}
+  .p5-site .p5-header .p5-brand b{font-size:18px;line-height:1.15;font-weight:800;color:#06173f}
+  .p5-site .p5-header .p5-brand small{display:block;margin-top:2px;font-size:11px;line-height:1.2;color:#52607e}
+  .p5-site .p5-header .p5-head-social{display:flex;gap:6px;margin-left:auto}
+  .p5-site .p5-header .p5-head-social a{display:grid;place-items:center;width:36px;height:36px;border-radius:999px;color:#0b2a6b}
+  .p5-site .p5-header .p5-head-social a:hover{background:#eaf2ff;color:#0b5ee8}
 
-  /* Vote Now */
-  .p5-site .p5-header .p5-actions{align-self:center}
-  .p5-site .p5-header .p5-votebtn{gap:10px;min-height:48px;padding:0 18px 0 20px!important;border:0;border-radius:999px!important;font-size:15px!important;font-weight:700;white-space:nowrap;
-    background:linear-gradient(135deg,#1678ff 0%,#0757e6 100%);box-shadow:0 10px 22px rgba(8,102,245,.32);transition:transform .15s,box-shadow .15s}
-  .p5-site .p5-header .p5-votebtn:hover{transform:translateY(-1px);box-shadow:0 14px 28px rgba(8,102,245,.42)}
-  .p5-site .p5-header .p5-votebtn svg{width:18px;height:18px}
-  .p5-site .p5-header .p5-vote-arrow{display:block}
-  .p5-site .p5-header a:focus-visible{outline:3px solid #7aa7f5;outline-offset:2px}
-}
+  .p5-site .p5-header .p5-head-social svg{width:19px;height:19px}
+  .p5-site .p5-header .p5-clock{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;min-width:112px;min-height:38px;padding-left:16px;border-left:1px solid #d5e0f3;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.25}
+  .p5-site .p5-header .p5-clock span{font-size:11px;color:#52607e}
+  .p5-site .p5-header .p5-clock b{font-size:14px;color:#06173f}
 
-/* Full navigation row */
-@media (min-width:981px){
-  .p5-site .p5-header .p5-nav{align-self:stretch;align-items:stretch;gap:clamp(0px,.5vw,10px);min-width:0}
-  .p5-site .p5-header .p5-nav a{display:flex;align-items:center;padding:0 clamp(6px,.75vw,15px);font-size:clamp(13px,1.02vw,17px);font-weight:600;color:#0a1a3f;transition:color .15s}
+  /* Second header: menu centered, Vote Now at the right corner */
+  .p5-site .p5-header .p5-subrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;gap:8px;min-height:56px;padding:0 max(24px,calc((100% - 1392px)/2 + 24px));border-top:1px solid #e1eafa;background:#f7faff}
+  .p5-site .p5-header .p5-nav{grid-column:2;display:flex;flex:0 1 auto;flex-direction:row;flex-basis:auto;order:0;width:auto;align-items:stretch;gap:clamp(0px,.5vw,10px);padding:0}
+  .p5-site .p5-header .p5-nav a{display:flex;align-items:center;padding:0 clamp(5px,.75vw,15px);border:0;font-size:clamp(13px,1.02vw,16px);font-weight:600;color:#0a1a3f;transition:color .15s}
   .p5-site .p5-header .p5-nav a:hover,.p5-site .p5-header .p5-nav a[aria-current="page"]{color:#0b5ee8}
   .p5-site .p5-header .p5-nav a[aria-current="page"]{font-weight:700}
-  .p5-site .p5-header .p5-nav a[aria-current="page"]::after{left:clamp(4px,.4vw,8px);right:clamp(4px,.4vw,8px);bottom:14px;height:4px;border-radius:999px}
-  .p5-site .p5-header .p5-actions{position:relative;padding-left:clamp(14px,1.6vw,32px)}
-  .p5-site .p5-header .p5-actions::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:#d5e0f3}
+  .p5-site .p5-header .p5-nav a[aria-current="page"]::after{content:"";position:absolute;left:6px;right:6px;top:auto;bottom:0;width:auto;height:4px;border-radius:4px 4px 0 0;background:#0b5ee8}
+  .p5-site .p5-header .p5-actions{grid-column:3;justify-self:end;margin:0;align-self:center}
+  .p5-site .p5-header .p5-votebtn{gap:8px;min-height:40px;padding:0 16px!important;border:0;border-radius:999px!important;font-size:14px!important;font-weight:700;white-space:nowrap;
+    background:linear-gradient(135deg,#1678ff 0%,#0757e6 100%);box-shadow:0 8px 18px rgba(8,102,245,.3);transition:transform .15s,box-shadow .15s}
+  .p5-site .p5-header .p5-votebtn:hover{transform:translateY(-1px);box-shadow:0 12px 24px rgba(8,102,245,.4)}
+  .p5-site .p5-header .p5-votebtn svg{width:18px;height:18px}
+  .p5-site .p5-header .p5-vote-arrow{display:block}
+  .p5-site .p5-header a:focus-visible{outline:3px solid #7aa7f5;outline-offset:-2px}
+
+  /* Footer: copyright replaces the logo and name; social media now lives in the header */
+  .p5-site .p5-footer .p5-copyright{display:block;margin:0;font-size:13px;color:#2b3a5c}
+  .p5-site .p5-footer .p5-social{display:none}
+
+  /* Keep the sticky ballot below the taller header */
+  html body .vnp.vnp-selecting .vnp-ballot{top:124px}
 }
 
-/* Smaller laptops: tighten so all eight links stay on one line */
-@media (min-width:981px) and (max-width:1399px){
-  .p5-site .p5-header .p5-logo{width:52px;height:52px;flex-basis:52px}
-  .p5-site .p5-header .p5-logo svg{width:30px;height:30px}
-  .p5-site .p5-header .p5-brand b{font-size:20px}
-  .p5-site .p5-header .p5-brand small{display:none}
-  .p5-site .p5-header .p5-votebtn{gap:7px;min-height:42px;padding:0 14px!important;font-size:14px!important}
-}
-@media (min-width:981px) and (max-width:1139px){
-  .p5-site .p5-header .p5-headrow{gap:8px;padding:0 12px}
-  .p5-site .p5-header .p5-brand>span:last-child{display:none}
-  .p5-site .p5-header .p5-nav a{padding:0 5px;font-size:13px}
-  .p5-site .p5-header .p5-vote-arrow{display:none}
-}
-
-/* Narrow windows keep the menu button */
+/* Smaller windows: keep all eight links and Vote Now on one line */
 @media (min-width:769px) and (max-width:980px){
-  .p5-site .p5-header .p5-headrow{min-height:80px}
-  .p5-site .p5-header .p5-logo{width:52px;height:52px;flex-basis:52px}
-  .p5-site .p5-header .p5-brand b{font-size:21px}
-  .p5-site .p5-header .p5-votebtn{min-height:42px;padding:0 14px!important;font-size:14px!important}
+  .p5-site .p5-header .p5-vote-arrow{display:none}
+  .p5-site .p5-header .p5-nav a{font-size:12.5px;padding:0 3px}
+  .p5-site .p5-header .p5-votebtn{padding:0 12px!important;font-size:13px!important}
 }
