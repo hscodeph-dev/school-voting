@@ -206,7 +206,7 @@ export default function ContactUsPage() {
               </div>
             </header>
             <div className="cu-profile">
-              <Image src="/contact-us/organizer.jpg" alt={c('orgName')} width={116} height={108} className="cu-avatar" />
+              <Image src={c('orgPhoto') || '/contact-us/organizer.jpg'} unoptimized alt={c('orgName')} width={116} height={108} className="cu-avatar" />
               <div>
                 <strong>{c('orgName')}</strong>
                 <span className="cu-role">{c('orgPosition')}</span>

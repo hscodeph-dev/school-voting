@@ -1,5 +1,6 @@
 'use client';
 import {useSiteContent} from '@/lib/use-site-content';
+import {useOrganizer} from '@/lib/use-organizer';
 import Image from 'next/image';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
@@ -36,6 +37,7 @@ const TINTS = ['#8cc4f7', '#f7a1b4', '#7fd1a4', '#fcd34d'];
 
 export default function HomePage() {
   const hero = useSiteContent('hero');
+  const org = useOrganizer();
   const [orgOpen, setOrgOpen] = useState(false);
   const [dir, setDir] = useState<Directory | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
@@ -236,14 +238,14 @@ export default function HomePage() {
             <header className="hp-card-head"><Headset size={24} /><div><h2>School Election Organizer</h2><button type="button" className="hp-org-toggle" style={{transform: 'none'}} aria-expanded={orgOpen} aria-label={orgOpen ? 'Hide organizer contact' : 'Show organizer contact'} onClick={() => setOrgOpen(!orgOpen)}>{orgOpen ? <EyeOff size={22} aria-hidden="true" /> : <Eye size={22} aria-hidden="true" />}</button><p>Need assistance? Contact the School Election Organizer.</p></div></header>
             <div className="hp-org">
               <div className="hp-org-person">
-                <Image src="/about/organizer.jpg" alt="Mr. HS code" width={70} height={70} className="hp-org-photo" />
-                <div><strong>Mr. HS code</strong><span>School Election Coordinator</span><span>Student Affairs Office</span></div>
+                <Image src={org('orgPhoto') || '/about/organizer.jpg'} unoptimized alt={org('orgName')} width={70} height={70} className="hp-org-photo" />
+                <div><strong>{org('orgName')}</strong><span>{org('orgPosition')}</span><span>{org('orgOffice')}</span></div>
               </div>
               <ul className="hp-org-contact">
-                <li><Phone size={15} /><a href="tel:09XXXXXXXXX">09XX-XXX-XXXX</a></li>
-                <li><Mail size={15} /><a href="mailto:elections@school.edu.ph">elections@school.edu.ph</a></li>
-                <li><MapPin size={15} /><span>Student Affairs Office</span></li>
-                <li><Clock size={15} /><span>Mon - Fri, 8:00 AM - 5:00 PM</span></li>
+                <li><Phone size={15} /><a href={`tel:${org('orgPhone').replace(/\D/g, '')}`}>{org('orgPhone')}</a></li>
+                <li><Mail size={15} /><a href={`mailto:${org('orgEmail')}`}>{org('orgEmail')}</a></li>
+                <li><MapPin size={15} /><span>{org('orgOffice')}</span></li>
+                <li><Clock size={15} /><span>{org('orgHours')}</span></li>
               </ul>
             </div>
           </div>

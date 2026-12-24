@@ -1,6 +1,6 @@
 'use client';
 import {useSiteContent} from '@/lib/use-site-content';
-import {FIELDS} from '@/lib/editable-content';
+import {useOrganizer} from '@/lib/use-organizer';
 import Link from 'next/link';
 import Image from 'next/image';
 import {useEffect, useMemo, useState, type ComponentType} from 'react';
@@ -50,8 +50,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
 export default function CandidatesPage() {
   const cms = useSiteContent('page:candidates');
   // Organizer details are the ones edited for the Contact Us page.
-  const contact = useSiteContent('page:contact-us');
-  const org = (key: string) => contact[key] || FIELDS['contact-us'].find((f) => f.key === key)?.original || '';
+  const org = useOrganizer();
   const [news, setNews] = useState<Announcement[] | null>(null);
   useEffect(() => {
     fetch('/api/announcements', {cache: 'no-store'})
@@ -352,7 +351,7 @@ export default function CandidatesPage() {
             <header className="cd-bottom-head"><Headset size={22} /><div><h2>School Election Organizer</h2><p>Need assistance? Contact the School Election Organizer.</p></div></header>
             <div className="cd-org">
               <div className="cd-org-person">
-                <Image src="/contact-us/organizer.jpg" alt="" width={64} height={64} className="cd-org-photo" />
+                <Image src={org('orgPhoto') || '/contact-us/organizer.jpg'} unoptimized alt="" width={64} height={64} className="cd-org-photo" />
                 <div><strong>{org('orgName')}</strong><span>{org('orgOffice')}</span></div>
               </div>
               <ul className="cd-org-contact">

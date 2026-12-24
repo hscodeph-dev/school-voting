@@ -17,12 +17,14 @@ export const heroSchema = z.object({
   image: z.string().url().max(500).or(z.literal('')).optional(),
 });
 const image = z.string().url().max(500).or(z.literal('')).optional();
+/** Stored when the Super Admin removes the organizer photo. */
+export const NO_PHOTO = '/organizer-placeholder.svg';
 export const pageSchema = z.object({ title: text(90), intro: text(400), image });
 export const brandingSchema = z.object({ name: text(40), tagline: text(60), logo: image });
 
 export const schemaFor = (key: string) =>
   key === 'hero' ? heroSchema : key === 'branding' ? brandingSchema : PAGES.some(([slug]) => key === `page:${slug}`)
     ? pageSchema.extend(Object.fromEntries((FIELDS[key.slice(5)] ?? []).map((f) => [f.key, text(2000)])))
-      .extend(key === 'page:contact-us' ? { socials: z.string().max(4000).refine(validSocials, 'Each social media link must start with https://').optional() } : {}) : null;
+      .extend(key === 'page:contact-us' ? { orgPhoto: image.or(z.literal(NO_PHOTO)), socials: z.string().max(4000).refine(validSocials, 'Each social media link must start with https://').optional() } : {}) : null;
 
 export type Content = Record<string, string | undefined>;

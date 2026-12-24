@@ -24,9 +24,6 @@ const about: Field[] = [
   t('whyText', 'Features introduction', 'We combine technology, security, and transparency to create a better voting experience for everyone.'),
   ...[['Lock', 'Secure Voting', 'Verified student IDs and identity verification.', 'Verified student IDs and additional identity verification ensure that only eligible students can vote.'], ['BarChart3', 'Real-Time Results', 'Live vote counts and participation statistics.', 'Live vote counts and student participation statistics keep everyone informed.'], ['User', 'Anonymous', 'Private votes that cannot be traced back to you.', 'Your vote is private. Individual selections cannot be traced back to you.'], ['Monitor', 'Accessible Anywhere', 'Vote anytime using any device.', 'Vote using any device, anytime, with a simple and user-friendly interface.']]
     .flatMap(([i, a, s, x], n) => [icon(`feature${n}Icon`, `Feature ${n + 1} icon`, i), t(`feature${n}Title`, `Feature ${n + 1} title`, a), t(`feature${n}Short`, `Feature ${n + 1} text (phone)`, s), t(`feature${n}Text`, `Feature ${n + 1} text (desktop)`, x)]),
-  t('orgTitle', 'Organizer heading', 'School Election Organizer'), t('orgText', 'Organizer introduction', 'For questions, concerns, or assistance, please contact:'),
-  t('orgName', 'Organizer name', 'Mr. HS code'), t('orgPosition', 'Position', 'School Election Coordinator'), t('orgOffice', 'Office', 'Student Affairs Office'),
-  t('orgPhone', 'Phone', '09XX-XXX-XXXX'), t('orgEmail', 'Email', 'elections@school.edu.ph'), t('orgRoom', 'Room', 'Student Affairs Office'), t('orgHours', 'Office hours', 'Mon - Fri, 8:00 AM - 5:00 PM'),
 ];
 
 const contactUs: Field[] = [

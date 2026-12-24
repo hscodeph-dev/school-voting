@@ -14,6 +14,7 @@ import {CONTACT, FAQS, REMINDERS, STEPS} from './mobile-content';
 import {parseSocials} from '@/lib/social-links';
 import SocialIcon from '../social-icon';
 import {useSiteContent} from '@/lib/use-site-content';
+import {useOrganizer} from '@/lib/use-organizer';
 import './mobile.css';
 
 const TITLES: Record<string, string> = {
@@ -226,10 +227,11 @@ function Contact() {
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: {target: {value: string}}) => setF(p => ({...p, [k]: e.target.value}));
   const cms = useSiteContent('page:contact-us');
+  const org = useOrganizer();
   const socials = parseSocials(cms.socials);
   const info = {
-    name: cms.orgName || CONTACT.name, role: cms.orgPosition || CONTACT.role, phone: cms.orgPhone || CONTACT.phone,
-    email: cms.orgEmail || CONTACT.email, room: cms.orgRoom || CONTACT.room,
+    name: org('orgName'), role: org('orgPosition'), phone: org('orgPhone'),
+    email: org('orgEmail'), room: org('orgRoom'),
     messenger: socials ? socials.find((s) => s.platform === 'Messenger')?.url : CONTACT.messenger,
   };
   const faqs = FAQS.map(([q, a], i) => [cms[`q${i}`] || q, cms[`a${i}`] || a] as (typeof FAQS)[number]);
@@ -255,7 +257,10 @@ function Contact() {
         <a href={`mailto:${info.email}`}><Mail size={22} aria-hidden="true" />Email</a>
         {info.messenger && <a href={info.messenger} target="_blank" rel="noopener noreferrer"><MessageCircle size={22} aria-hidden="true" />Messenger</a>}
       </div>
-      <section className="pm-card pm-org"><span><UserRound size={26} aria-hidden="true" /></span><div><strong>{info.name}</strong><p>{info.role}</p><small>{info.room}</small></div></section>
+      <section className="pm-card pm-org"><span>{org('orgPhoto').startsWith('http')
+        // eslint-disable-next-line @next/next/no-img-element
+        ? <img src={org('orgPhoto')} alt={info.name} style={{width: '100%', height: '100%', objectFit: 'cover', borderRadius: 16}} />
+        : <UserRound size={26} aria-hidden="true" />}</span><div><strong>{info.name}</strong><p>{info.role}</p><small>{info.room}</small></div></section>
       {socials && socials.length > 0 && (
         <section className="pm-sec">
           <header><h2>Follow us</h2></header>
