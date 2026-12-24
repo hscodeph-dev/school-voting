@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import VotingStatusPanel from './voting-status-panel';
 import ResultsPanel from './results-panel';
+import CandidateImport from './candidate-import';
 import '../../students/student-management.css';
 import './election-detail.css';
 
@@ -461,6 +462,7 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
                     </div>
                   </div>)}
               </div>))}
+            {p.candidates && editable && pos.length > 0 && <CandidateImport electionId={id} onDone={ok} />}
             {p.candidates && editable && pos.length > 0 && (
               <form onSubmit={addCandidate} className="ed-add-cand">
                 <h3><UserPlus size={18} aria-hidden="true" /> Add candidate</h3>
