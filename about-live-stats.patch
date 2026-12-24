@@ -1,0 +1,95 @@
+diff --git a/src/app/api/home-stats/route.ts b/src/app/api/home-stats/route.ts
+index 8650bed..abf3ecb 100644
+--- a/src/app/api/home-stats/route.ts
++++ b/src/app/api/home-stats/route.ts
+@@ -13,13 +13,17 @@ export async function GET() {
+     .in('status', ['scheduled', 'ongoing', 'paused', 'completed']).order('starts_at', { ascending: false }).limit(20);
+   if (error) return failed();
+   const el = data.find((e) => e.status === 'ongoing') ?? data[0];
+-  if (!el) return NextResponse.json({ election: null }, { headers: { 'Cache-Control': 'public, s-maxage=10' } });
++  if (!el) return NextResponse.json({ election: null, totalElections: 0 }, { headers: { 'Cache-Control': 'public, s-maxage=10' } });
+   const count = () => db.from('election_eligibility').select('id', { count: 'exact', head: true }).eq('election_id', el.id).eq('eligible', true);
+-  const [eligible, voted] = await Promise.all([count(), count().eq('ballot_completed', true)]);
+-  if (eligible.error || voted.error) return failed();
++  let listed = db.from('elections').select('id', { count: 'exact', head: true })
++    .in('status', ['scheduled', 'ongoing', 'paused', 'completed']);
++  if (el.school_year) listed = listed.eq('school_year', el.school_year);
++  const [eligible, voted, total] = await Promise.all([count(), count().eq('ballot_completed', true), listed]);
++  if (eligible.error || voted.error || total.error) return failed();
+   return NextResponse.json({
+     election: { id: el.id, status: el.status, startsAt: el.starts_at, endsAt: el.ends_at, schoolYear: el.school_year },
+     eligible: eligible.count ?? 0,
+     voted: voted.count ?? 0,
++    totalElections: total.count ?? 0,
+   }, { headers: { 'Cache-Control': 'public, s-maxage=10' } });
+ }
+diff --git a/src/components/public/about-page.tsx b/src/components/public/about-page.tsx
+index 810ad97..9b2bc61 100644
+--- a/src/components/public/about-page.tsx
++++ b/src/components/public/about-page.tsx
+@@ -1,7 +1,7 @@
+ 'use client';
+ import {useSiteContent} from '@/lib/use-site-content';
+ import Image from 'next/image';
+-import {createElement, type ComponentType} from 'react';
++import {createElement, useEffect, useState, type ComponentType} from 'react';
+ import {CircleCheck} from 'lucide-react';
+ import './about-page.css';
+ import './about-mobile.css';
+@@ -10,13 +10,40 @@ import * as Lucide from 'lucide-react';
+ import HeroImage from './hero-image';
+ 
+ type Icon = ComponentType<{size?: number}>;
++type LiveStats = {election: {schoolYear: string | null} | null; eligible?: number; voted?: number; totalElections: number};
++
++/** Current turnout and election totals. Stays null (shown as dashes) until real numbers arrive. */
++function useLiveStats() {
++  const [data, setData] = useState<LiveStats | null>(null);
++  useEffect(() => {
++    let live = true;
++    const load = () => fetch('/api/home-stats', {cache: 'no-store'})
++      .then((r) => (r.ok ? r.json() : null))
++      .then((d) => { if (live && d) setData(d as LiveStats); })
++      .catch(() => {});
++    load();
++    const poll = setInterval(load, 20000);
++    return () => { live = false; clearInterval(poll); };
++  }, []);
++  return data;
++}
+ 
+ export default function AboutPage() {
+   const cms = useSiteContent('page:about');
+   const c = (key: string) => cms[key] || FIELDS.about.find((f) => f.key === key)?.original || '';
+   const ic = (key: string): Icon => (ICON_NAMES.includes(c(key)) ? Lucide[c(key) as keyof typeof Lucide] as Icon : Lucide.Star);
+   const VALUES = [0, 1, 2, 3].map((i) => [c(`value${i}Title`), c(`value${i}Text`)]);
+-  const STATS = [0, 1, 2, 3].map((i) => ({icon: ic(`stat${i}Icon`), value: c(`stat${i}Value`), label: c(`stat${i}Label`), note: c(`stat${i}Note`)}));
++  const data = useLiveStats();
++  const year = data?.election?.schoolYear;
++  const {eligible, voted} = data ?? {};
++  const turnout = eligible && voted != null ? Math.round((voted / eligible) * 1000) / 10 : 0;
++  // Statistic 3 (Secure & Verified) is a statement, so it still comes from the website editor.
++  const LIVE: Record<number, [string, string]> = {
++    0: [eligible?.toLocaleString() ?? '—', year ? `For SY ${year}` : 'Current election'],
++    1: [data?.totalElections.toLocaleString() ?? '—', year ? 'This school year' : 'Published elections'],
++    3: [voted?.toLocaleString() ?? '—', voted != null ? `${turnout}% voter turnout` : 'Voter turnout'],
++  };
++  const STATS = [0, 1, 2, 3].map((i) => ({icon: ic(`stat${i}Icon`), value: LIVE[i]?.[0] ?? c(`stat${i}Value`), label: c(`stat${i}Label`), note: LIVE[i]?.[1] ?? c(`stat${i}Note`)}));
+   const FEATURES = [0, 1, 2, 3].map((i) => ({icon: ic(`feature${i}Icon`), title: c(`feature${i}Title`), short: c(`feature${i}Short`), text: c(`feature${i}Text`)}));
+   return (
+     <div className="ab">
+diff --git a/src/lib/editable-content.ts b/src/lib/editable-content.ts
+index 0e08b36..f9086e6 100644
+--- a/src/lib/editable-content.ts
++++ b/src/lib/editable-content.ts
+@@ -17,7 +17,9 @@ const about: Field[] = [
+   ...[['Integrity', 'We uphold honesty and fairness.'], ['Transparency', 'We promote openness in the election process.'], ['Inclusivity', 'We value every student’s participation.'], ['Service', 'We commit to a better school community.']]
+     .flatMap(([a, b], i) => [t(`value${i}Title`, `Value ${i + 1} name`, a), t(`value${i}Text`, `Value ${i + 1} text`, b)]),
+   ...[['GraduationCap', '2,500', 'Total Eligible Students', 'For SY 2026 - 2027'], ['Users', '4', 'Total Elections', 'This school year'], ['ShieldCheck', '100%', 'Secure & Verified', 'Student ID Verification'], ['BarChart3', '1,842', 'Active Participation', '73.7% voter turnout']]
+-    .flatMap(([i, v, l, note], n) => [icon(`stat${n}Icon`, `Statistic ${n + 1} icon`, i), t(`stat${n}Value`, `Statistic ${n + 1} number`, v), t(`stat${n}Label`, `Statistic ${n + 1} label`, l), t(`stat${n}Note`, `Statistic ${n + 1} note`, note)]),
++    .flatMap(([i, v, l, note], n) => [icon(`stat${n}Icon`, `Statistic ${n + 1} icon`, i), t(`stat${n}Label`, `Statistic ${n + 1} label`, l),
++      // Only "Secure & Verified" has editable numbers; the other three show live election data.
++      ...(n === 2 ? [t(`stat${n}Value`, `Statistic ${n + 1} number`, v), t(`stat${n}Note`, `Statistic ${n + 1} note`, note)] : [])]),
+   t('whyTitle', 'Features heading', 'Why School Voting?'),
+   t('whyText', 'Features introduction', 'We combine technology, security, and transparency to create a better voting experience for everyone.'),
+   ...[['Lock', 'Secure Voting', 'Verified student IDs and identity verification.', 'Verified student IDs and additional identity verification ensure that only eligible students can vote.'], ['BarChart3', 'Real-Time Results', 'Live vote counts and participation statistics.', 'Live vote counts and student participation statistics keep everyone informed.'], ['User', 'Anonymous', 'Private votes that cannot be traced back to you.', 'Your vote is private. Individual selections cannot be traced back to you.'], ['Monitor', 'Accessible Anywhere', 'Vote anytime using any device.', 'Vote using any device, anytime, with a simple and user-friendly interface.']]

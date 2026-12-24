@@ -1,22 +1,50 @@
 'use client';
 import {useSiteContent} from '@/lib/use-site-content';
 import Image from 'next/image';
-import {createElement, type ComponentType} from 'react';
+import {createElement, useEffect, useState, type ComponentType} from 'react';
 import {CircleCheck} from 'lucide-react';
 import './about-page.css';
 import './about-mobile.css';
+import './about-desktop.css';
 import {FIELDS, ICON_NAMES} from '@/lib/editable-content';
 import * as Lucide from 'lucide-react';
 import HeroImage from './hero-image';
 
 type Icon = ComponentType<{size?: number}>;
+type LiveStats = {election: {schoolYear: string | null} | null; eligible?: number; voted?: number; totalElections: number};
+
+/** Current turnout and election totals. Stays null (shown as dashes) until real numbers arrive. */
+function useLiveStats() {
+  const [data, setData] = useState<LiveStats | null>(null);
+  useEffect(() => {
+    let live = true;
+    const load = () => fetch('/api/home-stats', {cache: 'no-store'})
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (live && d) setData(d as LiveStats); })
+      .catch(() => {});
+    load();
+    const poll = setInterval(load, 20000);
+    return () => { live = false; clearInterval(poll); };
+  }, []);
+  return data;
+}
 
 export default function AboutPage() {
   const cms = useSiteContent('page:about');
   const c = (key: string) => cms[key] || FIELDS.about.find((f) => f.key === key)?.original || '';
   const ic = (key: string): Icon => (ICON_NAMES.includes(c(key)) ? Lucide[c(key) as keyof typeof Lucide] as Icon : Lucide.Star);
   const VALUES = [0, 1, 2, 3].map((i) => [c(`value${i}Title`), c(`value${i}Text`)]);
-  const STATS = [0, 1, 2, 3].map((i) => ({icon: ic(`stat${i}Icon`), value: c(`stat${i}Value`), label: c(`stat${i}Label`), note: c(`stat${i}Note`)}));
+  const data = useLiveStats();
+  const year = data?.election?.schoolYear;
+  const {eligible, voted} = data ?? {};
+  const turnout = eligible && voted != null ? Math.round((voted / eligible) * 1000) / 10 : 0;
+  // Statistic 3 (Secure & Verified) is a statement, so it still comes from the website editor.
+  const LIVE: Record<number, [string, string]> = {
+    0: [eligible?.toLocaleString() ?? '—', year ? `For SY ${year}` : 'Current election'],
+    1: [data?.totalElections.toLocaleString() ?? '—', year ? 'This school year' : 'Published elections'],
+    3: [voted?.toLocaleString() ?? '—', voted != null ? `${turnout}% voter turnout` : 'Voter turnout'],
+  };
+  const STATS = [0, 1, 2, 3].map((i) => ({icon: ic(`stat${i}Icon`), value: LIVE[i]?.[0] ?? c(`stat${i}Value`), label: c(`stat${i}Label`), note: LIVE[i]?.[1] ?? c(`stat${i}Note`)}));
   const FEATURES = [0, 1, 2, 3].map((i) => ({icon: ic(`feature${i}Icon`), title: c(`feature${i}Title`), short: c(`feature${i}Short`), text: c(`feature${i}Text`)}));
   return (
     <div className="ab">

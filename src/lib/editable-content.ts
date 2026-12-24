@@ -17,7 +17,9 @@ const about: Field[] = [
   ...[['Integrity', 'We uphold honesty and fairness.'], ['Transparency', 'We promote openness in the election process.'], ['Inclusivity', 'We value every student’s participation.'], ['Service', 'We commit to a better school community.']]
     .flatMap(([a, b], i) => [t(`value${i}Title`, `Value ${i + 1} name`, a), t(`value${i}Text`, `Value ${i + 1} text`, b)]),
   ...[['GraduationCap', '2,500', 'Total Eligible Students', 'For SY 2026 - 2027'], ['Users', '4', 'Total Elections', 'This school year'], ['ShieldCheck', '100%', 'Secure & Verified', 'Student ID Verification'], ['BarChart3', '1,842', 'Active Participation', '73.7% voter turnout']]
-    .flatMap(([i, v, l, note], n) => [icon(`stat${n}Icon`, `Statistic ${n + 1} icon`, i), t(`stat${n}Value`, `Statistic ${n + 1} number`, v), t(`stat${n}Label`, `Statistic ${n + 1} label`, l), t(`stat${n}Note`, `Statistic ${n + 1} note`, note)]),
+    .flatMap(([i, v, l, note], n) => [icon(`stat${n}Icon`, `Statistic ${n + 1} icon`, i), t(`stat${n}Label`, `Statistic ${n + 1} label`, l),
+      // Only "Secure & Verified" has editable numbers; the other three show live election data.
+      ...(n === 2 ? [t(`stat${n}Value`, `Statistic ${n + 1} number`, v), t(`stat${n}Note`, `Statistic ${n + 1} note`, note)] : [])]),
   t('whyTitle', 'Features heading', 'Why School Voting?'),
   t('whyText', 'Features introduction', 'We combine technology, security, and transparency to create a better voting experience for everyone.'),
   ...[['Lock', 'Secure Voting', 'Verified student IDs and identity verification.', 'Verified student IDs and additional identity verification ensure that only eligible students can vote.'], ['BarChart3', 'Real-Time Results', 'Live vote counts and participation statistics.', 'Live vote counts and student participation statistics keep everyone informed.'], ['User', 'Anonymous', 'Private votes that cannot be traced back to you.', 'Your vote is private. Individual selections cannot be traced back to you.'], ['Monitor', 'Accessible Anywhere', 'Vote anytime using any device.', 'Vote using any device, anytime, with a simple and user-friendly interface.']]

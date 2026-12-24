@@ -13,13 +13,17 @@ export async function GET() {
     .in('status', ['scheduled', 'ongoing', 'paused', 'completed']).order('starts_at', { ascending: false }).limit(20);
   if (error) return failed();
   const el = data.find((e) => e.status === 'ongoing') ?? data[0];
-  if (!el) return NextResponse.json({ election: null }, { headers: { 'Cache-Control': 'public, s-maxage=10' } });
+  if (!el) return NextResponse.json({ election: null, totalElections: 0 }, { headers: { 'Cache-Control': 'public, s-maxage=10' } });
   const count = () => db.from('election_eligibility').select('id', { count: 'exact', head: true }).eq('election_id', el.id).eq('eligible', true);
-  const [eligible, voted] = await Promise.all([count(), count().eq('ballot_completed', true)]);
-  if (eligible.error || voted.error) return failed();
+  let listed = db.from('elections').select('id', { count: 'exact', head: true })
+    .in('status', ['scheduled', 'ongoing', 'paused', 'completed']);
+  if (el.school_year) listed = listed.eq('school_year', el.school_year);
+  const [eligible, voted, total] = await Promise.all([count(), count().eq('ballot_completed', true), listed]);
+  if (eligible.error || voted.error || total.error) return failed();
   return NextResponse.json({
     election: { id: el.id, status: el.status, startsAt: el.starts_at, endsAt: el.ends_at, schoolYear: el.school_year },
     eligible: eligible.count ?? 0,
     voted: voted.count ?? 0,
+    totalElections: total.count ?? 0,
   }, { headers: { 'Cache-Control': 'public, s-maxage=10' } });
 }

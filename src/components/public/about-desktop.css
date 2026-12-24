@@ -1,0 +1,59 @@
+/* About page, web view only. Phones (768px and below) keep about-mobile.css. */
+@media (min-width:769px){
+  html body .p5-site .ab{background:#fff}
+  html body .p5-site .ab .ab-wrap{max-width:1200px;padding-left:32px;padding-right:32px}
+
+  /* Hero */
+  html body .p5-site .ab .ab-hero .ab-hero-inner{padding-top:56px;padding-bottom:104px}
+  html body .p5-site .ab .ab-kicker{font-size:15px;font-weight:600;letter-spacing:0;text-transform:none}
+  html body .p5-site .ab .ab-hero h1{font-size:clamp(42px,4.4vw,60px);margin:12px 0 18px}
+  html body .p5-site .ab .ab-lead{font-size:18px;line-height:1.65;max-width:580px}
+  html body .p5-site .ab .ab-quote{max-width:580px;margin-top:20px;padding-left:16px;border-left:3px solid var(--blue);font-size:15px;line-height:1.6;color:var(--muted)}
+  html body .p5-site .ab .ab-bar{display:none}
+
+  html body .p5-site .ab .ab-body{gap:88px;padding-top:0;padding-bottom:88px}
+
+  /* Stats: one raised card that overlaps the hero */
+  html body .p5-site .ab .ab-stats{order:-1;position:relative;z-index:3;margin-top:-52px;padding:28px 0;background:#fff;border:1px solid #e5edf8;border-radius:20px;box-shadow:0 18px 44px -18px rgba(11,31,92,.22)}
+  html body .p5-site .ab .ab-stat{gap:16px;padding:0 28px}
+  html body .p5-site .ab .ab-stat .ab-circle{width:48px;height:48px;border-radius:14px;background:#eef5ff}
+  html body .p5-site .ab .ab-stat .ab-circle svg{width:24px;height:24px}
+  html body .p5-site .ab .ab-stat strong{font-size:32px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  html body .p5-site .ab .ab-stat-label{font-size:14px;margin-top:2px}
+
+  /* Mission and vision side by side, values across the full width */
+  html body .p5-site .ab .ab-three{grid-template-columns:repeat(2,minmax(0,1fr));gap:56px 64px}
+  html body .p5-site .ab .ab-panel{display:block;padding:0;background:none;border:0;border-radius:0}
+  html body .p5-site .ab .ab-panel>.ab-circle{display:none}
+  html body .p5-site .ab .ab-panel h2{font-size:28px;letter-spacing:-.015em;margin-bottom:14px}
+  html body .p5-site .ab .ab-panel p{font-size:17px;line-height:1.75;color:var(--muted)}
+  html body .p5-site .ab .ab-panel:nth-child(3){grid-column:1/-1;border-top:1px solid #e5edf8;padding-top:48px}
+  html body .p5-site .ab .ab-values{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:8px}
+  html body .p5-site .ab .ab-values li{display:block;font-size:14.5px;line-height:1.6;color:var(--muted)}
+  html body .p5-site .ab .ab-values li svg{width:22px;height:22px;margin:0 0 12px}
+  html body .p5-site .ab .ab-values b{display:block;font-size:17px;margin-bottom:4px}
+
+  /* Why School Voting */
+  html body .p5-site .ab .ab-why{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center;padding:48px;background:#f5f9ff;border-radius:24px}
+  html body .p5-site .ab .ab-why-main{border:0;padding:0}
+  html body .p5-site .ab .ab-why-head{padding:0;margin-bottom:36px}
+  html body .p5-site .ab .ab-why-head::before{display:none}
+  html body .p5-site .ab .ab-why-head h2{font-size:30px;letter-spacing:-.015em}
+  html body .p5-site .ab .ab-why-head p{font-size:16px;line-height:1.65;color:var(--muted);margin-top:10px;max-width:520px}
+  html body .p5-site .ab .ab-features{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+  html body .p5-site .ab .ab-feature{padding:0;border:0}
+  html body .p5-site .ab .ab-feature .ab-circle.sm{width:44px;height:44px;border-radius:12px;background:#fff;margin-bottom:14px}
+  html body .p5-site .ab .ab-feature h3{font-size:17px;margin-bottom:6px}
+  html body .p5-site .ab .ab-feature p{font-size:14.5px;line-height:1.6;color:var(--muted)}
+  html body .p5-site .ab .ab-illustration{align-self:center;min-height:0;aspect-ratio:419/231;border:0;border-radius:18px}
+  html body .p5-site .ab .ab-illustration-img{position:absolute;inset:0;object-position:center}
+  html body .p5-site .ab .ab-script-3{left:28px;top:22px}
+}
+
+/* Tablets and narrow windows */
+@media (min-width:769px) and (max-width:1024px){
+  html body .p5-site .ab .ab-stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:28px}
+  html body .p5-site .ab .ab-three{grid-template-columns:minmax(0,1fr);gap:40px}
+  html body .p5-site .ab .ab-values{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html body .p5-site .ab .ab-why{grid-template-columns:minmax(0,1fr);padding:32px}
+}
