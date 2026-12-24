@@ -301,3 +301,15 @@ html body .cd .cd-card h3{font-size:14px}
 html body .cd .cd-card-slogan,html body .cd .cd-card-text{font-size:11.5px}
 html body .cd .cd-org{grid-template-columns:1fr}
 }
+/* Design follow-up: handwritten line, party icon, bottom row */
+.cd-party{display:inline-flex;align-items:center;gap:5px}
+.cd-hero-inner{position:relative}
+.cd-bottom .cd-link{margin:0}
+@media (min-width:1101px){html body .cd .cd-script{left:43%;top:28px}}
+@media (max-width:768px){
+html body .cd .cd-bottom{grid-template-columns:minmax(0,1fr);gap:12px}
+html body .cd .cd-organizer{display:block!important}
+html body .cd .cd-bottom .cd-bottom-head h2{font-size:15px}
+html body .cd .cd-bottom .cd-panel :is(p,li,span,strong,a,b){font-size:12.5px}
+html body .cd .cd-org{grid-template-columns:minmax(0,1fr)}
+}

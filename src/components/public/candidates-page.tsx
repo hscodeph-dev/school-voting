@@ -1,8 +1,10 @@
 'use client';
 import {useSiteContent} from '@/lib/use-site-content';
+import {FIELDS} from '@/lib/editable-content';
+import Link from 'next/link';
 import Image from 'next/image';
 import {useEffect, useMemo, useState, type ComponentType} from 'react';
-import {CalendarDays, ChevronDown, MapPin, Scale, Search, Share2, Users, X, Plus, Vote, Flag, ShieldCheck, Medal, CircleCheck} from 'lucide-react';
+import {CalendarDays, ChevronDown, MapPin, Scale, Search, Share2, Users, X, Plus, Vote, Flag, ShieldCheck, Medal, CircleCheck, Megaphone, Headset, Phone, Mail, Clock} from 'lucide-react';
 import './candidates-page.css';
 import HeroImage from './hero-image';
 
@@ -15,6 +17,7 @@ type Directory = {
   schoolName: string | null;
   positions: {id: string; title: string; candidates: Candidate[]}[];
 };
+type Announcement = {id: string; title: string; body: string; published_at: string};
 type Icon = ComponentType<{size?: number}>;
 type Tab = 'About' | 'Platform' | 'Projects' | 'Media' | 'Q&A';
 const TABS: Tab[] = ['About', 'Platform', 'Projects', 'Media', 'Q&A'];
@@ -46,6 +49,16 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
 
 export default function CandidatesPage() {
   const cms = useSiteContent('page:candidates');
+  // Organizer details are the ones edited for the Contact Us page.
+  const contact = useSiteContent('page:contact-us');
+  const org = (key: string) => contact[key] || FIELDS['contact-us'].find((f) => f.key === key)?.original || '';
+  const [news, setNews] = useState<Announcement[] | null>(null);
+  useEffect(() => {
+    fetch('/api/announcements', {cache: 'no-store'})
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((b) => setNews(b.items ?? []))
+      .catch(() => setNews(null));
+  }, []);
   const [data, setData] = useState<Directory | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -125,6 +138,7 @@ export default function CandidatesPage() {
       <section className="cd-hero">
         <HeroImage slot="candidates" src={cms.image} />
         <div className="cd-wrap cd-hero-inner">
+          <p className="cd-script" aria-hidden="true">Students Today<br />Leaders Tomorrow</p>
           <p className="cd-kicker">{data?.election?.title ?? 'School Elections'}</p>
           <h1>{cms.title || <>Meet Your Future<br />Student Leaders</>}</h1>
           <p className="cd-lead">{cms.intro || <>Get to know the students running for office. Explore their backgrounds, leadership goals, and campaign platforms to make an informed voting decision.</>}</p>
@@ -311,6 +325,45 @@ export default function CandidatesPage() {
           </aside>
         </div>
 
+        <div className="cd-bottom">
+          <section className="cd-panel">
+            <header className="cd-bottom-head"><Megaphone size={22} /><h2>Latest Announcements</h2><Link href="/announcements" className="cd-link">View All →</Link></header>
+            {news?.length ? (
+              <ul className="cd-ann">
+                {news.slice(0, 3).map((a) => (
+                  <li key={a.id}><span className="cd-date">{dateLabel(a.published_at)}</span><strong>{a.title}</strong><span className="cd-ann-body">{a.body}</span></li>
+                ))}
+              </ul>
+            ) : <p className="cd-muted">{news ? 'No announcements yet.' : 'Announcements are not available right now.'}</p>}
+          </section>
+
+          <section className="cd-panel">
+            <header className="cd-bottom-head"><CalendarDays size={22} /><h2>Important Dates</h2><Link href="/elections" className="cd-link">View Full Schedule →</Link></header>
+            {dateLabel(data?.election?.startsAt ?? null) || dateLabel(data?.election?.endsAt ?? null) ? (
+              <ul className="cd-dates">
+                {([['Start of Online Voting', data?.election?.startsAt, 'blue'], ['End of Online Voting', data?.election?.endsAt, 'red']] as const).map(([label, iso, color]) => dateLabel(iso ?? null) && (
+                  <li key={label}><i className={color} /><span>{dateLabel(iso ?? null)}</span><b>{label}</b></li>
+                ))}
+              </ul>
+            ) : <p className="cd-muted">Dates have not been set yet.</p>}
+          </section>
+
+          <section className="cd-panel cd-organizer">
+            <header className="cd-bottom-head"><Headset size={22} /><div><h2>School Election Organizer</h2><p>Need assistance? Contact the School Election Organizer.</p></div></header>
+            <div className="cd-org">
+              <div className="cd-org-person">
+                <Image src="/contact-us/organizer.jpg" alt="" width={64} height={64} className="cd-org-photo" />
+                <div><strong>{org('orgName')}</strong><span>{org('orgOffice')}</span></div>
+              </div>
+              <ul className="cd-org-contact">
+                <li><Phone size={15} /><a href={`tel:${org('orgPhone').replace(/\D/g, '')}`}>{org('orgPhone')}</a></li>
+                <li><Mail size={15} /><a href={`mailto:${org('orgEmail')}`}>{org('orgEmail')}</a></li>
+                <li><MapPin size={15} />{org('orgOffice')}</li>
+                <li><Clock size={15} />{org('orgHours')}</li>
+              </ul>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   );
@@ -334,7 +387,7 @@ function CandidateCard({c, horizontal, active, onView}: {c: Candidate; horizonta
       {!horizontal && <span className="cd-rank">#{c.number}</span>}
     </div>
   );
-  const pill = c.party ? <span className="cd-party" style={{color: partyColor(c.party), background: `${partyColor(c.party)}18`}}>{c.party}</span> : null;
+  const pill = c.party ? <span className="cd-party" style={{color: partyColor(c.party), background: `${partyColor(c.party)}18`}}><Users size={12} />{c.party}</span> : null;
   const summary = (c.platform || c.biography || '');
   const short = summary.length > 110 ? `${summary.slice(0, 110).trimEnd()}…` : summary;
   return (
