@@ -10,15 +10,15 @@ import {
 } from 'lucide-react';
 import './home-page.css';
 import HeroImage from './hero-image';
+import {rank, type Publication} from '@/lib/results/results-math';
 
 type Icon = ComponentType<{size?: number}>;
 type Candidate = {id: string; number: number; name: string; slogan: string; party: string; photo: string | null};
 type Position = {id: string; title: string; candidates: Candidate[]};
 type Directory = {election: {title: string; status: string; startsAt: string | null; endsAt: string | null} | null; schoolName: string | null; positions: Position[]};
-type Election = {id: string; status: string; schoolYear: string; eligibleCount: number | null; endsAt: string | null; startsAt: string | null; title: string};
+type Stats = {election: {id: string; status: string; startsAt: string | null; endsAt: string | null; schoolYear: string | null} | null; eligible?: number; voted?: number};
 type Announcement = {id: string; title: string; body: string; published_at: string};
 
-const NOT_PUBLISHED = 'Not published';
 const dateLabel = (iso: string | null | undefined) => {
   if (!iso) return null;
   const d = new Date(iso);
@@ -38,7 +38,10 @@ export default function HomePage() {
   const hero = useSiteContent('hero');
   const [orgOpen, setOrgOpen] = useState(false);
   const [dir, setDir] = useState<Directory | null>(null);
-  const [elections, setElections] = useState<Election[] | null>(null);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [results, setResults] = useState<Publication | null>(null);
+  const [updated, setUpdated] = useState('');
+  const [reload, setReload] = useState(0);
   const [announcements, setAnnouncements] = useState<Announcement[] | null>(null);
   const [selectedPos, setSelectedPos] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -46,34 +49,41 @@ export default function HomePage() {
 
   useEffect(() => {
     let live = true;
+    const get = async (url: string) => {
+      const r = await fetch(url, {cache: 'no-store'});
+      if (!r.ok) throw new Error(url);
+      return r.json();
+    };
+    // Each section loads on its own, so one failure does not blank the others.
     const load = async () => {
-      try {
-        const [c, e, a] = await Promise.all([
-          fetch('/api/candidates', {cache: 'no-store'}).then((r) => r.json()),
-          fetch('/api/elections', {cache: 'no-store'}).then((r) => r.json()),
-          fetch('/api/announcements', {cache: 'no-store'}).then((r) => r.json()),
-        ]);
+      const [c, a, t] = await Promise.allSettled([get('/api/candidates'), get('/api/announcements'), get('/api/home-stats')]);
+      if (!live) return;
+      if (c.status === 'fulfilled') setDir(c.value as Directory);
+      if (a.status === 'fulfilled') setAnnouncements((a.value.items ?? []) as Announcement[]);
+      if (t.status === 'fulfilled') {
+        const next = t.value as Stats;
+        setStats(next);
+        const res = next.election ? await get(`/api/results?election=${next.election.id}`).catch(() => null) : null;
         if (!live) return;
-        setDir(c.positions ? (c as Directory) : null);
-        setElections((e.elections ?? []) as Election[]);
-        setAnnouncements((a.items ?? []) as Announcement[]);
-        setError(null);
-      } catch {
-        if (live) setError('Some information could not be loaded right now.');
+        if (res) setResults(res.results ?? null);
+        setUpdated(new Date().toLocaleTimeString('en-US'));
       }
+      setError([c, a, t].some((x) => x.status === 'rejected') ? 'Some information could not be loaded right now.' : null);
     };
     load();
+    const poll = setInterval(load, 20000);
     const tick = setInterval(() => setNow(Date.now()), 1000);
     return () => {
       live = false;
+      clearInterval(poll);
       clearInterval(tick);
     };
-  }, []);
+  }, [reload]);
 
-  const current = useMemo(
-    () => (elections ?? []).find((e) => e.status === 'ongoing') ?? (elections ?? [])[0] ?? null,
-    [elections],
-  );
+  const current = stats?.election ?? null;
+  const eligible = stats?.eligible;
+  const voted = stats?.voted;
+  const share = (n?: number) => (eligible && n != null ? Math.round((n / eligible) * 1000) / 10 : 0);
   const positions = useMemo(() => dir?.positions ?? [], [dir]);
   const featured = useMemo(() => {
     const seen = new Set<string>();
@@ -82,6 +92,10 @@ export default function HomePage() {
     return out;
   }, [positions]);
   const selected = positions[selectedPos] ?? null;
+  const published = results?.positions.find((p) => p.id === selected?.id);
+  const rows = published
+    ? rank(published).map((r) => ({id: r.id, name: r.name, votes: r.votes as number | null, percent: r.percent, photo: selected?.candidates.find((c) => c.id === r.id)?.photo ?? null}))
+    : (selected?.candidates ?? []).map((c) => ({id: c.id, name: c.name, votes: null, percent: 0, photo: c.photo}));
   const cd = countdown(current?.endsAt ?? null, now);
   const isLive = current?.status === 'ongoing';
   const endLabel = dateLabel(current?.endsAt);
@@ -94,7 +108,7 @@ export default function HomePage() {
         <HeroImage slot="home" src={hero.image} />
         <div className="hp-wrap hp-hero-inner">
           <div className="hp-hero-copy">
-            <p className="hp-kicker">{hero.kicker || (current?.title ?? 'School Elections')}</p>
+            <p className="hp-kicker">{hero.kicker || (dir?.election?.title ?? 'School Elections')}</p>
             <h1><span className="hp-h1-navy">{hero.line1 || 'Your Vote.'}</span><span className="hp-h1-blue">{hero.line2 || 'Your School.'}</span><span className="hp-h1-blue">{hero.line3 || 'Our Future.'}</span></h1>
             <p className="hp-lead">{hero.lead || 'A secure, transparent, and modern voting platform that empowers every student to make a difference.'}</p>
             <ul className="hp-features">
@@ -117,9 +131,9 @@ export default function HomePage() {
         {/* Summary band */}
         <section className="hp-summary">
           <div className="hp-panel hp-figures">
-            <Figure icon={Users} label="Total Eligible Students" value={current?.eligibleCount != null ? current.eligibleCount.toLocaleString() : '—'} note={current?.schoolYear || 'Not set'} />
-            <Figure icon={ShieldCheck} tone="ok" label="Students Who Voted" value={NOT_PUBLISHED} note="Shown after results are published" muted />
-            <Figure icon={UserRound} label="Students Not Yet Voted" value={NOT_PUBLISHED} note="Shown after results are published" muted />
+            <Figure icon={Users} label="Total Eligible Students" value={eligible?.toLocaleString() ?? '—'} note={current?.schoolYear ? `For SY ${current.schoolYear}` : 'Current election'} />
+            <Figure icon={ShieldCheck} tone="ok" label="Students Who Voted" value={voted?.toLocaleString() ?? '—'} note={`${share(voted)}% turnout`} bar={share(voted)} />
+            <Figure icon={UserRound} label="Students Not Yet Voted" value={eligible != null && voted != null ? (eligible - voted).toLocaleString() : '—'} note={`${share(eligible != null && voted != null ? eligible - voted : 0)}% remaining`} bar={share(eligible != null && voted != null ? eligible - voted : 0)} />
           </div>
           <div className="hp-panel hp-ends">
             <div className="hp-ends-head"><Clock size={26} /><strong>{current?.status === 'scheduled' ? 'Voting Starts In' : 'Voting Ends In'}</strong></div>
@@ -171,8 +185,8 @@ export default function HomePage() {
               <BarChart3 size={24} />
               <h2>Live Election Results</h2>
               {isLive && <span className="hp-live"><i /> LIVE</span>}
-              <span className="hp-updated">Results not published</span>
-              <RefreshCw size={18} className="hp-refresh-icon" aria-hidden="true" />
+              <span className="hp-updated">{updated ? `Last updated: ${updated}` : 'Loading…'}</span>
+              <button type="button" className="hp-refresh-btn" aria-label="Refresh results" onClick={() => setReload((n) => n + 1)}><RefreshCw size={18} className="hp-refresh-icon" aria-hidden="true" /></button>
             </header>
             <div className="hp-tabs" role="tablist">
               {positions.map((p, i) => (
@@ -181,13 +195,13 @@ export default function HomePage() {
               {positions.length === 0 && <span className="hp-muted">No positions published yet.</span>}
             </div>
             <ul className="hp-rows">
-              {(selected?.candidates ?? []).map((c, i) => (
+              {rows.map((c, i) => (
                 <li key={c.id}>
                   <span className={`hp-pos-badge b${i + 1}`}>{i + 1}</span>
                   {c.photo ? <Image src={c.photo} alt="" width={40} height={44} unoptimized className="hp-row-photo" /> : <span className="hp-row-photo blank"><Users size={16} /></span>}
-                  <div className="hp-row-name"><strong>{c.name}</strong><span>{NOT_PUBLISHED}</span></div>
-                  <div className="hp-bar"><span style={{width: '0%'}} /></div>
-                  <b className="hp-pct">—</b>
+                  <div className="hp-row-name"><strong>{c.name}</strong><span>{c.votes == null ? 'Votes not released yet' : `${c.votes.toLocaleString()} votes`}</span></div>
+                  <div className="hp-bar"><span style={{width: `${c.percent}%`, background: ['#0b63f6', '#e8324f', '#16a34a'][i % 3]}} /></div>
+                  <b className="hp-pct">{c.votes == null ? '—' : `${c.percent}%`}</b>
                 </li>
               ))}
             </ul>
@@ -212,8 +226,8 @@ export default function HomePage() {
             <header className="hp-card-head"><CalendarDays size={22} /><h2>Important Dates</h2><Link href="/elections" className="hp-more">View Full Schedule <ArrowRight size={14} /></Link></header>
             {startLabel || endLabel ? (
               <ul className="hp-dates">
-                {startLabel && <li><i className="blue" /><span>{startLabel}</span><b>Start of Voting</b></li>}
-                {endLabel && <li><i className="red" /><span>{endLabel}</span><b>End of Voting</b></li>}
+                {startLabel && <li><i className="blue" /><span>{startLabel}</span><b>Start of Voting</b><em>{current?.status === 'scheduled' ? 'Upcoming' : 'Started'}</em></li>}
+                {endLabel && <li><i className="red" /><span>{endLabel}</span><b>End of Voting</b><em>{current?.status === 'completed' ? 'Completed' : current?.status === 'ongoing' ? 'Ongoing' : current?.status === 'paused' ? 'Paused' : 'Upcoming'}</em></li>}
               </ul>
             ) : <p className="hp-muted">Election dates have not been set yet.</p>}
           </div>
@@ -268,14 +282,15 @@ function VerifyCard() {
   );
 }
 
-function Figure({icon: I, label, value, note, tone, muted}: {icon: Icon; label: string; value: string; note: string; tone?: 'ok'; muted?: boolean}) {
+function Figure({icon: I, label, value, note, tone, bar}: {icon: Icon; label: string; value: string; note: string; tone?: 'ok'; bar?: number}) {
   return (
     <div className="hp-figure">
       <span className={tone === 'ok' ? 'hp-fig-icon ok' : 'hp-fig-icon'}><I size={26} /></span>
-      <div>
+      <div className="hp-fig-text">
         <span className="hp-fig-label">{label}</span>
-        <strong className={muted ? 'hp-fig-value muted' : 'hp-fig-value'}>{value}</strong>
+        <strong className="hp-fig-value">{value}</strong>
         <small>{note}</small>
+        {bar != null && <span className="hp-fig-bar" aria-hidden="true"><i style={{width: `${bar}%`, background: tone === 'ok' ? '#16a34a' : '#0b63f6'}} /></span>}
       </div>
     </div>
   );

@@ -24,6 +24,7 @@ import {
 import './student-management.css';
 
 type Student = {
+  email_active?: boolean;
   id: string;
   student_id: string;
   full_name: string;
@@ -179,6 +180,29 @@ export default function StudentManager() {
     } else {
       setMsg('');
       setErr(result.error || 'Import failed');
+    }
+  }
+
+  const [switching, setSwitching] = useState('');
+
+  async function toggleEmail(s: Student) {
+    if (s.email_active && !window.confirm(`Stop sending voting codes to ${s.full_name}?`)) return;
+    setSwitching(s.id); setMsg('');
+    try {
+      const res = await fetch('/api/admin/students/provision', {
+        method: s.email_active ? 'DELETE' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(s.email_active ? { studentId: s.id } : { studentIds: [s.id] }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw Error(data.error);
+      if (!s.email_active && !data.created && !data.linked) throw Error('Email could not be activated. Check that the address is valid and not used by a staff account.');
+      setRows((list) => list.map((r) => (r.id === s.id ? { ...r, email_active: !s.email_active } : r)));
+      setMsg(`Email codes ${s.email_active ? 'turned off' : 'activated'} for ${s.full_name}.`);
+    } catch (e) {
+      setMsg(e instanceof Error && e.message ? e.message : 'Unable to change the email status.');
+    } finally {
+      setSwitching('');
     }
   }
 
@@ -391,6 +415,11 @@ export default function StudentManager() {
                         <button type="button" className="sm-edit" onClick={() => startEdit(s)}>
                           <Pencil size={14} aria-hidden="true" />
                           Edit
+                        </button>
+                        <button type="button" className={`sm-edit${s.email_active ? ' danger' : ''}`} onClick={() => toggleEmail(s)}
+                          disabled={switching === s.id || (!s.email_active && s.enrollment_status !== 'active')}
+                          title={!s.email_active && s.enrollment_status !== 'active' ? 'Set the student to active first' : undefined}>
+                          {switching === s.id ? 'Saving…' : s.email_active ? 'Deactivate email' : 'Activate email'}
                         </button>
                         <button type="button" className="sm-more" disabled aria-label="More options" title="More options are not available yet">
                           <Ellipsis size={18} aria-hidden="true" />

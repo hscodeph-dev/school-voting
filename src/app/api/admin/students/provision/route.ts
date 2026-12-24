@@ -83,3 +83,17 @@ export async function POST(req: NextRequest) {
   });
   return json({ ok: true, ...result });
 }
+
+/** DELETE: stop sending voting codes to one student (removes the link, not the student record). */
+export async function DELETE(req: NextRequest) {
+  if (!checkOrigin(req)) return json({ error: 'Request rejected' }, 403);
+  const ctx = await studentAdmin();
+  if (!ctx) return json({ error: 'Unauthorized' }, 401);
+  const parsed = z.object({ studentId: z.string().uuid() }).strict().safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return json({ error: 'Invalid request' }, 400);
+  const { studentId } = parsed.data;
+  const { error } = await ctx.db.from('student_identities').delete().eq('student_id', studentId).eq('school_id', ctx.schoolId);
+  if (error) return json({ error: 'Unable to turn off email codes' }, 503);
+  await ctx.db.from('audit_logs').insert({ school_id: ctx.schoolId, actor_id: ctx.userId, action: 'student.email_deactivated', target_type: 'student', target_id: studentId });
+  return json({ ok: true });
+}

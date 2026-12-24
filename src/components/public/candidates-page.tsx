@@ -1,12 +1,8 @@
 'use client';
 import {useSiteContent} from '@/lib/use-site-content';
 import Image from 'next/image';
-import Link from 'next/link';
 import {useEffect, useMemo, useState, type ComponentType} from 'react';
-import {
-  CalendarDays, ChevronDown, Clock, Headset, Mail, MapPin, Megaphone, Phone, Scale, Search, Share2,
-  Users, X, Plus, Vote, Flag, ShieldCheck, Medal, CircleCheck,
-} from 'lucide-react';
+import {CalendarDays, ChevronDown, MapPin, Scale, Search, Share2, Users, X, Plus, Vote, Flag, ShieldCheck, Medal, CircleCheck} from 'lucide-react';
 import './candidates-page.css';
 import HeroImage from './hero-image';
 
@@ -73,7 +69,6 @@ export default function CandidatesPage() {
   const [expanded, setExpanded] = useState(false);
   const [compare, setCompare] = useState<string[]>([]);
   const [showCompare, setShowCompare] = useState(false);
-  const [announcements, setAnnouncements] = useState<{id: string; title: string; body: string; published_at: string}[]>([]);
 
   useEffect(() => {
     let live = true;
@@ -85,10 +80,6 @@ export default function CandidatesPage() {
         else setData(body as Directory);
       })
       .catch(() => live && setError('Candidates could not be loaded.'));
-    fetch('/api/announcements', {cache: 'no-store'})
-      .then((r) => r.json())
-      .then((b) => live && setAnnouncements((b.items ?? []).slice(0, 3)))
-      .catch(() => {});
     return () => {
       live = false;
     };
@@ -320,44 +311,6 @@ export default function CandidatesPage() {
           </aside>
         </div>
 
-        {/* Bottom row */}
-        <div className="cd-bottom">
-          <section className="cd-panel">
-            <header className="cd-bottom-head"><Megaphone size={22} /><h2>Latest Announcements</h2><Link href="/announcements" className="cd-link">View All →</Link></header>
-            {announcements.length === 0 && <p className="cd-muted">No announcements have been published yet.</p>}
-            <ul className="cd-ann">
-              {announcements.map((a) => (
-                <li key={a.id}><span className="cd-date">{dateLabel(a.published_at)}</span><strong>{a.title}</strong><span className="cd-ann-body">{a.body.length > 90 ? `${a.body.slice(0, 90).trimEnd()}…` : a.body}</span></li>
-              ))}
-            </ul>
-          </section>
-
-          <section className="cd-panel">
-            <header className="cd-bottom-head"><CalendarDays size={22} /><h2>Important Dates</h2><Link href="/elections" className="cd-link">View Full Schedule →</Link></header>
-            {data?.election && (dateLabel(data.election.startsAt) || dateLabel(data.election.endsAt)) ? (
-              <ul className="cd-dates">
-                {dateLabel(data.election.startsAt) && <li><i className="blue" /><span>{dateLabel(data.election.startsAt)}</span><b>Start of Voting</b></li>}
-                {dateLabel(data.election.endsAt) && <li><i className="red" /><span>{dateLabel(data.election.endsAt)}</span><b>End of Voting</b></li>}
-              </ul>
-            ) : <p className="cd-muted">No election dates have been set yet.</p>}
-          </section>
-
-          <section className="cd-panel cd-organizer">
-            <header className="cd-bottom-head"><Headset size={22} /><div><h2>School Election Organizer</h2><p>Need assistance? Contact the School Election Organizer.</p></div></header>
-            <div className="cd-org">
-              <div className="cd-org-person">
-                <Image src="/about/organizer.jpg" alt="Mr. HS code" width={64} height={64} className="cd-org-photo" />
-                <div><strong>Mr. HS code</strong><span>School Election Coordinator</span><span>Student Affairs Office</span></div>
-              </div>
-              <ul className="cd-org-contact">
-                <li><Phone size={14} /><a href="tel:09XXXXXXXXX">09XX-XXX-XXXX</a></li>
-                <li><Mail size={14} /><a href="mailto:elections@school.edu.ph">elections@school.edu.ph</a></li>
-                <li><MapPin size={14} /><span>Student Affairs Office</span></li>
-                <li><Clock size={14} /><span>Mon - Fri, 8:00 AM - 5:00 PM</span></li>
-              </ul>
-            </div>
-          </section>
-        </div>
       </div>
     </div>
   );

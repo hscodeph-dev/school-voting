@@ -1,12 +1,8 @@
 'use client';
 import {useSiteContent} from '@/lib/use-site-content';
 import Image from 'next/image';
-import Link from 'next/link';
-import {createElement, type ComponentType, type ReactNode} from 'react';
-import {
-  CircleCheck, Clock, Headset, Mail, MapPin,
-  Phone, Send,
-} from 'lucide-react';
+import {createElement, type ComponentType} from 'react';
+import {CircleCheck} from 'lucide-react';
 import './about-page.css';
 import './about-mobile.css';
 import {FIELDS, ICON_NAMES} from '@/lib/editable-content';
@@ -22,7 +18,6 @@ export default function AboutPage() {
   const VALUES = [0, 1, 2, 3].map((i) => [c(`value${i}Title`), c(`value${i}Text`)]);
   const STATS = [0, 1, 2, 3].map((i) => ({icon: ic(`stat${i}Icon`), value: c(`stat${i}Value`), label: c(`stat${i}Label`), note: c(`stat${i}Note`)}));
   const FEATURES = [0, 1, 2, 3].map((i) => ({icon: ic(`feature${i}Icon`), title: c(`feature${i}Title`), short: c(`feature${i}Short`), text: c(`feature${i}Text`)}));
-  const ORGANIZER = {name: c('orgName'), position: c('orgPosition'), office: c('orgOffice'), phone: c('orgPhone'), email: c('orgEmail'), room: c('orgRoom'), hours: c('orgHours')};
   return (
     <div className="ab">
       {/* Hero: photo at its natural size on the right; handwriting and fades are positioned in photo coordinates. */}
@@ -108,43 +103,7 @@ export default function AboutPage() {
           </figure>
         </section>
 
-        {/* Organizer bar */}
-        <section className="ab-organizer">
-          <div className="ab-org-title">
-            <Headset size={54} />
-            <div>
-              <h2>{c('orgTitle')}</h2>
-              <p>{c('orgText')}</p>
-            </div>
-          </div>
-          <div className="ab-org-person">
-            <Image src="/about/organizer.jpg" alt={ORGANIZER.name} width={70} height={70} className="ab-org-photo" />
-            <div>
-              <strong>{ORGANIZER.name}</strong>
-              <span>{ORGANIZER.position}</span>
-              <span>{ORGANIZER.office}</span>
-            </div>
-          </div>
-          <ul className="ab-org-contact">
-            <OrgLine icon={Phone}><a href={`tel:${ORGANIZER.phone.replace(/\D/g, '')}`}>{ORGANIZER.phone}</a></OrgLine>
-            <OrgLine icon={Mail}><a href={`mailto:${ORGANIZER.email}`}>{ORGANIZER.email}</a></OrgLine>
-            <OrgLine icon={MapPin}><span>{ORGANIZER.room}</span></OrgLine>
-            <OrgLine icon={Clock}><span>{ORGANIZER.hours}</span></OrgLine>
-          </ul>
-          <div className="ab-org-cta">
-            <Link href="/contact-us" className="ab-btn"><Send size={18} /> Contact Us</Link>
-          </div>
-        </section>
       </div>
     </div>
-  );
-}
-
-function OrgLine({icon: I, children}: {icon: Icon; children: ReactNode}) {
-  return (
-    <li>
-      <I size={16} />
-      {children}
-    </li>
   );
 }

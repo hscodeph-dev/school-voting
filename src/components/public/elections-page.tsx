@@ -50,6 +50,22 @@ export default function ElectionsPage() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('All');
   const [query, setQuery] = useState('');
   const [now, setNow] = useState(() => Date.now());
+  const [pubs, setPubs] = useState<Record<string, {isFinal: boolean; ballots: number; eligible: number; percent: number}>>({});
+
+  // Published totals for running and finished elections.
+  useEffect(() => {
+    let live = true;
+    const wanted = (data?.elections ?? []).filter((e) => e.status === 'ongoing' || e.status === 'completed').slice(-12);
+    wanted.forEach((e) => {
+      fetch(`/api/results?election=${e.id}`, {cache: 'no-store'})
+        .then((r) => (r.ok ? r.json() : null))
+        .then((body) => {
+          if (live && body?.results) setPubs((all) => ({...all, [e.id]: {isFinal: body.results.isFinal, ballots: body.results.ballots, eligible: body.results.eligible, percent: body.turnout.percent}}));
+        })
+        .catch(() => { /* stays "Not published" */ });
+    });
+    return () => { live = false; };
+  }, [data]);
 
   useEffect(() => {
     let live = true;
@@ -102,7 +118,7 @@ export default function ElectionsPage() {
         {/* Summary cards */}
         <section className="el-stats">
           <Stat icon={Users} label="Total Eligible Students" value={ongoing?.eligibleCount != null ? ongoing.eligibleCount.toLocaleString() : '—'} note={ongoing?.schoolYear || 'Not set'} />
-          <Stat icon={CheckCircle2} label="Students Voted" value={NOT_PUBLISHED} note="Shown after results are published" muted tone="ok" />
+          <Stat icon={CheckCircle2} label="Students Voted" value={ongoing && pubs[ongoing.id] ? pubs[ongoing.id].ballots.toLocaleString() : NOT_PUBLISHED} note="Shown after results are published" muted={!(ongoing && pubs[ongoing.id])} tone="ok" />
           <Stat icon={Clock} label="Ongoing Elections" value={String(counts.Ongoing)} note={counts.Ongoing ? 'Active right now' : 'None active right now'} />
           <Stat icon={FileText} label="Total Elections" value={String(all.length)} note={ongoing?.schoolYear ? `This school year` : 'Published elections'} />
         </section>
@@ -158,7 +174,7 @@ export default function ElectionsPage() {
                     <>
                       <span className="el-timer-title">Voting Ends In</span>
                       <Boxes t={timer} />
-                      <div className="el-turnout"><span>Voter Turnout</span><b>{NOT_PUBLISHED}</b></div>
+                      <div className="el-turnout"><span>Voter Turnout</span><b>{pubs[e.id] ? `${pubs[e.id].percent}%` : NOT_PUBLISHED}</b></div>
                       <i className="el-desk el-bar" aria-hidden="true" />
                     </>
                   )}
@@ -171,9 +187,11 @@ export default function ElectionsPage() {
                   {isDone && (
                     <div className="el-final">
                       <span className="el-timer-title">Final Turnout</span>
-                      <b>{NOT_PUBLISHED}</b>
-                      <i className="el-desk el-bar" aria-hidden="true" />
-                      <small>Results have not been published yet.</small>
+                      <b>{pubs[e.id] ? `${pubs[e.id].percent}%` : NOT_PUBLISHED}</b>
+                      <i className="el-desk el-bar" aria-hidden="true">
+                        {pubs[e.id] && <span style={{display: 'block', height: '100%', width: `${pubs[e.id].percent}%`, borderRadius: 'inherit', background: '#16a34a'}} />}
+                      </i>
+                      <small>{pubs[e.id] ? `${pubs[e.id].ballots.toLocaleString()} of ${pubs[e.id].eligible.toLocaleString()} voted${pubs[e.id].isFinal ? '' : ' (partial count)'}` : 'Results have not been published yet.'}</small>
                     </div>
                   )}
                   {!isOngoing && !isUpcoming && !isDone && <p className="el-muted">Status: {st.label}</p>}

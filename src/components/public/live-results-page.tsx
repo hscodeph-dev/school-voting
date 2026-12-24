@@ -3,13 +3,14 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {useEffect, useState, type ComponentType} from 'react';
 import {
-  BarChart3, ChevronRight, Clock, Download, Headset, LockKeyhole, RefreshCw, Users, Vote, ListChecks, CircleCheck, Crown, Video, Eye, Activity,
+  BarChart3, ChevronRight, Clock, Download, Headset, RefreshCw, Users, Vote, ListChecks, CircleCheck, Crown, Video, Eye, Activity,
 } from 'lucide-react';
 import './live-results-page.css';
 import './live-results-mobile.css';
 import {createClient} from '@supabase/supabase-js';
 import {rank, type Publication} from '@/lib/results/results-math';
 import HeroImage from './hero-image';
+import VoteActivity from './vote-activity';
 import {useSiteContent} from '@/lib/use-site-content';
 
 type Candidate = {name: string; party: string; photo: string | null};
@@ -252,27 +253,7 @@ export default function LiveResultsPage() {
 
         {/* Bottom row */}
         <section className="lr-bottom">
-          <section className="lr-panel">
-            <header className="lr-card-head">
-              <LockKeyhole size={24} />
-              <div>
-                <h2>Recent Votes</h2>
-                <p>Voting activity is not shown.</p>
-              </div>
-            </header>
-            <p className="lr-muted">Individual voting times and selections are never displayed. Activity summaries will appear here only when approved.</p>
-          </section>
-
-          <section className="lr-panel">
-            <header className="lr-card-head">
-              <BarChart3 size={24} />
-              <div>
-                <h2>Turnout Trend</h2>
-                <p>Live voting turnout throughout the day.</p>
-              </div>
-            </header>
-            <div className="lr-trend-empty">Turnout trend will appear here when results are published.</div>
-          </section>
+          <VoteActivity electionId={electionId} />
 
           <section className="lr-panel">
             <header className="lr-card-head">

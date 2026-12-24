@@ -7,6 +7,8 @@ type Live = {electionId: string | null; election: {title: string} | null; electi
 type Pub = {results: Publication; turnout: {voted: number; remaining: number; percent: number}};
 
 /** Phone view of /live-results. Shows only what the server has published; nothing is read from raw tables. */
+import VoteActivity from '../vote-activity';
+
 export default function MobileResults() {
   const [live, setLive] = useState<Live | null>(null);
   const [pub, setPub] = useState<Pub | null>(null);
@@ -35,7 +37,7 @@ export default function MobileResults() {
     </select>
   );
   if (failed) return <p className="pm-lead" role="alert">Results could not be loaded.</p>;
-  if (!pub) return <>{picker}<p className="pm-lead">{live?.election ? `${live.election.title}: results have not been published yet.` : 'Results will appear here once they are published.'}</p></>;
+  if (!pub) return <>{picker}<p className="pm-lead">{live?.election ? `${live.election.title}: results have not been published yet.` : 'Results will appear here once they are published.'}</p><VoteActivity electionId={id} mobile /></>;
   const t = pub.turnout;
   return (
     <>
@@ -52,6 +54,7 @@ export default function MobileResults() {
           {rank(p).map((c) => <p key={c.id}><b>{c.rank}. {c.name}</b> · {c.votes.toLocaleString('en-US')} ({c.percent}%)</p>)}
         </section>
       ))}
+      <VoteActivity electionId={id} mobile />
     </>
   );
 }

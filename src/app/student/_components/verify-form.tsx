@@ -23,6 +23,7 @@ export default function VerifyForm({ elections, defaultElection }: { elections: 
   const [busy, setBusy] = useState(false);
 
   const dialog = useRef<HTMLDialogElement>(null);
+  const votedDialog = useRef<HTMLDialogElement>(null);
   const chosen = elections.find((el) => el.id === election)?.title ?? '';
 
   // Step 1: the button only asks the student to check the election.
@@ -44,6 +45,7 @@ export default function VerifyForm({ elections, defaultElection }: { elections: 
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { setError(data.error || 'Unable to verify student information.'); return; }
+      if (data.alreadyVoted) { votedDialog.current?.showModal(); return; }
       sessionStorage.setItem('sv_otp_sent_at', String(Date.now())); // timestamp only, for the resend countdown
       router.push('/student/otp');
     } catch {
@@ -80,6 +82,13 @@ export default function VerifyForm({ elections, defaultElection }: { elections: 
       <div className="svf-row">
         <button type="button" className="svf-btn" onClick={proceed}>Yes, continue</button>
         <button type="button" className="svf-btn alt" autoFocus onClick={() => dialog.current?.close()}>No, change election</button>
+      </div>
+    </dialog>
+    <dialog ref={votedDialog} className="svf-modal" aria-labelledby="svf-voted-title">
+      <h2 id="svf-voted-title">You have already voted</h2>
+      <p>Your vote for <b>{chosen}</b> is complete. Each student can vote only once in an election.</p>
+      <div className="svf-row">
+        <button type="button" className="svf-btn" autoFocus onClick={() => votedDialog.current?.close()}>OK</button>
       </div>
     </dialog>
     </>

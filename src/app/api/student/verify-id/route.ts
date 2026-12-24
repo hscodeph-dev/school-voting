@@ -14,6 +14,18 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, { status, 
 
 type Candidate = { c_student: string; c_school: string; c_email: string };
 
+async function hasVoted(db: ReturnType<typeof serviceDb>, electionId: string, studentId: string) {
+  const { data: election } = await db.from('elections').select('school_id').eq('id', electionId).eq('status', 'ongoing').maybeSingle();
+  if (!election) return false;
+  // Case-insensitive exact match: % _ and \ are escaped so they are not wildcards.
+  const { data: student } = await db.from('students').select('id').eq('school_id', election.school_id)
+    .ilike('student_id', studentId.replace(/[\\%_]/g, '\\$&')).maybeSingle();
+  if (!student) return false;
+  const { data } = await db.from('election_eligibility').select('ballot_completed')
+    .eq('election_id', electionId).eq('student_id', student.id).maybeSingle();
+  return data?.ballot_completed === true;
+}
+
 export async function POST(req: NextRequest) {
   const started = Date.now();
   if (!checkOrigin(req)) return json({ error: 'Request rejected' }, 403);
@@ -34,6 +46,12 @@ export async function POST(req: NextRequest) {
     if (!(await allow(db, `otp:${bucket}`, MAX_REQUESTS_PER_HOUR, 3600, RESEND_COOLDOWN_SECONDS))) {
       await padResponse(started);
       return json({ error: 'Please wait a minute before requesting another code, or try again later.' }, 429);
+    }
+
+    // Tell a student who has already finished voting (rate limits above also cover this check).
+    if (await hasVoted(db, electionId, studentId.trim())) {
+      await padResponse(started);
+      return json({ alreadyVoted: true });
     }
 
     // One query applies: ongoing election, active enrollment, eligible, not already voted, identity provisioned.

@@ -197,3 +197,20 @@
 .hp-hero-art{top:0;bottom:0;height:auto}
 .hp-hero-inner{width:100%}
 @media (max-width:640px){.hp-hero{height:auto;min-height:400px}}
+
+/* Live data and design details */
+.hp .hp-fig-text{flex:1}
+.hp .hp-fig-bar{display:block;height:7px;margin-top:6px;border-radius:6px;background:#dbe5f3;overflow:hidden}
+.hp .hp-fig-bar i{display:block;height:100%;transition:width .5s}
+.hp .hp-tabs{gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.hp .hp-tab{flex:1;margin:0;border:0;border-right:1px solid var(--line)}
+.hp .hp-tab.active{background:var(--blue);color:#fff}
+.hp .hp-refresh-btn{display:grid;padding:4px;border:0;background:none;color:var(--blue);cursor:pointer}
+.hp .hp-dates li{grid-template-columns:12px 100px minmax(0,1fr) auto}
+.hp .hp-dates em{font-style:normal;font-size:12px;color:var(--muted)}
+
+/* Side gaps: keep the hero and the panels below it away from the screen edges */
+@media (min-width:701px){
+  .hp .hp-hero-inner,.hp .hp-body{width:100%;padding-left:clamp(24px,4vw,64px);padding-right:clamp(24px,4vw,64px)}
+  .hp .hp-hero-copy{padding-left:0}
+}
