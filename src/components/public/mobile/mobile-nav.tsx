@@ -43,7 +43,7 @@ export default function MobileNav({page, children}: {page: string; children: Rea
       <div className="pm-only pm">
       <nav className="pm-tabs" aria-label="Main">
         {TABS.map(([l, h, I]) => (
-          <Link key={h} href={h} className={`${h === '/vote-now' ? 'go ' : ''}${path === h ? 'on' : ''}`} aria-current={path === h ? 'page' : undefined}><I size={h === '/vote-now' ? 26 : 22} aria-hidden="true" /><span>{l}</span></Link>))}
+          <Link key={h} href={h} className={`${h === '/vote-now' ? 'go ' : ''}${path === h || (h === '/vote-now' && path.startsWith('/vote/')) ? 'on' : ''}`} aria-current={path === h ? 'page' : undefined}><I size={h === '/vote-now' ? 26 : 22} aria-hidden="true" /><span>{l}</span></Link>))}
         <button type="button" className={inMore ? 'on' : ''} aria-expanded={more} onClick={() => setMore(true)}><Ellipsis size={22} aria-hidden="true" /><span>More</span></button>
       </nav>
       {more && (

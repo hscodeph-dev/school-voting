@@ -54,12 +54,12 @@ await scenario('1-unverified-desktop', 401, { error: 'verify' }, 1440, async (pa
 await scenario('2-voting-on-desktop', 200, mk(), 1440, async (page, errors) => {
   ok('verified: welcome shows student name', (await text(page, '.vnp-verified'))?.includes('Test Student One'));
   ok('verified: election title shown', (await text(page, '.vnp-election'))?.includes('School Election'));
-  ok('verified: Review button disabled before any pick', await disabled(page, '.vnp-review-btn') === true);
+  ok('verified: Review button disabled before any pick', await page.$eval('.vnp-review-btn', e => e.getAttribute('aria-disabled')) === 'true');
   await page.click('.vnp-select-btn');                       // President -> Test 1
   await page.click('.vnp-ballot-list li:nth-child(2) button'); // jump to Vice President tab
   await page.click('.vnp-select-btn');                       // VP -> test
   ok('verified: ballot count shows 2 of 2', (await text(page, '.vnp-count'))?.includes('2 of 2'));
-  ok('verified: Review button enabled when ballot valid', await disabled(page, '.vnp-review-btn') === false);
+  ok('verified: Review button enabled when ballot valid', await page.$eval('.vnp-review-btn', e => e.getAttribute('aria-disabled')) === 'false');
   await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), page.click('.vnp-review-btn')]);
   ok('review: navigates to /vote/review', page.url().endsWith('/vote/review'));
   ok('verified: no page errors', errors.length === 0);
@@ -68,7 +68,7 @@ await scenario('2-voting-on-desktop', 200, mk(), 1440, async (page, errors) => {
 // 3. Voting OFF: candidates visible, select + review locked, notice shown
 await scenario('3-voting-off-desktop', 200, mk({ votingEnabled: false }), 1440, async (page) => {
   ok('flag off: select buttons disabled', await disabled(page, '.vnp-select-btn') === true);
-  ok('flag off: Review button disabled', await disabled(page, '.vnp-review-btn') === true);
+  ok('flag off: Review button disabled', await page.$eval('.vnp-review-btn', e => e.getAttribute('aria-disabled')) === 'true');
   ok('flag off: "not open yet" notice shown', (await text(page, '.vnp-positions'))?.includes('Online voting is not open yet'));
 });
 

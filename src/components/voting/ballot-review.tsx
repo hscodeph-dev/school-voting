@@ -3,7 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from 'react';
-import {CircleCheck, ShieldCheck, Info} from 'lucide-react';
+import {ArrowRight, Check, CircleCheck, Facebook, FileSearch, Info, Instagram, Send, ShieldCheck, Twitter, UserRound, Users, Vote, Youtube} from 'lucide-react';
 import {loadDraft, clearDraft, markSubmitted} from '@/lib/voting/ballot-draft';
 import {submitBallot, resumePendingSubmission, confirmCompletion, BallotError} from '@/lib/voting/ballot-client';
 import {hasPending} from '@/lib/voting/pending-submission';
@@ -19,6 +19,11 @@ type BallotData = {
 };
 
 const STEPS = ['Verify ID', 'Select Candidates', 'Review Ballot', 'Submit Vote'];
+// Same links as the public site header.
+const SOCIALS = [
+  ['Facebook', process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK, Facebook], ['X', process.env.NEXT_PUBLIC_SOCIAL_X, Twitter],
+  ['Instagram', process.env.NEXT_PUBLIC_SOCIAL_INSTAGRAM, Instagram], ['YouTube', process.env.NEXT_PUBLIC_SOCIAL_YOUTUBE, Youtube],
+] as const;
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase() ?? '').join('');
 const range = (a: string | null, b: string | null) => {
   const o: Intl.DateTimeFormatOptions = {month: 'short', day: 'numeric', year: 'numeric'};
@@ -34,6 +39,7 @@ export default function BallotReview() {
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [confirmHint, setConfirmHint] = useState(false); // phones: tapped Submit before ticking the box
   const inFlight = useRef(false); // blocks double clicks and duplicate submissions in this tab
 
   // A ballot that was issued but never confirmed (dropped connection, refresh) is finished here, with the SAME token.
@@ -90,6 +96,7 @@ export default function BallotReview() {
 
   const blocked = !data || !data.open || data.issued || !data.votingEnabled;
   const canSubmit = !blocked && problems.length === 0 && agreed && !submitting;
+  const waitingForTick = !blocked && problems.length === 0 && !agreed;
 
   async function doSubmit() {
     if (!data || inFlight.current) return;
@@ -136,7 +143,12 @@ export default function BallotReview() {
   const candidateById = new Map(data.candidates.map(c => [c.id, c]));
 
   return (
-    <div className="vf">
+    <div className="vf vf-review">
+      <div className="vf-social vf-m">
+        {SOCIALS.map(([label, href, Icon]) => (
+          <a key={label} href={href || '#'} aria-label={label} {...(href ? {target: '_blank', rel: 'noopener noreferrer'} : {})}><Icon size={19} /></a>
+        ))}
+      </div>
       <header className="vf-top">
         <div className="vf-brand"><span className="vf-brand-mark"><ShieldCheck size={18} /></span> School Voting</div>
         <Link className="vf-back" href="/vote-now">&larr; Back to Selection</Link>
@@ -146,19 +158,28 @@ export default function BallotReview() {
         <ol className="vf-stepper" aria-label="Voting progress">
           {STEPS.map((s, i) => (
             <li key={s} className={i < 2 ? 'vf-step is-done' : i === 2 ? 'vf-step is-active' : 'vf-step'}>
-              <span className="vf-step-num">{i < 2 ? <CircleCheck size={16} /> : i + 1}</span>
+              <span className="vf-step-num">{i < 2 ? <><CircleCheck size={16} className="vf-d" /><Check size={18} strokeWidth={3.5} className="vf-m" /></> : i + 1}</span>
               <span>{s}</span>
             </li>
           ))}
         </ol>
 
+        <div className="vf-banner vf-m">
+          <FileSearch size={46} strokeWidth={1.6} />
+          <div>
+            <h1>Review Your Ballot</h1>
+            <p>Please review your selections before submitting your vote.</p>
+          </div>
+        </div>
+
         <div className="vf-layout">
           <section className="vf-card">
-            <h2>Review Your Ballot</h2>
-            <p className="vf-sub">Please review your selections before submitting your vote.</p>
+            <h2 className="vf-d">Review Your Ballot</h2>
+            <h2 className="vf-card-title vf-m"><Vote size={24} /> Your Selection</h2>
+            <p className="vf-sub vf-d">Please review your selections before submitting your vote.</p>
 
             <div className="vf-election">
-              <Image className="vf-election-img" src="/images/how-to-vote/hero.jpg" alt="" width={56} height={56} />
+              <Image className="vf-election-img" src="/images/how-to-vote/hero.jpg" alt="" width={96} height={72} />
               <div>
                 <strong>{data.election.title}</strong>
                 <div className="vf-sub">{range(data.election.startsAt, data.election.endsAt)}</div>
@@ -167,13 +188,13 @@ export default function BallotReview() {
             </div>
 
             <table className="vf-table">
-              <thead><tr><th>Position</th><th>Your Selection</th><th><span className="sr-only">Edit</span></th></tr></thead>
+              <thead><tr><th>Position</th><th><span className="vf-d">Your Selection</span><span className="vf-m">Your Choice</span></th><th><span className="sr-only">Edit</span></th></tr></thead>
               <tbody>
-                {data.positions.map(p => {
+                {data.positions.map((p, index) => {
                   const picks = (selected[p.id] ?? []).map(id => candidateById.get(id)).filter(Boolean) as Candidate[];
                   return (
                     <tr key={p.id}>
-                      <td>{p.title}</td>
+                      <td>{index === 0 ? <UserRound size={24} className="vf-pos-icon vf-m" /> : <Users size={24} className="vf-pos-icon vf-m" />}<span>{p.title}</span></td>
                       <td>
                         {picks.length === 0 && <span className="vf-sub">No selection (abstained)</span>}
                         {picks.map(c => (
@@ -201,7 +222,7 @@ export default function BallotReview() {
           </section>
 
           <aside className="vf-card">
-            <h3>Important Reminders</h3>
+            <h3><span className="vf-alert vf-m" aria-hidden="true">!</span>Important Reminders</h3>
             <ul className="vf-reminders" style={{marginTop: 12}}>
               <li>Review all your selections carefully.</li>
               <li>You can still go back and edit your choices.</li>
@@ -211,21 +232,24 @@ export default function BallotReview() {
             </ul>
 
             <label className="vf-confirm">
-              <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} disabled={blocked} />
+              <input type="checkbox" checked={agreed} onChange={e => { setAgreed(e.target.checked); setConfirmHint(false); }} disabled={blocked} />
               <span>I confirm that I have reviewed my ballot and I am ready to submit my vote.</span>
             </label>
 
             {submitError && <p className="vf-msg" role="alert">{submitError}</p>}
 
-            <button
-              type="button"
-              className="vf-submit"
-              disabled={!canSubmit}
-              onClick={() => setConfirming(true)}
-            >
-              Submit My Vote
-            </button>
-            <p className="vf-sub" style={{marginTop: 10, display: 'flex', gap: 6, alignItems: 'center'}}>
+            {confirmHint && <p className="vf-hint vf-m" role="alert">Tick the box above to confirm before submitting.</p>}
+            <div onClick={() => { if (waitingForTick) setConfirmHint(true); }}>
+              <button
+                type="button"
+                className={waitingForTick ? 'vf-submit is-waiting' : 'vf-submit'}
+                disabled={!canSubmit}
+                onClick={() => setConfirming(true)}
+              >
+                <Send size={20} className="vf-m" /> Submit My Vote <ArrowRight size={20} className="vf-m" />
+              </button>
+            </div>
+            <p className="vf-sub vf-note" style={{marginTop: 10, display: 'flex', gap: 6, alignItems: 'center'}}>
               <Info size={14} /> Your vote is recorded without your name or student ID.
             </p>
           </aside>

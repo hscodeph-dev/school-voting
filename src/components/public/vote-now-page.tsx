@@ -16,10 +16,10 @@ import HeroImage from './hero-image';
 
 const steps = ['Verify Identity', 'Select Candidates', 'Review Ballot', 'Submit Vote', 'Confirmation'];
 
-const features = [
+const features: {icon: typeof Lock; title: string; text: string; href?: string}[] = [
   {icon: ShieldCheck, title: 'Secure & Fair', text: 'One student, one vote'},
   {icon: Lock, title: 'Anonymous', text: 'Your identity and vote are private'},
-  {icon: ChartNoAxesColumnIncreasing, title: 'Real-Time Results', text: 'See live counts after voting'},
+  {icon: ChartNoAxesColumnIncreasing, title: 'Real-Time Results', text: 'See live counts after voting', href: '/live-results'},
   {icon: CircleCheck, title: 'Your Voice Matters', text: 'Help build a better school'},
 ];
 
@@ -73,6 +73,7 @@ export default function VoteNowPage() {
   const [studentId, setStudentId] = useState('');
   const [hint, setHint] = useState('');
   const [pickHint, setPickHint] = useState('');
+  const [reviewHint, setReviewHint] = useState('');
   const [activePosition, setActivePosition] = useState('');
   const [selected, setSelected] = useState<Record<string, string[]>>({});
   const [now, setNow] = useState<number>(() => Date.now());
@@ -148,7 +149,16 @@ export default function VoteNowPage() {
   const locked = !data || !data.open || data.issued || !data.votingEnabled;
   const activeStep = data ? 1 : 0;
 
+  // The review button stays visible after verification; pressing it explains anything still missing.
+  const missing = positions.filter(p => problems.some(x => x.positionId === p.id)).map(p => p.title);
+  const blockedReason = !data ? ''
+    : !data.open ? 'Voting is not open for this election right now.'
+    : data.issued ? 'You have already received your ballot for this election.'
+    : !data.votingEnabled ? 'Online voting is not open yet, so ballot review is turned off.'
+    : missing.length ? `Check your selection for: ${missing.join(', ')}.` : '';
+
   function toggle(p: Position, candidateId: string) {
+    setReviewHint('');
     const cur = selected[p.id] ?? [];
     let next: string[];
     if (cur.includes(candidateId)) next = cur.filter(x => x !== candidateId);
@@ -160,15 +170,17 @@ export default function VoteNowPage() {
   }
 
   function review() {
-    if (problems.length > 0 || !data) return;
+    if (!data) return;
+    if (blockedReason) { setReviewHint(blockedReason); return; }
     router.push('/vote/review');
   }
 
   return (
-    <div className="vnp">
+    <div className={data ? 'vnp vnp-selecting' : 'vnp'}>
       {/* ---------- Hero ---------- */}
       <section className="vnp-hero">
         <HeroImage slot="vote-now" src={cms.image} />
+        {data && <span className="vnp-ballot-box" aria-hidden="true"><i><Check size={26} strokeWidth={4} /></i><b>VOTE</b></span>}
         <div className="vnp-wrap vnp-hero-grid">
           <div className="vnp-hero-copy">
             <p className="vnp-kicker">{data ? data.election.title : 'Your School Election'}</p>
@@ -292,6 +304,7 @@ export default function VoteNowPage() {
             </section>
 
             <section className="vnp-card vnp-positions">
+              <div className="vnp-block">
               <div className="vnp-card-head">
                 <span className="vnp-icon-lg"><Users size={22} /></span>
                 <div>
@@ -320,6 +333,8 @@ export default function VoteNowPage() {
                 </div>
               )}
 
+              </div>
+              <div className="vnp-block">
               {active && (
                 <div className="vnp-cands-head">
                   <h3>Candidates for <span>{active.title}</span></h3>
@@ -365,6 +380,7 @@ export default function VoteNowPage() {
               {data && !data.open && <p className="vnp-notice">Voting is not open for this election right now.</p>}
               {data && data.issued && <p className="vnp-notice">You have already received your ballot for this election. Thank you for voting.</p>}
               {data && !data.votingEnabled && <p className="vnp-notice">Online voting is not open yet. Your selections are saved only on this device.</p>}
+              </div>
             </section>
           </main>
 
@@ -411,27 +427,29 @@ export default function VoteNowPage() {
               </ul>
             </div>
 
-            <button type="button" className="vnp-review-btn" onClick={review} disabled={problems.length > 0 || locked}>
-              Review My Ballot <ChevronRight size={18} />
+            <button type="button" className="vnp-review-btn" onClick={review} disabled={!data} aria-disabled={!data || !!blockedReason}>
+              {data && <FileText size={20} className="vnp-mobile-only" />} Review My Ballot <ChevronRight size={18} />
             </button>
-            {data && locked && !data.votingEnabled && (
-              <p className="vnp-review-note">Online voting is not open yet, so ballot review is turned off.</p>
-            )}
+            {reviewHint && <p className="vnp-review-note" role="alert">{reviewHint}</p>}
           </aside>
 
           {/* Feature strip */}
           <section className="vnp-features" aria-label="Voting assurances">
+            {data && <h2 className="vnp-mobile-only">Quick Links</h2>}
             {features.map(f => {
               const Icon = f.icon;
-              return (
-                <div key={f.title} className="vnp-feature">
+              const body = (
+                <>
                   <span className="vnp-feature-icon"><Icon size={22} /></span>
                   <div>
                     <b>{f.title}</b>
                     <small>{f.text}</small>
                   </div>
-                </div>
+                </>
               );
+              return f.href && data
+                ? <Link key={f.title} href={f.href} className="vnp-feature">{body}</Link>
+                : <div key={f.title} className="vnp-feature">{body}</div>;
             })}
           </section>
         </div>

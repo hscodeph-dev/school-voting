@@ -169,7 +169,7 @@ test('a student selects candidates, reviews, confirms and submits; the page then
   assert.match(ballotText, /Candidate Beta/);
   assert.match(ballotText, /Candidate Delta/);
 
-  await page.waitForFunction(() => !(document.querySelector('.vnp-review-btn') as HTMLButtonElement)?.disabled);
+  await page.waitForFunction(() => document.querySelector('.vnp-review-btn')?.getAttribute('aria-disabled') === 'false');
   await clickByText(page, 'button', 'Review My Ballot');
   await page.waitForFunction(() => location.pathname === '/vote/review', { timeout: 30000 });
   await page.waitForSelector('.vf-table', { timeout: 30000 });
@@ -211,7 +211,7 @@ test('a double click on the final submit records exactly one ballot', async () =
   await page.waitForSelector('.vnp-cand', { timeout: 60000 });
   await selectCandidate(page, 'Candidate Alpha');
   await page.waitForFunction(() => document.querySelectorAll('.vnp-cand.is-selected').length === 1);
-  await page.waitForFunction(() => !(document.querySelector('.vnp-review-btn') as HTMLButtonElement)?.disabled);
+  await page.waitForFunction(() => document.querySelector('.vnp-review-btn')?.getAttribute('aria-disabled') === 'false');
   await clickByText(page, 'button', 'Review My Ballot');
   await page.waitForSelector('.vf-table', { timeout: 30000 });
   await confirmBallotAndOpenDialog(page);
@@ -237,7 +237,7 @@ test('the same student who already voted sees the already-received state and can
   assert.match(text, /already received your ballot/i);
   const allDisabled = await page.$$eval('.vnp-select-btn', (bs: Element[]) => bs.every(b => (b as HTMLButtonElement).disabled));
   assert.equal(allDisabled, true);
-  assert.equal(await page.$eval('.vnp-review-btn', (b: Element) => (b as HTMLButtonElement).disabled), true);
+  assert.equal(await page.$eval('.vnp-review-btn', (b: Element) => b.getAttribute('aria-disabled')), 'true');
   await shot(page, '06-already-issued');
   await page.close();
 });
@@ -248,7 +248,7 @@ test('selections survive moving to review and back via Edit', async () => {
   await page.waitForSelector('.vnp-cand', { timeout: 60000 });
   await selectCandidate(page, 'Candidate Beta');
   await page.waitForFunction(() => document.querySelectorAll('.vnp-cand.is-selected').length === 1);
-  await page.waitForFunction(() => !(document.querySelector('.vnp-review-btn') as HTMLButtonElement)?.disabled);
+  await page.waitForFunction(() => document.querySelector('.vnp-review-btn')?.getAttribute('aria-disabled') === 'false');
   await clickByText(page, 'button', 'Review My Ballot');
   await page.waitForSelector('.vf-table');
   await clickByText(page, 'a', 'Edit');
