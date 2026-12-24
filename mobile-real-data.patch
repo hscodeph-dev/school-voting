@@ -1,0 +1,94 @@
+diff --git a/src/components/public/about-mobile.css b/src/components/public/about-mobile.css
+index eb47053..614ae23 100644
+--- a/src/components/public/about-mobile.css
++++ b/src/components/public/about-mobile.css
+@@ -38,7 +38,7 @@
+   html body .p5-site .ab .ab-stat:nth-child(2){border-left:1px solid var(--line)!important}
+   html body .p5-site .ab .ab-stat strong{font-size:18px}
+   html body .p5-site .ab .ab-stat-label{font-size:10.5px;line-height:1.3;font-weight:500}
+-  html body .p5-site .ab .ab-stat small{display:none}
++  html body .p5-site .ab .ab-stat small{display:block;font-size:9.5px;line-height:1.3;overflow-wrap:anywhere}
+ 
+   /* Small icons */
+   html body .p5-site .ab .ab-circle,
+diff --git a/src/components/public/candidates-page.css b/src/components/public/candidates-page.css
+index e12a4f7..dbd4038 100644
+--- a/src/components/public/candidates-page.css
++++ b/src/components/public/candidates-page.css
+@@ -203,7 +203,11 @@ html body .cd .cd-hero-art>*{display:none}
+ html body .cd .cd-hero-art::before{display:block;background:linear-gradient(90deg,#eaf4fe 0%,rgba(234,244,254,.9) 48%,rgba(234,244,254,.1) 100%)!important}
+ html body .cd .cd-hero-inner{display:block;position:relative;z-index:2;padding:18px 16px!important}
+ html body .cd .cd-hero-inner::before{content:"Students Today\A Leaders Tomorrow";white-space:pre;display:block;width:max-content;font:italic 600 15px/1.2 "Segoe Script","Snell Roundhand",cursive;color:#12306b;transform:rotate(-4deg);border-bottom:2px solid #3b8cf5;padding-bottom:4px;margin-bottom:16px}
+-html body .cd .cd-kicker,html body .cd .cd-stats{display:none}
++html body .cd .cd-kicker{font-size:11px;margin-bottom:4px}
++html body .cd .cd-stats{display:flex;flex-direction:column;gap:8px;margin-top:14px}
++html body .cd .cd-stat-icon{width:32px;height:32px}
++html body .cd .cd-stat-label,html body .cd .cd-stat-text small{font-size:11px}
++html body .cd .cd-stat-text strong{font-size:14px}
+ html body .cd .cd-hero h1{font-size:clamp(23px,7vw,30px);line-height:1.1}
+ html body .cd .cd-lead{font-size:11.5px;line-height:1.5;max-width:250px;margin-top:8px}
+ 
+diff --git a/src/components/public/contact-us-page.css b/src/components/public/contact-us-page.css
+index ff93668..876953d 100644
+--- a/src/components/public/contact-us-page.css
++++ b/src/components/public/contact-us-page.css
+@@ -235,7 +235,6 @@ html body .cu .cu-card:has(.cu-faq-list) .cu-card-head{flex-wrap:wrap}
+ html body .cu .cu-card:has(.cu-faq-list) .cu-grow{flex:1 1 0}
+ html body .cu .cu-link{flex-basis:100%;justify-content:flex-end;margin:-6px 0 0;font-size:12.5px}
+ html body .cu .cu-faq-list{grid-template-columns:minmax(0,1fr);gap:8px}
+-html body .cu .cu-faq-item:nth-child(n+5){display:none}
+ html body .cu .cu-faq-item{border-radius:12px;background:var(--tint)}
+ html body .cu .cu-faq-item .cu-faq-q{min-height:44px;background:none;font-size:13px}
+ html body .cu .cu-faq-a{font-size:12.5px}
+diff --git a/src/components/public/how-to-vote-mobile.css b/src/components/public/how-to-vote-mobile.css
+index 958b1ff..73adfaf 100644
+--- a/src/components/public/how-to-vote-mobile.css
++++ b/src/components/public/how-to-vote-mobile.css
+@@ -47,7 +47,6 @@ html body .p5-site .htv .htv-panel h2{font-size:13px;gap:6px;line-height:1.25}
+ .htv .htv-panel h2 svg{width:19px;height:19px}
+ .htv .htv-check-list li{gap:6px}
+ html body .p5-site .htv .htv-check-list li{font-size:11px}
+-.htv .htv-check-list li:nth-child(n+5){display:none}
+ .htv .htv-check-list svg{width:14px;height:14px;color:#16a34a}
+ .htv .htv-note,.htv .htv-privacy-sub{display:none}
+ .htv .htv-privacy-list{gap:9px}
+@@ -60,7 +59,6 @@ html body .p5-site .htv .htv-faq{grid-column:1/-1;padding:12px}
+ html body .p5-site .htv .htv-view-all{font-size:12px;color:#0866e8}
+ .htv .htv-faq-list{gap:6px}
+ .htv .htv-faq-item{border-radius:10px}
+-.htv .htv-faq-item:nth-child(n+5){display:none}
+ html body .p5-site .htv .htv-faq-q{font-size:12.5px;min-height:40px}
+ html body .p5-site .htv .htv-faq-a{font-size:12px}
+ }
+diff --git a/src/components/public/mobile/mobile-nav.tsx b/src/components/public/mobile/mobile-nav.tsx
+index 250cfb4..06bbaec 100644
+--- a/src/components/public/mobile/mobile-nav.tsx
++++ b/src/components/public/mobile/mobile-nav.tsx
+@@ -35,7 +35,7 @@ export default function MobileNav({page, children}: {page: string; children: Rea
+       <div className="pm-only pm">
+       <header className="pm-top">
+         {page === 'home' || page === 'how-to-vote' || page === 'contact-us' || page === 'about'
+-          ? <Link href="/" className="pm-brand"><span>{brand.logo ? <img src={brand.logo} alt="" width={22} height={22} style={{objectFit: 'contain'}} /> : <Vote size={22} aria-hidden="true" />}</span><b>{brand.name || (page === 'contact-us' || page === 'about' ? 'School Voting' : 'SCHOOL ELECTION')}</b></Link>
++          ? <Link href="/" className="pm-brand"><span>{brand.logo ? <img src={brand.logo} alt="" width={22} height={22} style={{objectFit: 'contain'}} /> : <Vote size={22} aria-hidden="true" />}</span><b>{brand.name || 'School Voting'}</b></Link>
+           : <p className="pm-title">{TITLES[page] ?? 'School Voting'}</p>}
+       </header>
+       </div>
+diff --git a/src/components/public/mobile/mobile-overrides.css b/src/components/public/mobile/mobile-overrides.css
+index 750e1ff..a6ca16f 100644
+--- a/src/components/public/mobile/mobile-overrides.css
++++ b/src/components/public/mobile/mobile-overrides.css
+@@ -130,7 +130,13 @@
+   .p5-site.is-home .hp-hero-inner{display:block;position:relative;z-index:2;padding:0}
+   .p5-site.is-home .hp-hero-copy{display:block;padding:38px 16px 0}
+   .p5-site.is-home .hp-hero-copy>*{margin-left:0;margin-right:0}
+-  .p5-site.is-home .hp-kicker,.p5-site.is-home .hp-features,.p5-site.is-home .hp-vote-card,.p5-site.is-home .hp-results,.p5-site.is-home .p5-footnav{display:none}
++  .p5-site.is-home .hp-features,.p5-site.is-home .hp-vote-card,.p5-site.is-home .p5-footnav{display:none}
++  .p5-site.is-home .hp-kicker{margin:0 0 6px;max-width:62%;font-size:11px}
++  /* live results: same data as desktop */
++  .p5-site.is-home .hp-results-head{flex-wrap:wrap;gap:6px}
++  .p5-site.is-home .hp-results-head h2{font-size:15px;flex:1;min-width:0}
++  .p5-site.is-home .hp-updated{font-size:10px}
++  .p5-site.is-home .hp-rows strong{font-size:13px;overflow-wrap:anywhere}
+   .p5-site.is-home .hp-hero h1{font-size:clamp(28px,8.4vw,44px);margin:0 0 8px}
+   .p5-site.is-home .hp-lead{font-size:12px;line-height:1.4;max-width:62%;margin:0 0 14px}
+   .p5-site.is-home .hp-hero .hp-cta{display:flex;flex-wrap:wrap;gap:8px;margin:0}

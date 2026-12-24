@@ -235,7 +235,6 @@ html body .cu .cu-card:has(.cu-faq-list) .cu-card-head{flex-wrap:wrap}
 html body .cu .cu-card:has(.cu-faq-list) .cu-grow{flex:1 1 0}
 html body .cu .cu-link{flex-basis:100%;justify-content:flex-end;margin:-6px 0 0;font-size:12.5px}
 html body .cu .cu-faq-list{grid-template-columns:minmax(0,1fr);gap:8px}
-html body .cu .cu-faq-item:nth-child(n+5){display:none}
 html body .cu .cu-faq-item{border-radius:12px;background:var(--tint)}
 html body .cu .cu-faq-item .cu-faq-q{min-height:44px;background:none;font-size:13px}
 html body .cu .cu-faq-a{font-size:12.5px}

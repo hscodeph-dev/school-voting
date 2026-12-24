@@ -38,7 +38,7 @@
   html body .p5-site .ab .ab-stat:nth-child(2){border-left:1px solid var(--line)!important}
   html body .p5-site .ab .ab-stat strong{font-size:18px}
   html body .p5-site .ab .ab-stat-label{font-size:10.5px;line-height:1.3;font-weight:500}
-  html body .p5-site .ab .ab-stat small{display:none}
+  html body .p5-site .ab .ab-stat small{display:block;font-size:9.5px;line-height:1.3;overflow-wrap:anywhere}
 
   /* Small icons */
   html body .p5-site .ab .ab-circle,

@@ -130,7 +130,13 @@
   .p5-site.is-home .hp-hero-inner{display:block;position:relative;z-index:2;padding:0}
   .p5-site.is-home .hp-hero-copy{display:block;padding:38px 16px 0}
   .p5-site.is-home .hp-hero-copy>*{margin-left:0;margin-right:0}
-  .p5-site.is-home .hp-kicker,.p5-site.is-home .hp-features,.p5-site.is-home .hp-vote-card,.p5-site.is-home .hp-results,.p5-site.is-home .p5-footnav{display:none}
+  .p5-site.is-home .hp-features,.p5-site.is-home .hp-vote-card,.p5-site.is-home .p5-footnav{display:none}
+  .p5-site.is-home .hp-kicker{margin:0 0 6px;max-width:62%;font-size:11px}
+  /* live results: same data as desktop */
+  .p5-site.is-home .hp-results-head{flex-wrap:wrap;gap:6px}
+  .p5-site.is-home .hp-results-head h2{font-size:15px;flex:1;min-width:0}
+  .p5-site.is-home .hp-updated{font-size:10px}
+  .p5-site.is-home .hp-rows strong{font-size:13px;overflow-wrap:anywhere}
   .p5-site.is-home .hp-hero h1{font-size:clamp(28px,8.4vw,44px);margin:0 0 8px}
   .p5-site.is-home .hp-lead{font-size:12px;line-height:1.4;max-width:62%;margin:0 0 14px}
   .p5-site.is-home .hp-hero .hp-cta{display:flex;flex-wrap:wrap;gap:8px;margin:0}

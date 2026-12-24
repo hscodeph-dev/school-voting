@@ -47,7 +47,6 @@ html body .p5-site .htv .htv-panel h2{font-size:13px;gap:6px;line-height:1.25}
 .htv .htv-panel h2 svg{width:19px;height:19px}
 .htv .htv-check-list li{gap:6px}
 html body .p5-site .htv .htv-check-list li{font-size:11px}
-.htv .htv-check-list li:nth-child(n+5){display:none}
 .htv .htv-check-list svg{width:14px;height:14px;color:#16a34a}
 .htv .htv-note,.htv .htv-privacy-sub{display:none}
 .htv .htv-privacy-list{gap:9px}
@@ -60,7 +59,6 @@ html body .p5-site .htv .htv-faq{grid-column:1/-1;padding:12px}
 html body .p5-site .htv .htv-view-all{font-size:12px;color:#0866e8}
 .htv .htv-faq-list{gap:6px}
 .htv .htv-faq-item{border-radius:10px}
-.htv .htv-faq-item:nth-child(n+5){display:none}
 html body .p5-site .htv .htv-faq-q{font-size:12.5px;min-height:40px}
 html body .p5-site .htv .htv-faq-a{font-size:12px}
 }
