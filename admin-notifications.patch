@@ -1,0 +1,225 @@
+diff --git a/SQL_RUN_ORDER.txt b/SQL_RUN_ORDER.txt
+index add92cc..1e8a9ee 100644
+--- a/SQL_RUN_ORDER.txt
++++ b/SQL_RUN_ORDER.txt
+@@ -6,3 +6,4 @@ Earlier phases (Phase 2 to Phase 7 migrations) must already be applied.
+ Do NOT run anything in sql/tests on your real project. Those are for a disposable local database only.
+ - 202612290001_student_photos.sql (run after the previous migrations)
+ - 202612300001_candidate_profile_edit.sql (run after 202612290001)
++- 202612310001_admin_notifications.sql (run after 202612300001)
+diff --git a/src/app/api/admin/notifications/route.ts b/src/app/api/admin/notifications/route.ts
+new file mode 100644
+index 0000000..943a178
+--- /dev/null
++++ b/src/app/api/admin/notifications/route.ts
+@@ -0,0 +1,43 @@
++import { NextRequest, NextResponse } from 'next/server';
++import { z } from 'zod';
++import { electionAdmin, originAllowed } from '@/lib/election-admin';
++
++const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
++const input = z.union([z.object({ id: z.string().uuid() }).strict(), z.object({ all: z.literal(true) }).strict()]);
++type Ctx = NonNullable<Awaited<ReturnType<typeof electionAdmin>>>;
++
++/** Support requests of this school that this admin has not marked as read. */
++const unread = (ctx: Ctx, columns: string) => ctx.db.from('support_requests')
++  .select(`${columns},admin_notification_reads(admin_id)`, { count: 'exact' })
++  .eq('school_id', ctx.schoolId).is('archived_at', null)
++  .eq('admin_notification_reads.admin_id', ctx.userId).is('admin_notification_reads', null)
++  .order('created_at', { ascending: false });
++
++export async function GET() {
++  const ctx = await electionAdmin();
++  if (!ctx) return json({ error: 'Unauthorized' }, 401);
++  const { data, count, error } = await unread(ctx, 'id,name,concern_type,message,created_at').limit(20);
++  return error ? json({ error: 'Unable to load notifications.' }, 503) : json({ items: data, count: count ?? 0 });
++}
++
++export async function POST(req: NextRequest) {
++  if (!originAllowed(req)) return json({ error: 'Request rejected' }, 403);
++  const ctx = await electionAdmin();
++  if (!ctx) return json({ error: 'Unauthorized' }, 401);
++  const parsed = input.safeParse(await req.json().catch(() => null));
++  if (!parsed.success) return json({ error: 'Invalid request' }, 400);
++  let ids: string[] = [];
++  if ('id' in parsed.data) {
++    const { data } = await ctx.db.from('support_requests').select('id').eq('id', parsed.data.id).eq('school_id', ctx.schoolId).maybeSingle();
++    if (!data) return json({ error: 'Not found' }, 404);
++    ids = [data.id];
++  } else {
++    const { data, error } = await unread(ctx, 'id').limit(1000);
++    if (error) return json({ error: 'Unable to mark as read.' }, 503);
++    ids = (data as unknown as { id: string }[]).map((r) => r.id);
++  }
++  if (!ids.length) return json({ ok: true });
++  const { error } = await ctx.db.from('admin_notification_reads')
++    .upsert(ids.map((request_id) => ({ admin_id: ctx.userId, request_id })), { onConflict: 'request_id,admin_id', ignoreDuplicates: true });
++  return error ? json({ error: 'Unable to mark as read.' }, 503) : json({ ok: true });
++}
+diff --git a/src/components/admin/notifications.css b/src/components/admin/notifications.css
+new file mode 100644
+index 0000000..2e6cd01
+--- /dev/null
++++ b/src/components/admin/notifications.css
+@@ -0,0 +1,15 @@
++.sa-root .sa-popover.sa-notes{width:min(380px,calc(100vw - 24px));max-height:min(70vh,520px);overflow-y:auto;padding:0;text-align:left;color:#0b1c4d;font-size:14px}
++.sa-notes p{margin:0;padding:16px}
++.sa-notes ul{margin:0;padding:0;list-style:none}
++.sa-notes li{border-top:1px solid #e3e9f5}
++.sa-notes-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px}
++.sa-root .sa-notes button{border:0;background:none;padding:0;color:#0b57d0;font-size:13px;font-weight:600}
++.sa-root .sa-notes button.sa-note{display:grid;gap:3px;width:100%;padding:12px 16px 6px;text-align:left;color:inherit;font-size:14px;font-weight:400}
++.sa-note>span{color:#5b6b8c;font-size:12px}
++.sa-note>.sa-note-short,.sa-note>.sa-note-full{color:#0b1c4d;font-size:14px;overflow-wrap:anywhere}
++.sa-note-short{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
++.sa-note-full{white-space:pre-wrap}
++.sa-note-actions{display:flex;justify-content:flex-end;gap:16px;padding:0 16px 10px;font-size:13px;font-weight:600}
++.sa-notes-error{color:#b42318}
++.sa-notes button:focus-visible{outline:3px solid #7aa7f5}
++.sa-root .sa-mbtn i{position:absolute;top:8px;right:9px;width:10px;height:10px;border-radius:50%;background:#f02d4a}
+diff --git a/src/components/admin/notifications.tsx b/src/components/admin/notifications.tsx
+new file mode 100644
+index 0000000..bb0d345
+--- /dev/null
++++ b/src/components/admin/notifications.tsx
+@@ -0,0 +1,71 @@
++'use client';
++import { useCallback, useEffect, useState } from 'react';
++import Link from 'next/link';
++import { api } from './api';
++import './notifications.css';
++
++type Item = { id: string; name: string; concern_type: string; message: string; created_at: string };
++const VERIFICATION = ['Student ID Not Recognized', 'Incorrect Student Information', 'Email OTP Problem', 'Unable to Vote'];
++
++/** Unread notifications, refreshed every 30 seconds. */
++export function useNotifications() {
++  const [items, setItems] = useState<Item[] | null>(null);
++  const [count, setCount] = useState(0);
++  const [error, setError] = useState('');
++
++  const load = useCallback(async () => {
++    const r = await api('GET', '/api/admin/notifications');
++    if (!r.ok) return setError(r.error);
++    setItems(r.data.items);
++    setCount(r.data.count);
++    setError('');
++  }, []);
++  useEffect(() => {
++    const first = setTimeout(load, 0);
++    const poll = setInterval(load, 30000);
++    return () => { clearTimeout(first); clearInterval(poll); };
++  }, [load]);
++
++  async function markRead(body: { id: string } | { all: true }) {
++    const r = await api('POST', '/api/admin/notifications', body);
++    if (!r.ok) return setError(r.error);
++    await load();
++  }
++  return { items, count, error, markRead };
++}
++
++export function NotificationPanel({ items, count, error, markRead, onClose }: ReturnType<typeof useNotifications> & { onClose: () => void }) {
++  const [open, setOpen] = useState('');
++  useEffect(() => {
++    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
++    window.addEventListener('keydown', escape);
++    return () => window.removeEventListener('keydown', escape);
++  }, [onClose]);
++
++  return (
++    <div className="sa-popover sa-notes" role="region" aria-label="Notifications">
++      <div className="sa-notes-head">
++        <b>Notifications{count > 0 ? ` (${count})` : ''}</b>
++        {count > 0 && <button type="button" onClick={() => markRead({ all: true })}>Mark all as read</button>}
++      </div>
++      {error && <p role="alert" className="sa-notes-error">{error}</p>}
++      {!items ? (!error && <p>Loading…</p>) : !items.length ? <p>No new notifications.</p> : (
++        <ul>
++          {items.map((n) => (
++            <li key={n.id}>
++              <button type="button" className="sa-note" aria-expanded={open === n.id} onClick={() => setOpen(open === n.id ? '' : n.id)}>
++                <b>{n.concern_type}</b>
++                <span>{n.name}, {new Date(n.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
++                <span className={open === n.id ? 'sa-note-full' : 'sa-note-short'}>{n.message}</span>
++              </button>
++              <div className="sa-note-actions">
++                {open === n.id && VERIFICATION.includes(n.concern_type) && <Link href="/admin/verification" onClick={onClose}>Open Verification Requests</Link>}
++                <button type="button" onClick={() => markRead({ id: n.id })}>Mark as read</button>
++              </div>
++            </li>
++          ))}
++        </ul>
++      )}
++    </div>
++  );
++}
+diff --git a/src/components/admin/super-admin-frame.tsx b/src/components/admin/super-admin-frame.tsx
+index 2a8f320..db715fd 100644
+--- a/src/components/admin/super-admin-frame.tsx
++++ b/src/components/admin/super-admin-frame.tsx
+@@ -38,6 +38,7 @@ import FitToDesign from './fit-to-design';
+ import './super-admin-frame.css';
+ import './mobile.css';
+ import useTableLabels from './use-table-labels';
++import { NotificationPanel, useNotifications } from './notifications';
+ 
+ type NavItem = { label: string; icon: LucideIcon; href?: string };
+ type NavGroup = { title: string; items: NavItem[] };
+@@ -121,6 +122,8 @@ export default function SuperAdminFrame({ name, children }: { name?: string; chi
+   const [search, setSearch] = useState('');
+   const [notice, setNotice] = useState('');
+   const [notifications, setNotifications] = useState(false);
++  const alerts = useNotifications();
++  const bellLabel = alerts.count ? `Notifications, ${alerts.count} unread` : 'Notifications';
+ 
+   const [menu, setMenu] = useState(false);
+   const [leaving, setLeaving] = useState(false);
+@@ -168,8 +171,9 @@ export default function SuperAdminFrame({ name, children }: { name?: string; chi
+         <div className="sa-mobile">
+           <span className="sa-mlogo" aria-hidden="true"><GraduationCap size={28} /></span>
+           <span className="sa-mtitle"><b>School Voting</b><small>Super Admin</small></span>
+-          <button type="button" className="sa-mbtn" onClick={() => { setDrawer(false); setNotifications(!notifications); }} aria-label="Notifications" aria-expanded={notifications}>
++          <button type="button" className="sa-mbtn" onClick={() => { setDrawer(false); setNotifications(!notifications); }} aria-label={bellLabel} aria-expanded={notifications}>
+             <Bell size={25} />
++            {alerts.count > 0 && <i aria-hidden="true" />}
+           </button>
+           <span className="sa-mdivider" aria-hidden="true" />
+           <button type="button" className="sa-mbtn" onClick={() => { setNotifications(false); setDrawer(!drawer); }} aria-label={drawer ? 'Close menu' : 'Open menu'} aria-expanded={drawer} aria-controls="sa-drawer">
+@@ -233,9 +237,9 @@ export default function SuperAdminFrame({ name, children }: { name?: string; chi
+               <button type="submit"><Search size={14} aria-hidden="true" />Search</button>
+             </form>
+             <div className="sa-actions">
+-              <button type="button" className="sa-bell" onClick={() => { setNotifications(!notifications); setMenu(false); }} aria-label="Notifications" aria-expanded={notifications}>
++              <button type="button" className="sa-bell" onClick={() => { setNotifications(!notifications); setMenu(false); }} aria-label={bellLabel} aria-expanded={notifications}>
+                 <Bell size={17} />
+-                <i aria-hidden="true" />
++                {alerts.count > 0 && <i aria-hidden="true" />}
+               </button>
+               <button type="button" className="sa-profile" onClick={() => { setMenu(!menu); setNotifications(false); }} aria-label="Account menu" aria-expanded={menu}>
+                 <span className="sa-avatar"><UserRound size={16} aria-hidden="true" /></span>
+@@ -243,7 +247,7 @@ export default function SuperAdminFrame({ name, children }: { name?: string; chi
+                 <ChevronDown size={15} aria-hidden="true" />
+               </button>
+             </div>
+-            {notifications && <div className="sa-popover">Sample notifications only.</div>}
++            {notifications && <NotificationPanel {...alerts} onClose={() => setNotifications(false)} />}
+             {menu && (
+               <div className="sa-popover sa-menu">
+                 <button type="button" onClick={() => { setMenu(false); logoutDialog.current?.showModal(); }}>
+diff --git a/supabase/migrations/202612310001_admin_notifications.sql b/supabase/migrations/202612310001_admin_notifications.sql
+new file mode 100644
+index 0000000..b2a50c2
+--- /dev/null
++++ b/supabase/migrations/202612310001_admin_notifications.sql
+@@ -0,0 +1,10 @@
++-- Which support requests each admin has marked as read in the header bell.
++create table if not exists public.admin_notification_reads (
++  admin_id uuid not null references public.admin_users(id) on delete cascade,
++  request_id uuid not null references public.support_requests(id) on delete cascade,
++  read_at timestamptz not null default now(),
++  primary key (request_id, admin_id)
++);
++alter table public.admin_notification_reads enable row level security;
++revoke all on public.admin_notification_reads from anon, authenticated;
++grant select, insert on public.admin_notification_reads to service_role;

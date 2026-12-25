@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkOrigin } from '@/lib/auth-security';
-import { allow, clientIp, hmac, serviceDb } from '@/lib/student-verification';
+import { clientIp, hmac, serviceDb } from '@/lib/student-verification';
 import { supportRequestSchema } from '@/lib/support-request';
 
 const IP_LIMIT_PER_HOUR = 30; // schools often share one public IP, so this stays generous
@@ -25,9 +25,15 @@ export async function POST(req: NextRequest) {
 
   try {
     const db = serviceDb();
-    if (!(await allow(db, `support-ip:${hmac('ip', clientIp(req))}`, IP_LIMIT_PER_HOUR, 3600))) {
-      return json({ error: 'Too many messages. Please try again later.' }, 429);
+    const { data: allowed, error: limitError } = await db.rpc('hit_rate_limit', {
+      p_key: `support-ip:${hmac('ip', clientIp(req))}`, p_max: IP_LIMIT_PER_HOUR, p_window_seconds: 3600, p_cooldown_seconds: 0,
+    });
+    // A failed check is a setup problem, not a sender who wrote too often.
+    if (limitError) {
+      console.error('Contact form limit check failed:', limitError.message);
+      return json({ error: 'This form is not available right now. Please try again later.' }, 503);
     }
+    if (allowed !== true) return json({ error: 'Too many messages. Please try again in an hour.' }, 429);
 
     // Requests are stored under the school. This assumes one school per deployment; anything else is refused.
     const { data: schools, error: schoolError } = await db.from('schools').select('id').limit(2);

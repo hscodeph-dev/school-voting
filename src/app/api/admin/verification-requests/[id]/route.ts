@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { SUPPORT_CONCERN_TYPES } from '@/lib/support-request';
 import { originAllowed } from '@/lib/election-admin';
 import { studentAdmin } from '@/lib/student-admin';
 
 const input = z.object({ status: z.enum(['submitted', 'pending', 'in_progress', 'resolved', 'closed']) }).strict();
-const TYPES = ['Student ID Not Recognized', 'Incorrect Student Information', 'Email OTP Problem'];
+const TYPES = [...SUPPORT_CONCERN_TYPES];
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status });
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {

@@ -96,7 +96,7 @@ export default function HeroEditor({ mode = 'hero' }: { mode?: 'hero' | 'pages' 
   );
 
   return (
-    <div className="he">
+    <div className="he he-lg he-xl">
       <header className="he-head">
         <div>
           <h1>{pages ? 'Page Content Management' : 'Hero Section Management'}</h1>

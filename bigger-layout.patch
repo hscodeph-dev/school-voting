@@ -1,0 +1,67 @@
+diff --git a/src/components/admin/archive-records.tsx b/src/components/admin/archive-records.tsx
+index 1429adc..13be466 100644
+--- a/src/components/admin/archive-records.tsx
++++ b/src/components/admin/archive-records.tsx
+@@ -30,7 +30,7 @@ export default function ArchiveRecords() {
+   }
+ 
+   return (
+-    <div className="he he-lg">
++    <div className="he he-lg he-xl">
+       <header className="he-head">
+         <div>
+           <h1>Archive</h1>
+diff --git a/src/components/admin/delete-records.tsx b/src/components/admin/delete-records.tsx
+index e19b495..3b5d148 100644
+--- a/src/components/admin/delete-records.tsx
++++ b/src/components/admin/delete-records.tsx
+@@ -47,7 +47,7 @@ export default function DeleteRecords() {
+   }
+ 
+   return (
+-    <div className="he he-lg">
++    <div className="he he-lg he-xl">
+       <header className="he-head">
+         <div>
+           <h1>Delete Records</h1>
+diff --git a/src/components/admin/website/hero-editor.css b/src/components/admin/website/hero-editor.css
+index 74609c3..ff567e4 100644
+--- a/src/components/admin/website/hero-editor.css
++++ b/src/components/admin/website/hero-editor.css
+@@ -71,3 +71,23 @@
+ .he-dialog[open]{display:grid;gap:14px}
+ .he-dialog::backdrop{background:rgba(11,28,77,.45)}
+ .he-dialog h2,.he-dialog p{margin:0}
++
++/* Full-width, larger layout: Hero Section, Delete Records, Archive */
++.he.he-lg.he-xl{max-width:none;padding:28px 32px;gap:24px;align-content:start}
++.he-xl .he-head h1{font-size:34px}
++.he-xl .he-head p,.he-xl .he-field>span,.he-xl .he-tabs button{font-size:18px}
++.he-xl .he-hint,.he-xl .he-field small,.he-xl .he-alert{font-size:15px}
++.he-xl .he-field input:not([type=file]),.he-xl .he-field select{height:52px;font-size:17px}
++.he-xl .he-field textarea{font-size:17px}
++.he-xl .he-btn{min-height:50px;font-size:17px}
++.he-xl .he-select{width:min(360px,100%)}
++.he.he-lg.he-xl .he-body{grid-template-columns:260px minmax(0,1fr)}
++.he-xl .he-tabs button{padding:15px 18px}
++.he-xl .he-card{padding:32px}
++.he-xl .he-panel h2{font-size:24px}
++.he-xl .he-thumb{width:280px}
++.he-xl .he-table{font-size:17px}
++.he-xl .he-table th{font-size:15px}
++.he-xl .he-table th,.he-xl .he-table td{padding:16px 14px}
++.he-lg.he-xl .he-table .he-btn{min-height:44px;font-size:16px}
++@media (max-width:720px){.he.he-lg.he-xl{padding:16px}.he.he-lg.he-xl .he-body{grid-template-columns:minmax(0,1fr)}.he-xl .he-card{padding:18px}.he-xl .he-head h1{font-size:28px}.he-xl .he-thumb{width:100%}}
+diff --git a/src/components/admin/website/hero-editor.tsx b/src/components/admin/website/hero-editor.tsx
+index 5c59d34..648ac53 100644
+--- a/src/components/admin/website/hero-editor.tsx
++++ b/src/components/admin/website/hero-editor.tsx
+@@ -96,7 +96,7 @@ export default function HeroEditor({ mode = 'hero' }: { mode?: 'hero' | 'pages'
+   );
+ 
+   return (
+-    <div className="he">
++    <div className="he he-lg he-xl">
+       <header className="he-head">
+         <div>
+           <h1>{pages ? 'Page Content Management' : 'Hero Section Management'}</h1>

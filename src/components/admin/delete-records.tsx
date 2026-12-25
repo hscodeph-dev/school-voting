@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { api } from './api';
-import { CardHead, PageHeader } from './admin-ui';
+import './website/hero-editor.css';
 
 const TABS = { election: 'Elections', candidate: 'Candidates', student: 'Students', request: 'Verification Requests' };
 type Kind = keyof typeof TABS;
@@ -47,39 +47,59 @@ export default function DeleteRecords() {
   }
 
   return (
-    <div className="sm-page">
-      <PageHeader icon={Trash2} title="Delete Records">Permanently remove records you no longer need.</PageHeader>
-      {err && <p role="alert" className="sm-alert err">{err}</p>}
-      {msg && <p role="status" className="sm-alert ok">{msg}</p>}
-      <div className="ui-tabs">
-        {(Object.keys(TABS) as Kind[]).map((k) => (
-          <button type="button" key={k} aria-pressed={k === kind} onClick={() => { setKind(k); setRows([]); setQ(''); setErr(''); setMsg(''); }}>{TABS[k]}</button>
-        ))}
+    <div className="he he-lg he-xl">
+      <header className="he-head">
+        <div>
+          <h1>Delete Records</h1>
+          <p>Permanently remove records you no longer need.</p>
+        </div>
+      </header>
+
+      <div className="he-bar">
+        <label className="he-field he-select">
+          <span>Search by name</span>
+          <input value={q} placeholder="Search by name" onChange={(e) => setQ(e.target.value)} />
+        </label>
       </div>
-      <section className="sm-card">
-        <CardHead icon={Trash2} title={TABS[kind]} text={kind === 'election' ? 'Only archived elections can be deleted. Deleting cannot be undone.' : 'Shows up to 100 records. Deleting cannot be undone.'}>
-          <input className="sm-input" style={{ maxWidth: 280 }} aria-label="Search by name" placeholder="Search by name" value={q} onChange={(e) => setQ(e.target.value)} />
-        </CardHead>
-        {!rows.length ? <p className="sm-empty">No records to show.</p> : (
-          <div className="sm-table-wrap"><table className="sm-table">
-            <thead><tr><th>Name</th><th>Details</th><th>Action</th></tr></thead>
-            <tbody>{rows.map((r) => (
-              <tr key={r.id}>
-                <td className="sm-name">{r.name}</td><td>{r.detail}</td>
-                <td><button type="button" className="sm-edit danger" disabled={kind === 'election' && r.detail !== 'archived'} onClick={() => ask(r)}><Trash2 size={14} />Delete</button></td>
-              </tr>
-            ))}</tbody>
-          </table></div>
-        )}
-      </section>
-      <dialog ref={dialog} aria-label="Confirm deletion" style={{ margin: 'auto', border: 0, borderRadius: 16, padding: 24, width: 'min(92vw, 420px)' }}>
+
+      {err && <p role="alert" className="he-alert err">{err}</p>}
+      {msg && <p role="status" className="he-alert">{msg}</p>}
+
+      <div className="he-body">
+        <nav className="he-tabs" aria-label="Record type">
+          {(Object.keys(TABS) as Kind[]).map((k) => (
+            <button type="button" key={k} aria-current={k === kind} onClick={() => { setKind(k); setRows([]); setQ(''); setErr(''); setMsg(''); }}>{TABS[k]}</button>
+          ))}
+        </nav>
+        <section className="he-card he-panel">
+          <div>
+            <h2>{TABS[kind]}</h2>
+            <p className="he-hint">{kind === 'election' ? 'Only archived elections can be deleted. Deleting cannot be undone.' : 'Shows up to 100 records. Deleting cannot be undone.'}</p>
+          </div>
+          {!rows.length ? <p className="he-hint">No records to show.</p> : (
+            <div className="he-table-wrap"><table className="he-table">
+              <thead><tr><th>Name</th><th>Details</th><th>Action</th></tr></thead>
+              <tbody>{rows.map((r) => (
+                <tr key={r.id}>
+                  <td><b>{r.name}</b></td><td>{r.detail}</td>
+                  <td><button type="button" className="he-btn he-danger" disabled={kind === 'election' && r.detail !== 'archived'} onClick={() => ask(r)}><Trash2 size={16} aria-hidden="true" />Delete</button></td>
+                </tr>
+              ))}</tbody>
+            </table></div>
+          )}
+        </section>
+      </div>
+
+      <dialog ref={dialog} className="he-dialog" aria-label="Confirm deletion">
         <h2>Delete {target?.name}?</h2>
         <p>{WARNING[kind]} It cannot be undone.</p>
-        <p>Type <b>DELETE</b> to confirm.</p>
-        <input className="sm-input" aria-label="Type DELETE to confirm" value={typed} onChange={(e) => setTyped(e.target.value)} />
-        <div className="ui-actions" style={{ marginTop: 16 }}>
-          <button type="button" className="sm-btn sm-btn-clear" autoFocus onClick={() => dialog.current?.close()}>Cancel</button>
-          <button type="button" className="sm-edit danger" disabled={typed !== 'DELETE' || busy} onClick={remove}>Delete permanently</button>
+        <label className="he-field">
+          <span>Type DELETE to confirm</span>
+          <input value={typed} onChange={(e) => setTyped(e.target.value)} />
+        </label>
+        <div className="he-actions">
+          <button type="button" className="he-btn" autoFocus onClick={() => dialog.current?.close()}>Cancel</button>
+          <button type="button" className="he-btn he-danger" disabled={typed !== 'DELETE' || busy} onClick={remove}>Delete permanently</button>
         </div>
       </dialog>
     </div>

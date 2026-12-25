@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 import { z } from 'zod';
+import { SUPPORT_CONCERN_TYPES } from '@/lib/support-request';
 import { studentAdmin } from '@/lib/student-admin';
 
 export const runtime = 'nodejs';
-const TYPES = ['Student ID Not Recognized', 'Incorrect Student Information', 'Email OTP Problem', 'Unable to Vote'];
+const TYPES = [...SUPPORT_CONCERN_TYPES];
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 type Params = { params: Promise<{ id: string }> };
 
