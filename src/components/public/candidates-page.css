@@ -313,3 +313,5 @@ html body .cd .cd-bottom .cd-bottom-head h2{font-size:15px}
 html body .cd .cd-bottom .cd-panel :is(p,li,span,strong,a,b){font-size:12.5px}
 html body .cd .cd-org{grid-template-columns:minmax(0,1fr)}
 }
+.cd-pre{white-space:pre-line}
+.cd-achievements{list-style:disc;padding-left:20px}

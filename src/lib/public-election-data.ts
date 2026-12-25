@@ -131,7 +131,7 @@ export async function publicCandidateDirectory(requested?: string | null) {
     c.from('schools').select('name').eq('id', el.school_id).maybeSingle(),
     c.from('election_positions').select('id,title,sort_order,min_selections,max_selections').eq('election_id', el.id).order('sort_order'),
     c.from('candidates')
-      .select('id,candidate_number,full_name,grade,section,party,slogan,biography,platform,photo_path,candidate_positions(position_id)')
+      .select('id,candidate_number,full_name,grade,section,party,slogan,biography,platform,achievements,photo_path,candidate_positions(position_id)')
       .eq('election_id', el.id).eq('approval_status', 'approved').order('candidate_number').limit(500),
   ]);
   const paths = (rows.data ?? []).map((r) => r.photo_path as string | null).filter((x): x is string => !!x);
@@ -152,6 +152,7 @@ export async function publicCandidateDirectory(requested?: string | null) {
       slogan: (r.slogan as string) || '',
       biography: (r.biography as string) || '',
       platform: (r.platform as string) || '',
+      achievements: (r.achievements as string[] | null) ?? [],
       photo: r.photo_path ? urls.get(r.photo_path as string) ?? null : null,
     };
     for (const l of (r.candidate_positions as { position_id: string }[]) ?? []) {
@@ -169,7 +170,7 @@ export async function publicCandidateDirectory(requested?: string | null) {
 
 export type DirectoryCandidate = {
   id: string; number: number; name: string; grade: string; section: string; party: string;
-  slogan: string; biography: string; platform: string; photo: string | null;
+  slogan: string; biography: string; platform: string; achievements: string[]; photo: string | null;
 };
 
 /**

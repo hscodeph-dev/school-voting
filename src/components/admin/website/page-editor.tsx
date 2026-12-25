@@ -98,7 +98,7 @@ export default function PageEditor() {
   );
 
   return (
-    <div className="he he-lg">
+    <div className="he he-lg he-xl">
       <header className="he-head">
         <div>
           <h1>Page Content Management</h1>

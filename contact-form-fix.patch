@@ -1,0 +1,113 @@
+diff --git a/src/app/api/admin/verification-requests/[id]/reply/route.ts b/src/app/api/admin/verification-requests/[id]/reply/route.ts
+index be8db23..c7a25c3 100644
+--- a/src/app/api/admin/verification-requests/[id]/reply/route.ts
++++ b/src/app/api/admin/verification-requests/[id]/reply/route.ts
+@@ -1,10 +1,11 @@
+ import { NextRequest, NextResponse } from 'next/server';
+ import nodemailer from 'nodemailer';
+ import { z } from 'zod';
++import { SUPPORT_CONCERN_TYPES } from '@/lib/support-request';
+ import { studentAdmin } from '@/lib/student-admin';
+ 
+ export const runtime = 'nodejs';
+-const TYPES = ['Student ID Not Recognized', 'Incorrect Student Information', 'Email OTP Problem', 'Unable to Vote'];
++const TYPES = [...SUPPORT_CONCERN_TYPES];
+ const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+ type Params = { params: Promise<{ id: string }> };
+ 
+diff --git a/src/app/api/admin/verification-requests/[id]/route.ts b/src/app/api/admin/verification-requests/[id]/route.ts
+index cf19d08..9d06057 100644
+--- a/src/app/api/admin/verification-requests/[id]/route.ts
++++ b/src/app/api/admin/verification-requests/[id]/route.ts
+@@ -1,10 +1,11 @@
+ import { NextResponse } from 'next/server';
+ import { z } from 'zod';
++import { SUPPORT_CONCERN_TYPES } from '@/lib/support-request';
+ import { originAllowed } from '@/lib/election-admin';
+ import { studentAdmin } from '@/lib/student-admin';
+ 
+ const input = z.object({ status: z.enum(['submitted', 'pending', 'in_progress', 'resolved', 'closed']) }).strict();
+-const TYPES = ['Student ID Not Recognized', 'Incorrect Student Information', 'Email OTP Problem'];
++const TYPES = [...SUPPORT_CONCERN_TYPES];
+ const json = (body: unknown, status = 200) => NextResponse.json(body, { status });
+ 
+ export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+diff --git a/src/app/api/admin/verification-requests/route.ts b/src/app/api/admin/verification-requests/route.ts
+index 659276d..3301670 100644
+--- a/src/app/api/admin/verification-requests/route.ts
++++ b/src/app/api/admin/verification-requests/route.ts
+@@ -1,8 +1,9 @@
+ import { NextRequest, NextResponse } from 'next/server';
+ import { z } from 'zod';
++import { SUPPORT_CONCERN_TYPES } from '@/lib/support-request';
+ import { studentAdmin } from '@/lib/student-admin';
+ 
+-const TYPES = ['Student ID Not Recognized', 'Incorrect Student Information', 'Email OTP Problem', 'Unable to Vote'];
++const TYPES = [...SUPPORT_CONCERN_TYPES];
+ const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+ const update = z.union([
+   z.object({ id: z.string().uuid(), status: z.enum(['submitted', 'pending', 'in_progress', 'resolved', 'closed']) }).strict(),
+diff --git a/src/app/api/support-requests/route.ts b/src/app/api/support-requests/route.ts
+index 8516cef..84eb591 100644
+--- a/src/app/api/support-requests/route.ts
++++ b/src/app/api/support-requests/route.ts
+@@ -1,6 +1,6 @@
+ import { NextRequest, NextResponse } from 'next/server';
+ import { checkOrigin } from '@/lib/auth-security';
+-import { allow, clientIp, hmac, serviceDb } from '@/lib/student-verification';
++import { clientIp, hmac, serviceDb } from '@/lib/student-verification';
+ import { supportRequestSchema } from '@/lib/support-request';
+ 
+ const IP_LIMIT_PER_HOUR = 30; // schools often share one public IP, so this stays generous
+@@ -25,9 +25,15 @@ export async function POST(req: NextRequest) {
+ 
+   try {
+     const db = serviceDb();
+-    if (!(await allow(db, `support-ip:${hmac('ip', clientIp(req))}`, IP_LIMIT_PER_HOUR, 3600))) {
+-      return json({ error: 'Too many messages. Please try again later.' }, 429);
++    const { data: allowed, error: limitError } = await db.rpc('hit_rate_limit', {
++      p_key: `support-ip:${hmac('ip', clientIp(req))}`, p_max: IP_LIMIT_PER_HOUR, p_window_seconds: 3600, p_cooldown_seconds: 0,
++    });
++    // A failed check is a setup problem, not a sender who wrote too often.
++    if (limitError) {
++      console.error('Contact form limit check failed:', limitError.message);
++      return json({ error: 'This form is not available right now. Please try again later.' }, 503);
+     }
++    if (allowed !== true) return json({ error: 'Too many messages. Please try again in an hour.' }, 429);
+ 
+     // Requests are stored under the school. This assumes one school per deployment; anything else is refused.
+     const { data: schools, error: schoolError } = await db.from('schools').select('id').limit(2);
+diff --git a/src/components/admin/notifications.tsx b/src/components/admin/notifications.tsx
+index bb0d345..a3e678c 100644
+--- a/src/components/admin/notifications.tsx
++++ b/src/components/admin/notifications.tsx
+@@ -5,7 +5,6 @@ import { api } from './api';
+ import './notifications.css';
+ 
+ type Item = { id: string; name: string; concern_type: string; message: string; created_at: string };
+-const VERIFICATION = ['Student ID Not Recognized', 'Incorrect Student Information', 'Email OTP Problem', 'Unable to Vote'];
+ 
+ /** Unread notifications, refreshed every 30 seconds. */
+ export function useNotifications() {
+@@ -59,7 +58,7 @@ export function NotificationPanel({ items, count, error, markRead, onClose }: Re
+                 <span className={open === n.id ? 'sa-note-full' : 'sa-note-short'}>{n.message}</span>
+               </button>
+               <div className="sa-note-actions">
+-                {open === n.id && VERIFICATION.includes(n.concern_type) && <Link href="/admin/verification" onClick={onClose}>Open Verification Requests</Link>}
++                {open === n.id && <Link href="/admin/verification" onClick={onClose}>Open Verification Requests</Link>}
+                 <button type="button" onClick={() => markRead({ id: n.id })}>Mark as read</button>
+               </div>
+             </li>
+diff --git a/src/components/admin/verification-requests.tsx b/src/components/admin/verification-requests.tsx
+index 3a4add4..cd98763 100644
+--- a/src/components/admin/verification-requests.tsx
++++ b/src/components/admin/verification-requests.tsx
+@@ -68,7 +68,7 @@ export default function VerificationRequests() {
+ 
+   return (
+     <div className="sm-page">
+-      <PageHeader icon={ClipboardCheck} title="Verification Requests">Review students who could not verify their identity.</PageHeader>
++      <PageHeader icon={ClipboardCheck} title="Verification Requests">Review and reply to messages sent from the Contact Us and verification forms.</PageHeader>
+       {err && <p role="alert" className="sm-alert err">{err}</p>}
+       <div className="ui-stats">
+         <div className="ui-stat"><span><Inbox /></span><div><small>New</small><strong>{count('submitted')}</strong></div></div>

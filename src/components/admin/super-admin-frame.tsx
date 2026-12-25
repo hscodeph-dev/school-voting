@@ -38,6 +38,7 @@ import FitToDesign from './fit-to-design';
 import './super-admin-frame.css';
 import './mobile.css';
 import useTableLabels from './use-table-labels';
+import { NotificationPanel, useNotifications } from './notifications';
 
 type NavItem = { label: string; icon: LucideIcon; href?: string };
 type NavGroup = { title: string; items: NavItem[] };
@@ -121,6 +122,8 @@ export default function SuperAdminFrame({ name, children }: { name?: string; chi
   const [search, setSearch] = useState('');
   const [notice, setNotice] = useState('');
   const [notifications, setNotifications] = useState(false);
+  const alerts = useNotifications();
+  const bellLabel = alerts.count ? `Notifications, ${alerts.count} unread` : 'Notifications';
 
   const [menu, setMenu] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -168,8 +171,9 @@ export default function SuperAdminFrame({ name, children }: { name?: string; chi
         <div className="sa-mobile">
           <span className="sa-mlogo" aria-hidden="true"><GraduationCap size={28} /></span>
           <span className="sa-mtitle"><b>School Voting</b><small>Super Admin</small></span>
-          <button type="button" className="sa-mbtn" onClick={() => { setDrawer(false); setNotifications(!notifications); }} aria-label="Notifications" aria-expanded={notifications}>
+          <button type="button" className="sa-mbtn" onClick={() => { setDrawer(false); setNotifications(!notifications); }} aria-label={bellLabel} aria-expanded={notifications}>
             <Bell size={25} />
+            {alerts.count > 0 && <i aria-hidden="true" />}
           </button>
           <span className="sa-mdivider" aria-hidden="true" />
           <button type="button" className="sa-mbtn" onClick={() => { setNotifications(false); setDrawer(!drawer); }} aria-label={drawer ? 'Close menu' : 'Open menu'} aria-expanded={drawer} aria-controls="sa-drawer">
@@ -233,9 +237,9 @@ export default function SuperAdminFrame({ name, children }: { name?: string; chi
               <button type="submit"><Search size={14} aria-hidden="true" />Search</button>
             </form>
             <div className="sa-actions">
-              <button type="button" className="sa-bell" onClick={() => { setNotifications(!notifications); setMenu(false); }} aria-label="Notifications" aria-expanded={notifications}>
+              <button type="button" className="sa-bell" onClick={() => { setNotifications(!notifications); setMenu(false); }} aria-label={bellLabel} aria-expanded={notifications}>
                 <Bell size={17} />
-                <i aria-hidden="true" />
+                {alerts.count > 0 && <i aria-hidden="true" />}
               </button>
               <button type="button" className="sa-profile" onClick={() => { setMenu(!menu); setNotifications(false); }} aria-label="Account menu" aria-expanded={menu}>
                 <span className="sa-avatar"><UserRound size={16} aria-hidden="true" /></span>
@@ -243,7 +247,7 @@ export default function SuperAdminFrame({ name, children }: { name?: string; chi
                 <ChevronDown size={15} aria-hidden="true" />
               </button>
             </div>
-            {notifications && <div className="sa-popover">Sample notifications only.</div>}
+            {notifications && <NotificationPanel {...alerts} onClose={() => setNotifications(false)} />}
             {menu && (
               <div className="sa-popover sa-menu">
                 <button type="button" onClick={() => { setMenu(false); logoutDialog.current?.showModal(); }}>

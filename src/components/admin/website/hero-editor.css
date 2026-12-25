@@ -58,3 +58,37 @@
 .he-lg .he-grid{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:18px}
 @media (max-width:720px){.he.he-lg .he-body{grid-template-columns:minmax(0,1fr)}.he-lg .he-card{padding:18px}}
 .he-avatar{width:96px;height:96px;overflow:hidden;border-radius:50%;background:#eef3fc}.he-avatar img{width:100%;height:100%;object-fit:cover}
+
+/* Record tables (Delete Records, Archive) */
+.he-table-wrap{overflow-x:auto}
+.he-table{width:100%;min-width:520px;border-collapse:collapse;font-size:15px}
+.he-table th{text-align:left;padding:10px 12px;font-size:13px;font-weight:600;color:#5b6b8c;border-bottom:1px solid #d8e0ef}
+.he-table td{padding:12px;border-bottom:1px solid #e3e9f5;vertical-align:middle;overflow-wrap:anywhere}
+.he-table tr:last-child td{border-bottom:0}
+.he-lg .he-table .he-btn{min-height:40px;font-size:14px;white-space:nowrap}
+.he-detail{white-space:pre-wrap}
+.he-dialog{margin:auto;border:0;border-radius:12px;padding:24px;width:min(92vw,420px);color:#0b1c4d}
+.he-dialog[open]{display:grid;gap:14px}
+.he-dialog::backdrop{background:rgba(11,28,77,.45)}
+.he-dialog h2,.he-dialog p{margin:0}
+
+/* Full-width, larger layout: Hero Section, Delete Records, Archive */
+.he.he-lg.he-xl{max-width:none;padding:28px 32px;gap:24px;align-content:start}
+.he-xl .he-head h1{font-size:34px}
+.he-xl .he-head p,.he-xl .he-field>span,.he-xl .he-tabs button{font-size:18px}
+.he-xl .he-hint,.he-xl .he-field small,.he-xl .he-alert{font-size:15px}
+.he-xl .he-field input:not([type=file]),.he-xl .he-field select{height:52px;font-size:17px}
+.he-xl .he-field textarea{font-size:17px}
+.he-xl .he-btn{min-height:50px;font-size:17px}
+.he-xl .he-select{width:min(360px,100%)}
+.he.he-lg.he-xl .he-body{grid-template-columns:260px minmax(0,1fr)}
+.he-xl .he-tabs button{padding:15px 18px}
+.he-xl .he-card{padding:32px}
+.he-xl .he-panel h2{font-size:24px}
+.he-xl .he-thumb{width:280px}
+.he-xl .he-table{font-size:17px}
+.he-xl .he-table th{font-size:15px}
+.he-xl .he-table th,.he-xl .he-table td{padding:16px 14px}
+.he-lg.he-xl .he-table .he-btn{min-height:44px;font-size:16px}
+@media (max-width:720px){.he.he-lg.he-xl{padding:16px}.he.he-lg.he-xl .he-body{grid-template-columns:minmax(0,1fr)}.he-xl .he-card{padding:18px}.he-xl .he-head h1{font-size:28px}.he-xl .he-thumb{width:100%}}
+.he-xl .he-chips button,.he-xl .he-item summary{font-size:18px}

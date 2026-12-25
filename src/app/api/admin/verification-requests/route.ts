@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { SUPPORT_CONCERN_TYPES } from '@/lib/support-request';
 import { studentAdmin } from '@/lib/student-admin';
 
-const TYPES = ['Student ID Not Recognized', 'Incorrect Student Information', 'Email OTP Problem', 'Unable to Vote'];
+const TYPES = [...SUPPORT_CONCERN_TYPES];
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const update = z.union([
   z.object({ id: z.string().uuid(), status: z.enum(['submitted', 'pending', 'in_progress', 'resolved', 'closed']) }).strict(),

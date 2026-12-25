@@ -1,0 +1,22 @@
+diff --git a/src/components/admin/website/hero-editor.css b/src/components/admin/website/hero-editor.css
+index ff567e4..4ee9bc1 100644
+--- a/src/components/admin/website/hero-editor.css
++++ b/src/components/admin/website/hero-editor.css
+@@ -91,3 +91,4 @@
+ .he-xl .he-table th,.he-xl .he-table td{padding:16px 14px}
+ .he-lg.he-xl .he-table .he-btn{min-height:44px;font-size:16px}
+ @media (max-width:720px){.he.he-lg.he-xl{padding:16px}.he.he-lg.he-xl .he-body{grid-template-columns:minmax(0,1fr)}.he-xl .he-card{padding:18px}.he-xl .he-head h1{font-size:28px}.he-xl .he-thumb{width:100%}}
++.he-xl .he-chips button,.he-xl .he-item summary{font-size:18px}
+diff --git a/src/components/admin/website/page-editor.tsx b/src/components/admin/website/page-editor.tsx
+index 094c806..165805d 100644
+--- a/src/components/admin/website/page-editor.tsx
++++ b/src/components/admin/website/page-editor.tsx
+@@ -98,7 +98,7 @@ export default function PageEditor() {
+   );
+ 
+   return (
+-    <div className="he he-lg">
++    <div className="he he-lg he-xl">
+       <header className="he-head">
+         <div>
+           <h1>Page Content Management</h1>

@@ -41,4 +41,4 @@
 .svf-modal .svf-row{margin-top:18px}
 
 .svf-email{margin:0 0 4px;padding:12px;border-radius:10px;background:#eef5ff;color:#0b1f4f;font-weight:700;text-align:center;overflow-wrap:anywhere}
-.svf-avatar{display:block;margin:4px auto 16px;border-radius:50%;object-fit:cover}
+.svf-avatar{width:112px;height:112px;display:block;margin:4px auto 16px;border-radius:50%;object-fit:cover}

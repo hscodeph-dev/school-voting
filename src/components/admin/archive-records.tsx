@@ -1,9 +1,8 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Archive } from 'lucide-react';
 import { api } from './api';
-import { CardHead, PageHeader } from './admin-ui';
+import './website/hero-editor.css';
 
 const TABS = { election: 'Elections', request: 'Verification Requests', candidate: 'Candidates' };
 type Row = { id: string; name: string; detail: string; electionId?: string };
@@ -31,31 +30,40 @@ export default function ArchiveRecords() {
   }
 
   return (
-    <div className="sm-page">
-      <PageHeader icon={Archive} title="Archive">View everything that has been archived.</PageHeader>
-      {err && <p role="alert" className="sm-alert err">{err}</p>}
-      <div className="ui-tabs">
-        {(Object.keys(TABS) as (keyof typeof TABS)[]).map((k) => (
-          <button type="button" key={k} aria-pressed={k === tab} onClick={() => setTab(k)}>{TABS[k]} ({data[k].length})</button>
-        ))}
+    <div className="he he-lg he-xl">
+      <header className="he-head">
+        <div>
+          <h1>Archive</h1>
+          <p>View everything that has been archived.</p>
+        </div>
+      </header>
+
+      {err && <p role="alert" className="he-alert err">{err}</p>}
+
+      <div className="he-body">
+        <nav className="he-tabs" aria-label="Archived record type">
+          {(Object.keys(TABS) as (keyof typeof TABS)[]).map((k) => (
+            <button type="button" key={k} aria-current={k === tab} onClick={() => setTab(k)}>{TABS[k]} ({data[k].length})</button>
+          ))}
+        </nav>
+        <section className="he-card he-panel">
+          <h2>Archived {TABS[tab]}</h2>
+          {!data[tab].length ? <p className="he-hint">Nothing archived here.</p> : (
+            <div className="he-table-wrap"><table className="he-table">
+              <thead><tr><th>Name</th><th>Details</th><th>Action</th></tr></thead>
+              <tbody>{data[tab].map((r) => (
+                <tr key={r.id}>
+                  <td><b>{r.name}</b></td>
+                  <td className="he-detail">{r.detail}</td>
+                  <td>{r.electionId
+                    ? <Link className="he-btn" href={`/admin/elections/${r.electionId}`}>Open</Link>
+                    : <button type="button" className="he-btn" onClick={() => restore(r.id)}>Restore</button>}</td>
+                </tr>
+              ))}</tbody>
+            </table></div>
+          )}
+        </section>
       </div>
-      <section className="sm-card">
-        <CardHead icon={Archive} title={`Archived ${TABS[tab]}`} />
-        {!data[tab].length ? <p className="sm-empty">Nothing archived here.</p> : (
-          <div className="sm-table-wrap"><table className="sm-table">
-            <thead><tr><th>Name</th><th>Details</th><th>Action</th></tr></thead>
-            <tbody>{data[tab].map((r) => (
-              <tr key={r.id}>
-                <td className="sm-name">{r.name}</td>
-                <td style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{r.detail}</td>
-                <td>{r.electionId
-                  ? <Link className="sm-edit" href={`/admin/elections/${r.electionId}`}>Open</Link>
-                  : <button type="button" className="sm-edit" onClick={() => restore(r.id)}>Restore</button>}</td>
-              </tr>
-            ))}</tbody>
-          </table></div>
-        )}
-      </section>
     </div>
   );
 }

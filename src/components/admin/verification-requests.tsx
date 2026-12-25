@@ -68,7 +68,7 @@ export default function VerificationRequests() {
 
   return (
     <div className="sm-page">
-      <PageHeader icon={ClipboardCheck} title="Verification Requests">Review students who could not verify their identity.</PageHeader>
+      <PageHeader icon={ClipboardCheck} title="Verification Requests">Review and reply to messages sent from the Contact Us and verification forms.</PageHeader>
       {err && <p role="alert" className="sm-alert err">{err}</p>}
       <div className="ui-stats">
         <div className="ui-stat"><span><Inbox /></span><div><small>New</small><strong>{count('submitted')}</strong></div></div>
