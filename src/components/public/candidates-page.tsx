@@ -11,7 +11,7 @@ import HeroImage from './hero-image';
 
 type Candidate = {
   id: string; number: number; name: string; grade: string; section: string; party: string;
-  slogan: string; biography: string; platform: string; photo: string | null;
+  slogan: string; biography: string; platform: string; achievements: string[]; photo: string | null;
 };
 type Directory = {
   election: {title: string; status: string; startsAt: string | null; endsAt: string | null} | null;
@@ -20,8 +20,8 @@ type Directory = {
 };
 type Announcement = {id: string; title: string; body: string; published_at: string};
 type Icon = ComponentType<{size?: number}>;
-type Tab = 'About' | 'Platform' | 'Projects' | 'Media' | 'Q&A';
-const TABS: Tab[] = ['About', 'Platform', 'Projects', 'Media', 'Q&A'];
+type Tab = 'About' | 'Platform' | 'Achievements' | 'Media' | 'Q&A';
+const TABS: Tab[] = ['About', 'Platform', 'Achievements', 'Media', 'Q&A'];
 const MAX_COMPARE = 3;
 
 const POSITION_INFO: Record<string, {icon: Icon; text: string}> = {
@@ -83,19 +83,40 @@ export default function CandidatesPage() {
   const [compare, setCompare] = useState<string[]>([]);
   const [showCompare, setShowCompare] = useState(false);
 
+  // Reloads every 10 seconds and when the tab is shown again, so admin edits appear without a refresh.
   useEffect(() => {
     let live = true;
+    let shown = '';
+    let shownAt = 0;
     const id = new URLSearchParams(window.location.search).get('election');
-    fetch(id ? `/api/candidates?election=${encodeURIComponent(id)}` : '/api/candidates', {cache: 'no-store'})
-      .then(async (r) => {
-        const body = await r.json().catch(() => ({}));
+    const url = id ? `/api/candidates?election=${encodeURIComponent(id)}` : '/api/candidates';
+    const load = async () => {
+      try {
+        const r = await fetch(url, {cache: 'no-store'});
+        const body = await r.json();
         if (!live) return;
-        if (!r.ok) setError(body.error || 'Candidates could not be loaded.');
-        else setData(body as Directory);
-      })
-      .catch(() => live && setError('Candidates could not be loaded.'));
+        if (!r.ok) throw new Error(body.error);
+        // Signed photo links differ on every request: ignore the token so photos do not reload,
+        // but take fresh links before the old ones expire after an hour.
+        const key = JSON.stringify(body).replace(/\?token=[^"]*/g, '');
+        if (key !== shown || Date.now() - shownAt > 50 * 60 * 1000) {
+          shown = key;
+          shownAt = Date.now();
+          setData(body as Directory);
+        }
+        setError(null);
+      } catch {
+        if (live && !shown) setError('Candidates could not be loaded.');
+      }
+    };
+    const whenVisible = () => { if (document.visibilityState === 'visible') load(); };
+    load();
+    const poll = setInterval(whenVisible, 10000);
+    document.addEventListener('visibilitychange', whenVisible);
     return () => {
       live = false;
+      clearInterval(poll);
+      document.removeEventListener('visibilitychange', whenVisible);
     };
   }, []);
 
@@ -251,7 +272,7 @@ export default function CandidatesPage() {
                       </div>
                       {selected.slogan && <p className="cd-slogan">“{selected.slogan}”</p>}
                       <ul className="cd-facts">
-                        {selected.grade && <li><CalendarDays size={15} /> {selected.grade}{selected.section ? ` – ${selected.section}` : ''}</li>}
+                        {(selected.grade || selected.section) && <li><CalendarDays size={15} /> {[selected.grade, selected.section].filter(Boolean).join(' – ')}</li>}
                         {data?.schoolName && <li><MapPin size={15} /> {data.schoolName}</li>}
                       </ul>
                     </div>
@@ -266,7 +287,7 @@ export default function CandidatesPage() {
                     {tab === 'About' && (
                       <>
                         <h3>About the Candidate</h3>
-                        <p className={expanded ? '' : 'cd-clamp'}>{selected.biography || 'No biography has been provided yet.'}</p>
+                        <p className={expanded ? 'cd-pre' : 'cd-pre cd-clamp'}>{selected.biography || 'No biography has been provided yet.'}</p>
                         {selected.biography && selected.biography.length > 220 && (
                           <button type="button" className="cd-link" onClick={() => setExpanded((x) => !x)}>
                             {expanded ? 'Show less' : 'Read More'} <ChevronDown size={16} className={expanded ? 'cd-chev open' : 'cd-chev'} />
@@ -274,8 +295,9 @@ export default function CandidatesPage() {
                         )}
                       </>
                     )}
-                    {tab === 'Platform' && (selected.platform ? <p>{selected.platform}</p> : <p className="cd-muted">No platform has been provided yet.</p>)}
-                    {(tab === 'Projects' || tab === 'Media' || tab === 'Q&A') && <p className="cd-muted">No information has been provided yet.</p>}
+                    {tab === 'Achievements' && (selected.achievements.length ? <ul className="cd-achievements">{selected.achievements.map((a, i) => <li key={i}>{a}</li>)}</ul> : <p className="cd-muted">No achievements have been provided yet.</p>)}
+                    {tab === 'Platform' && (selected.platform ? <p className="cd-pre">{selected.platform}</p> : <p className="cd-muted">No platform has been provided yet.</p>)}
+                    {(tab === 'Media' || tab === 'Q&A') && <p className="cd-muted">No information has been provided yet.</p>}
                   </div>
 
                   <div className="cd-profile-buttons">
@@ -312,11 +334,11 @@ export default function CandidatesPage() {
               {showCompare && compareList.length >= 2 && (
                 <div className="cd-compare-table" role="table">
                   <div role="row" className="cd-cmp-row head"><span role="columnheader" />{compareList.map((c) => <span role="columnheader" key={c.id}>{c.name}</span>)}</div>
-                  {(['Party', 'Grade', 'Slogan', 'Platform'] as const).map((label) => (
+                  {(['Party', 'Grade', 'Slogan', 'Platform', 'Achievements'] as const).map((label) => (
                     <div role="row" className="cd-cmp-row" key={label}>
                       <span role="rowheader">{label}</span>
                       {compareList.map((c) => (
-                        <span role="cell" key={c.id}>{label === 'Party' ? c.party || '—' : label === 'Grade' ? `${c.grade || '—'}${c.section ? ` – ${c.section}` : ''}` : label === 'Slogan' ? c.slogan || '—' : c.platform || '—'}</span>
+                        <span role="cell" key={c.id}>{label === 'Party' ? c.party || '—' : label === 'Grade' ? `${c.grade || '—'}${c.section ? ` – ${c.section}` : ''}` : label === 'Slogan' ? c.slogan || '—' : label === 'Platform' ? c.platform || '—' : c.achievements.join(', ') || '—'}</span>
                       ))}
                     </div>
                   ))}

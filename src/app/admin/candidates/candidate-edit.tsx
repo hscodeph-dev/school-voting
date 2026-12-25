@@ -6,7 +6,7 @@ type Form = Record<'full_name' | 'grade' | 'section' | 'party' | 'slogan' | 'bio
 const SHORT: [keyof Form, string, number][] = [['full_name', 'Full name', 160], ['grade', 'Grade', 40], ['section', 'Section', 80], ['party', 'Party', 120], ['slogan', 'Slogan', 300]];
 const LONG: [keyof Form, string, number | undefined][] = [['biography', 'Biography', 3000], ['platform', 'Platform', 5000], ['achievements', 'Achievements (one per line, up to 20)', undefined]];
 
-export default function CandidateEdit({ id, onClose, onSaved }: { id: string; onClose: () => void; onSaved: () => void }) {
+export default function CandidateEdit({ id, locked, onClose, onSaved }: { id: string; locked: boolean; onClose: () => void; onSaved: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [photoUrl, setPhotoUrl] = useState('');
@@ -45,7 +45,7 @@ export default function CandidateEdit({ id, onClose, onSaved }: { id: string; on
     setBusy(true);
     setError('');
     const achievements = form.achievements.split('\n').map((x) => x.trim()).filter(Boolean);
-    const saved = await api('PATCH', `/api/admin/candidates/${id}`, { ...form, achievements });
+    const saved = await api('PATCH', `/api/admin/candidates/${id}`, { ...form, full_name: locked ? undefined : form.full_name, achievements });
     if (!saved.ok) {
       setBusy(false);
       return setError(saved.error);
@@ -86,9 +86,10 @@ export default function CandidateEdit({ id, onClose, onSaved }: { id: string; on
           {SHORT.map(([key, label, max]) => (
             <label key={key} className="sm-field">
               <span className="sm-label">{label}</span>
-              <input className="sm-input" maxLength={max} required={key === 'full_name'} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+              <input className="sm-input" maxLength={max} required={key === 'full_name'} disabled={locked && key === 'full_name'} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
             </label>
           ))}
+          {locked && <p className="cm-wide cm-sub">Voting has started, so the name, candidate number and position are locked. Your other changes show on the public pages.</p>}
           {LONG.map(([key, label, max]) => (
             <label key={key} className="sm-field cm-wide">
               <span className="sm-label">{label}</span>

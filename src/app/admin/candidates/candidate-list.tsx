@@ -59,7 +59,7 @@ export default function CandidateList() {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [tick, setTick] = useState(0);
-  const [editId, setEditId] = useState('');
+  const [editing, setEditing] = useState<Row | null>(null);
   const [election, setElection] = useState('');
   const [position, setPosition] = useState('');
   const [elections, setElections] = useState<{ id: string; title: string }[]>([]);
@@ -204,8 +204,8 @@ export default function CandidateList() {
                     <td><span className={`sm-badge cm-s-${c.approval_status}`}>{capitalize(c.approval_status)}</span></td>
                     <td className="sm-actions-cell">
                       <div className="sm-row-actions">
-                        {['draft', 'scheduled'].includes(c.election_status) && c.approval_status !== 'archived' && (
-                          <button type="button" className="sm-edit" onClick={() => setEditId(c.id)}>
+                        {['draft', 'scheduled', 'ongoing', 'paused', 'completed'].includes(c.election_status) && c.approval_status !== 'archived' && (
+                          <button type="button" className="sm-edit" onClick={() => setEditing(c)}>
                             <Pencil size={14} aria-hidden="true" />
                             Edit
                           </button>
@@ -244,7 +244,7 @@ export default function CandidateList() {
           </div>
         </div>
       </section>
-      {editId && <CandidateEdit id={editId} onClose={() => setEditId('')} onSaved={() => setTick((t) => t + 1)} />}
+      {editing && <CandidateEdit id={editing.id} locked={!['draft', 'scheduled'].includes(editing.election_status)} onClose={() => setEditing(null)} onSaved={() => setTick((t) => t + 1)} />}
     </div>
   );
 }

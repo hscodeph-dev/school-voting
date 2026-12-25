@@ -5,3 +5,4 @@ Run these in the Supabase SQL Editor, ONE TIME EACH, in this order:
 Earlier phases (Phase 2 to Phase 7 migrations) must already be applied.
 Do NOT run anything in sql/tests on your real project. Those are for a disposable local database only.
 - 202612290001_student_photos.sql (run after the previous migrations)
+- 202612300001_candidate_profile_edit.sql (run after 202612290001)

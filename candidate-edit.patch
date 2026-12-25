@@ -1,0 +1,305 @@
+diff --git a/SQL_RUN_ORDER.txt b/SQL_RUN_ORDER.txt
+index d1df6a7..add92cc 100644
+--- a/SQL_RUN_ORDER.txt
++++ b/SQL_RUN_ORDER.txt
+@@ -5,3 +5,4 @@ Run these in the Supabase SQL Editor, ONE TIME EACH, in this order:
+ Earlier phases (Phase 2 to Phase 7 migrations) must already be applied.
+ Do NOT run anything in sql/tests on your real project. Those are for a disposable local database only.
+ - 202612290001_student_photos.sql (run after the previous migrations)
++- 202612300001_candidate_profile_edit.sql (run after 202612290001)
+diff --git a/src/app/admin/candidates/candidate-edit.tsx b/src/app/admin/candidates/candidate-edit.tsx
+index 19d046f..4771872 100644
+--- a/src/app/admin/candidates/candidate-edit.tsx
++++ b/src/app/admin/candidates/candidate-edit.tsx
+@@ -6,7 +6,7 @@ type Form = Record<'full_name' | 'grade' | 'section' | 'party' | 'slogan' | 'bio
+ const SHORT: [keyof Form, string, number][] = [['full_name', 'Full name', 160], ['grade', 'Grade', 40], ['section', 'Section', 80], ['party', 'Party', 120], ['slogan', 'Slogan', 300]];
+ const LONG: [keyof Form, string, number | undefined][] = [['biography', 'Biography', 3000], ['platform', 'Platform', 5000], ['achievements', 'Achievements (one per line, up to 20)', undefined]];
+ 
+-export default function CandidateEdit({ id, onClose, onSaved }: { id: string; onClose: () => void; onSaved: () => void }) {
++export default function CandidateEdit({ id, locked, onClose, onSaved }: { id: string; locked: boolean; onClose: () => void; onSaved: () => void }) {
+   const dialog = useRef<HTMLDialogElement>(null);
+   const [form, setForm] = useState<Form | null>(null);
+   const [photoUrl, setPhotoUrl] = useState('');
+@@ -45,7 +45,7 @@ export default function CandidateEdit({ id, onClose, onSaved }: { id: string; on
+     setBusy(true);
+     setError('');
+     const achievements = form.achievements.split('\n').map((x) => x.trim()).filter(Boolean);
+-    const saved = await api('PATCH', `/api/admin/candidates/${id}`, { ...form, achievements });
++    const saved = await api('PATCH', `/api/admin/candidates/${id}`, { ...form, full_name: locked ? undefined : form.full_name, achievements });
+     if (!saved.ok) {
+       setBusy(false);
+       return setError(saved.error);
+@@ -86,9 +86,10 @@ export default function CandidateEdit({ id, onClose, onSaved }: { id: string; on
+           {SHORT.map(([key, label, max]) => (
+             <label key={key} className="sm-field">
+               <span className="sm-label">{label}</span>
+-              <input className="sm-input" maxLength={max} required={key === 'full_name'} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
++              <input className="sm-input" maxLength={max} required={key === 'full_name'} disabled={locked && key === 'full_name'} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+             </label>
+           ))}
++          {locked && <p className="cm-wide cm-sub">Voting has started, so the name, candidate number and position are locked. Your other changes show on the public pages.</p>}
+           {LONG.map(([key, label, max]) => (
+             <label key={key} className="sm-field cm-wide">
+               <span className="sm-label">{label}</span>
+diff --git a/src/app/admin/candidates/candidate-list.tsx b/src/app/admin/candidates/candidate-list.tsx
+index 5bdde94..c84348c 100644
+--- a/src/app/admin/candidates/candidate-list.tsx
++++ b/src/app/admin/candidates/candidate-list.tsx
+@@ -59,7 +59,7 @@ export default function CandidateList() {
+   const [msg, setMsg] = useState('');
+   const [err, setErr] = useState('');
+   const [tick, setTick] = useState(0);
+-  const [editId, setEditId] = useState('');
++  const [editing, setEditing] = useState<Row | null>(null);
+   const [election, setElection] = useState('');
+   const [position, setPosition] = useState('');
+   const [elections, setElections] = useState<{ id: string; title: string }[]>([]);
+@@ -204,8 +204,8 @@ export default function CandidateList() {
+                     <td><span className={`sm-badge cm-s-${c.approval_status}`}>{capitalize(c.approval_status)}</span></td>
+                     <td className="sm-actions-cell">
+                       <div className="sm-row-actions">
+-                        {['draft', 'scheduled'].includes(c.election_status) && c.approval_status !== 'archived' && (
+-                          <button type="button" className="sm-edit" onClick={() => setEditId(c.id)}>
++                        {['draft', 'scheduled', 'ongoing', 'paused', 'completed'].includes(c.election_status) && c.approval_status !== 'archived' && (
++                          <button type="button" className="sm-edit" onClick={() => setEditing(c)}>
+                             <Pencil size={14} aria-hidden="true" />
+                             Edit
+                           </button>
+@@ -244,7 +244,7 @@ export default function CandidateList() {
+           </div>
+         </div>
+       </section>
+-      {editId && <CandidateEdit id={editId} onClose={() => setEditId('')} onSaved={() => setTick((t) => t + 1)} />}
++      {editing && <CandidateEdit id={editing.id} locked={!['draft', 'scheduled'].includes(editing.election_status)} onClose={() => setEditing(null)} onSaved={() => setTick((t) => t + 1)} />}
+     </div>
+   );
+ }
+diff --git a/src/components/public/candidates-page.css b/src/components/public/candidates-page.css
+index 2cb5f3f..406cbff 100644
+--- a/src/components/public/candidates-page.css
++++ b/src/components/public/candidates-page.css
+@@ -312,4 +312,6 @@ html body .cd .cd-organizer{display:block!important}
+ html body .cd .cd-bottom .cd-bottom-head h2{font-size:15px}
+ html body .cd .cd-bottom .cd-panel :is(p,li,span,strong,a,b){font-size:12.5px}
+ html body .cd .cd-org{grid-template-columns:minmax(0,1fr)}
+-}
+\ No newline at end of file
++}
++.cd-pre{white-space:pre-line}
++.cd-achievements{list-style:disc;padding-left:20px}
+diff --git a/src/components/public/candidates-page.tsx b/src/components/public/candidates-page.tsx
+index a8a9bd2..a02afd1 100644
+--- a/src/components/public/candidates-page.tsx
++++ b/src/components/public/candidates-page.tsx
+@@ -11,7 +11,7 @@ import HeroImage from './hero-image';
+ 
+ type Candidate = {
+   id: string; number: number; name: string; grade: string; section: string; party: string;
+-  slogan: string; biography: string; platform: string; photo: string | null;
++  slogan: string; biography: string; platform: string; achievements: string[]; photo: string | null;
+ };
+ type Directory = {
+   election: {title: string; status: string; startsAt: string | null; endsAt: string | null} | null;
+@@ -20,8 +20,8 @@ type Directory = {
+ };
+ type Announcement = {id: string; title: string; body: string; published_at: string};
+ type Icon = ComponentType<{size?: number}>;
+-type Tab = 'About' | 'Platform' | 'Projects' | 'Media' | 'Q&A';
+-const TABS: Tab[] = ['About', 'Platform', 'Projects', 'Media', 'Q&A'];
++type Tab = 'About' | 'Platform' | 'Achievements' | 'Media' | 'Q&A';
++const TABS: Tab[] = ['About', 'Platform', 'Achievements', 'Media', 'Q&A'];
+ const MAX_COMPARE = 3;
+ 
+ const POSITION_INFO: Record<string, {icon: Icon; text: string}> = {
+@@ -83,19 +83,40 @@ export default function CandidatesPage() {
+   const [compare, setCompare] = useState<string[]>([]);
+   const [showCompare, setShowCompare] = useState(false);
+ 
++  // Reloads every 10 seconds and when the tab is shown again, so admin edits appear without a refresh.
+   useEffect(() => {
+     let live = true;
++    let shown = '';
++    let shownAt = 0;
+     const id = new URLSearchParams(window.location.search).get('election');
+-    fetch(id ? `/api/candidates?election=${encodeURIComponent(id)}` : '/api/candidates', {cache: 'no-store'})
+-      .then(async (r) => {
+-        const body = await r.json().catch(() => ({}));
++    const url = id ? `/api/candidates?election=${encodeURIComponent(id)}` : '/api/candidates';
++    const load = async () => {
++      try {
++        const r = await fetch(url, {cache: 'no-store'});
++        const body = await r.json();
+         if (!live) return;
+-        if (!r.ok) setError(body.error || 'Candidates could not be loaded.');
+-        else setData(body as Directory);
+-      })
+-      .catch(() => live && setError('Candidates could not be loaded.'));
++        if (!r.ok) throw new Error(body.error);
++        // Signed photo links differ on every request: ignore the token so photos do not reload,
++        // but take fresh links before the old ones expire after an hour.
++        const key = JSON.stringify(body).replace(/\?token=[^"]*/g, '');
++        if (key !== shown || Date.now() - shownAt > 50 * 60 * 1000) {
++          shown = key;
++          shownAt = Date.now();
++          setData(body as Directory);
++        }
++        setError(null);
++      } catch {
++        if (live && !shown) setError('Candidates could not be loaded.');
++      }
++    };
++    const whenVisible = () => { if (document.visibilityState === 'visible') load(); };
++    load();
++    const poll = setInterval(whenVisible, 10000);
++    document.addEventListener('visibilitychange', whenVisible);
+     return () => {
+       live = false;
++      clearInterval(poll);
++      document.removeEventListener('visibilitychange', whenVisible);
+     };
+   }, []);
+ 
+@@ -251,7 +272,7 @@ export default function CandidatesPage() {
+                       </div>
+                       {selected.slogan && <p className="cd-slogan">“{selected.slogan}”</p>}
+                       <ul className="cd-facts">
+-                        {selected.grade && <li><CalendarDays size={15} /> {selected.grade}{selected.section ? ` – ${selected.section}` : ''}</li>}
++                        {(selected.grade || selected.section) && <li><CalendarDays size={15} /> {[selected.grade, selected.section].filter(Boolean).join(' – ')}</li>}
+                         {data?.schoolName && <li><MapPin size={15} /> {data.schoolName}</li>}
+                       </ul>
+                     </div>
+@@ -266,7 +287,7 @@ export default function CandidatesPage() {
+                     {tab === 'About' && (
+                       <>
+                         <h3>About the Candidate</h3>
+-                        <p className={expanded ? '' : 'cd-clamp'}>{selected.biography || 'No biography has been provided yet.'}</p>
++                        <p className={expanded ? 'cd-pre' : 'cd-pre cd-clamp'}>{selected.biography || 'No biography has been provided yet.'}</p>
+                         {selected.biography && selected.biography.length > 220 && (
+                           <button type="button" className="cd-link" onClick={() => setExpanded((x) => !x)}>
+                             {expanded ? 'Show less' : 'Read More'} <ChevronDown size={16} className={expanded ? 'cd-chev open' : 'cd-chev'} />
+@@ -274,8 +295,9 @@ export default function CandidatesPage() {
+                         )}
+                       </>
+                     )}
+-                    {tab === 'Platform' && (selected.platform ? <p>{selected.platform}</p> : <p className="cd-muted">No platform has been provided yet.</p>)}
+-                    {(tab === 'Projects' || tab === 'Media' || tab === 'Q&A') && <p className="cd-muted">No information has been provided yet.</p>}
++                    {tab === 'Achievements' && (selected.achievements.length ? <ul className="cd-achievements">{selected.achievements.map((a, i) => <li key={i}>{a}</li>)}</ul> : <p className="cd-muted">No achievements have been provided yet.</p>)}
++                    {tab === 'Platform' && (selected.platform ? <p className="cd-pre">{selected.platform}</p> : <p className="cd-muted">No platform has been provided yet.</p>)}
++                    {(tab === 'Media' || tab === 'Q&A') && <p className="cd-muted">No information has been provided yet.</p>}
+                   </div>
+ 
+                   <div className="cd-profile-buttons">
+@@ -312,11 +334,11 @@ export default function CandidatesPage() {
+               {showCompare && compareList.length >= 2 && (
+                 <div className="cd-compare-table" role="table">
+                   <div role="row" className="cd-cmp-row head"><span role="columnheader" />{compareList.map((c) => <span role="columnheader" key={c.id}>{c.name}</span>)}</div>
+-                  {(['Party', 'Grade', 'Slogan', 'Platform'] as const).map((label) => (
++                  {(['Party', 'Grade', 'Slogan', 'Platform', 'Achievements'] as const).map((label) => (
+                     <div role="row" className="cd-cmp-row" key={label}>
+                       <span role="rowheader">{label}</span>
+                       {compareList.map((c) => (
+-                        <span role="cell" key={c.id}>{label === 'Party' ? c.party || '—' : label === 'Grade' ? `${c.grade || '—'}${c.section ? ` – ${c.section}` : ''}` : label === 'Slogan' ? c.slogan || '—' : c.platform || '—'}</span>
++                        <span role="cell" key={c.id}>{label === 'Party' ? c.party || '—' : label === 'Grade' ? `${c.grade || '—'}${c.section ? ` – ${c.section}` : ''}` : label === 'Slogan' ? c.slogan || '—' : label === 'Platform' ? c.platform || '—' : c.achievements.join(', ') || '—'}</span>
+                       ))}
+                     </div>
+                   ))}
+diff --git a/src/lib/public-election-data.ts b/src/lib/public-election-data.ts
+index df01da6..65353ea 100644
+--- a/src/lib/public-election-data.ts
++++ b/src/lib/public-election-data.ts
+@@ -131,7 +131,7 @@ export async function publicCandidateDirectory(requested?: string | null) {
+     c.from('schools').select('name').eq('id', el.school_id).maybeSingle(),
+     c.from('election_positions').select('id,title,sort_order,min_selections,max_selections').eq('election_id', el.id).order('sort_order'),
+     c.from('candidates')
+-      .select('id,candidate_number,full_name,grade,section,party,slogan,biography,platform,photo_path,candidate_positions(position_id)')
++      .select('id,candidate_number,full_name,grade,section,party,slogan,biography,platform,achievements,photo_path,candidate_positions(position_id)')
+       .eq('election_id', el.id).eq('approval_status', 'approved').order('candidate_number').limit(500),
+   ]);
+   const paths = (rows.data ?? []).map((r) => r.photo_path as string | null).filter((x): x is string => !!x);
+@@ -152,6 +152,7 @@ export async function publicCandidateDirectory(requested?: string | null) {
+       slogan: (r.slogan as string) || '',
+       biography: (r.biography as string) || '',
+       platform: (r.platform as string) || '',
++      achievements: (r.achievements as string[] | null) ?? [],
+       photo: r.photo_path ? urls.get(r.photo_path as string) ?? null : null,
+     };
+     for (const l of (r.candidate_positions as { position_id: string }[]) ?? []) {
+@@ -169,7 +170,7 @@ export async function publicCandidateDirectory(requested?: string | null) {
+ 
+ export type DirectoryCandidate = {
+   id: string; number: number; name: string; grade: string; section: string; party: string;
+-  slogan: string; biography: string; platform: string; photo: string | null;
++  slogan: string; biography: string; platform: string; achievements: string[]; photo: string | null;
+ };
+ 
+ /**
+diff --git a/supabase/migrations/202612300001_candidate_profile_edit.sql b/supabase/migrations/202612300001_candidate_profile_edit.sql
+new file mode 100644
+index 0000000..2817a19
+--- /dev/null
++++ b/supabase/migrations/202612300001_candidate_profile_edit.sql
+@@ -0,0 +1,64 @@
++-- Candidate profile and photo stay editable while an election is ongoing, paused or completed.
++-- Name, candidate number and positions remain locked after the election leaves draft/scheduled.
++
++create or replace function public.update_candidate(p_actor uuid, p_candidate uuid, p_data jsonb, p_position_ids uuid[] default null)
++returns void language plpgsql security definer set search_path = '' as $$
++declare c public.candidates%rowtype; e public.elections%rowtype;
++begin
++  select * into c from public.candidates where id = p_candidate;
++  if not found then raise exception 'ERR:not_found'; end if;
++  perform public._require(p_actor, c.election_id, 'candidates');
++  select * into e from public.elections where id = c.election_id for update;
++  select * into c from public.candidates where id = p_candidate for update;
++  if e.status not in ('draft','scheduled','ongoing','paused','completed') then raise exception 'ERR:election_locked'; end if;
++  -- Once voting has started, what identifies a candidate on the ballot stays fixed.
++  if e.status not in ('draft','scheduled') and (
++       p_position_ids is not null
++    or (p_data ? 'full_name' and public._txt(p_data,'full_name',2,160,true) is distinct from c.full_name)
++    or (p_data ? 'candidate_number' and public._int(p_data,'candidate_number',1,9999,true) is distinct from c.candidate_number)
++  ) then raise exception 'ERR:election_locked'; end if;
++  if c.approval_status = 'archived' then raise exception 'ERR:candidate_archived'; end if;
++  begin
++    update public.candidates set
++      candidate_number = case when p_data ? 'candidate_number' then public._int(p_data,'candidate_number',1,9999,true) else candidate_number end,
++      full_name = case when p_data ? 'full_name' then public._txt(p_data,'full_name',2,160,true) else full_name end,
++      grade     = case when p_data ? 'grade'     then coalesce(public._txt(p_data,'grade',0,40),'')      else grade end,
++      section   = case when p_data ? 'section'   then coalesce(public._txt(p_data,'section',0,80),'')    else section end,
++      party     = case when p_data ? 'party'     then coalesce(public._txt(p_data,'party',0,120),'')     else party end,
++      slogan    = case when p_data ? 'slogan'    then coalesce(public._txt(p_data,'slogan',0,300),'')    else slogan end,
++      biography = case when p_data ? 'biography' then coalesce(public._txt(p_data,'biography',0,3000),'') else biography end,
++      platform  = case when p_data ? 'platform'  then coalesce(public._txt(p_data,'platform',0,5000),'') else platform end,
++      achievements = case when p_data ? 'achievements' then public._achievements(p_data) else achievements end,
++      updated_at = now()
++    where id = p_candidate;
++  exception when unique_violation then raise exception 'ERR:duplicate_candidate_number';
++  end;
++  if p_position_ids is not null then
++    perform public._check_positions(c.election_id, p_position_ids);
++    delete from public.candidate_positions where candidate_id = p_candidate and not (position_id = any(p_position_ids));
++    insert into public.candidate_positions(election_id, candidate_id, position_id)
++    select c.election_id, p_candidate, x from unnest(p_position_ids) x
++    on conflict (candidate_id, position_id) do nothing;
++  end if;
++  perform public._audit(e.school_id, p_actor, 'candidate.updated', 'candidate', p_candidate,
++          jsonb_build_object('election_id', c.election_id, 'fields', (select coalesce(jsonb_agg(k), '[]'::jsonb) from jsonb_object_keys(p_data) k), 'positions_changed', p_position_ids is not null));
++end $$;
++
++create or replace function public.set_candidate_photo(p_actor uuid, p_candidate uuid, p_path text)
++returns text language plpgsql security definer set search_path = '' as $$
++declare c public.candidates%rowtype; e public.elections%rowtype; old text;
++begin
++  select * into c from public.candidates where id = p_candidate;
++  if not found then raise exception 'ERR:not_found'; end if;
++  perform public._require(p_actor, c.election_id, 'candidates');
++  select * into e from public.elections where id = c.election_id for update;
++  if e.status not in ('draft','scheduled','ongoing','paused','completed') then raise exception 'ERR:election_locked'; end if;
++  if c.approval_status = 'archived' then raise exception 'ERR:candidate_archived'; end if;
++  if p_path is not null and p_path !~ ('^candidates/' || c.election_id::text || '/' || p_candidate::text || '/[0-9a-f-]{36}\.(jpg|png|webp)$') then
++    raise exception 'ERR:invalid_photo_path'; end if;
++  old := c.photo_path;
++  update public.candidates set photo_path = p_path, updated_at = now() where id = p_candidate;
++  perform public._audit(e.school_id, p_actor, case when p_path is null then 'candidate.photo_removed' else 'candidate.photo_set' end,
++          'candidate', p_candidate, jsonb_build_object('election_id', c.election_id));
++  return old;
++end $$;
