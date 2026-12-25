@@ -184,3 +184,21 @@ export async function securityEvent(
     await db.from('security_events').insert({ school_id: schoolId, event_type: eventType, severity, details });
   } catch { /* best effort */ }
 }
+
+/** "juandelacruz@school.edu.ph" -> "ju•••z@school.edu.ph": enough to pick the right inbox, not the full address. */
+export function maskEmail(email: string): string {
+  const at = email.lastIndexOf('@');
+  if (at < 1) return '';
+  const name = email.slice(0, at);
+  const start = name.slice(0, name.length > 3 ? 2 : 1);
+  return `${start}•••${name.length > 3 ? name.slice(-1) : ''}${email.slice(at)}`;
+}
+
+/** Masked address for the code behind this challenge. Empty when no code was created for it. */
+export async function challengeEmail(db: SupabaseClient, c: Challenge): Promise<string> {
+  const { data: row } = await db.from('verification_challenges').select('student_id')
+    .eq('challenge_digest', hmac('challenge', c.n)).maybeSingle();
+  if (!row) return '';
+  const { data: student } = await db.from('students').select('school_email').eq('id', row.student_id).maybeSingle();
+  return student ? maskEmail(student.school_email as string) : '';
+}

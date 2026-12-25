@@ -80,7 +80,7 @@ export default function HeroEditor({ mode = 'hero' }: { mode?: 'hero' | 'pages' 
           {value.image
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={value.image} alt="Selected background" />
-            : <small><ImageIcon size={22} aria-hidden="true" />Original image</small>}
+            : <small><ImageIcon size={22} aria-hidden="true" />No banner image</small>}
         </div>
         <label className="he-btn">
           <CloudUpload size={17} aria-hidden="true" />Change Image

@@ -39,3 +39,6 @@
 .svf-modal p{margin:8px 0;line-height:1.5;overflow-wrap:anywhere}
 .svf-modal .svf-modal-election{background:#eaf4ff;border:1px solid #c6dcf7;border-radius:10px;padding:14px;font-size:20px;font-weight:800;color:#0866f5}
 .svf-modal .svf-row{margin-top:18px}
+
+.svf-email{margin:0 0 4px;padding:12px;border-radius:10px;background:#eef5ff;color:#0b1f4f;font-weight:700;text-align:center;overflow-wrap:anywhere}
+.svf-avatar{display:block;margin:4px auto 16px;border-radius:50%;object-fit:cover}

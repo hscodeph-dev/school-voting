@@ -120,7 +120,7 @@ export default function ContentEditor({ mode }: { mode: 'hero' | 'pages' | 'bran
             {value[imageField]
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={value[imageField]} alt="Selected image preview" />
-              : <span><ImageIcon size={34} aria-hidden="true" />Using the original {imageLabel.toLowerCase()}</span>}
+              : <span><ImageIcon size={34} aria-hidden="true" />No {imageLabel.toLowerCase()} uploaded</span>}
           </div>
           <div className="ui-row">
             <label className="sm-file-btn">
@@ -130,7 +130,7 @@ export default function ContentEditor({ mode }: { mode: 'hero' | 'pages' | 'bran
             </label>
             <button type="button" className="sm-btn sm-btn-clear" onClick={() => setPicking(!picking)}><Images size={17} />{picking ? 'Close library' : 'Choose from library'}</button>
             {value[imageField] && (
-              <button type="button" className="sm-btn sm-btn-clear" onClick={() => set(imageField, '')}><RotateCcw size={17} />Use original</button>
+              <button type="button" className="sm-btn sm-btn-clear" onClick={() => set(imageField, '')}><RotateCcw size={17} />Remove image</button>
             )}
           </div>
           {picking && <MediaLibrary onPick={(url) => { set(imageField, url); setPicking(false); }} />}

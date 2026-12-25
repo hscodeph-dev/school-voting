@@ -4,10 +4,11 @@ import {useOrganizer} from '@/lib/use-organizer';
 import Image from 'next/image';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
+import QrScanButton from '../voting/qr-scanner';
 import {useEffect, useMemo, useState, type ComponentType, type FormEvent} from 'react';
 import {
   ArrowRight, CalendarDays, CirclePlay, Clock, Eye, EyeOff, Headset, Lock, Mail, MapPin, Megaphone, Phone,
-  ScanQrCode, ShieldCheck, Star, UserRound, Users, BarChart3, RefreshCw,
+  ShieldCheck, Star, UserRound, Users, BarChart3, RefreshCw,
 } from 'lucide-react';
 import './home-page.css';
 import HeroImage from './hero-image';
@@ -238,7 +239,7 @@ export default function HomePage() {
             <header className="hp-card-head"><Headset size={24} /><div><h2>School Election Organizer</h2><button type="button" className="hp-org-toggle" style={{transform: 'none'}} aria-expanded={orgOpen} aria-label={orgOpen ? 'Hide organizer contact' : 'Show organizer contact'} onClick={() => setOrgOpen(!orgOpen)}>{orgOpen ? <EyeOff size={22} aria-hidden="true" /> : <Eye size={22} aria-hidden="true" />}</button><p>Need assistance? Contact the School Election Organizer.</p></div></header>
             <div className="hp-org">
               <div className="hp-org-person">
-                <Image src={org('orgPhoto') || '/about/organizer.jpg'} unoptimized alt={org('orgName')} width={70} height={70} className="hp-org-photo" />
+                <Image src={org('orgPhoto') || '/organizer-placeholder.svg'} unoptimized alt={org('orgName')} width={70} height={70} className="hp-org-photo" />
                 <div><strong>{org('orgName')}</strong><span>{org('orgPosition')}</span><span>{org('orgOffice')}</span></div>
               </div>
               <ul className="hp-org-contact">
@@ -277,7 +278,10 @@ function VerifyCard() {
         <button type="submit" className="hp-verify-btn">Verify Student ID <ArrowRight size={18} /></button>
       </form>
       <div className="hp-or"><span>or</span></div>
-      <Link href="/student/verify" className="hp-qr-btn"><ScanQrCode size={20} /> Scan Student ID (QR Code)</Link>
+      <QrScanButton className="hp-qr-btn" iconSize={20} onScan={(id) => {
+        try { sessionStorage.setItem('sv_prefill_student_id', id); } catch { /* the verify page asks again */ }
+        router.push('/student/verify');
+      }} />
       <p className="hp-fine">Only registered and eligible students can vote.</p>
       <p className="hp-fine">If your Student ID is not recognized, please contact the School Election Organizer.</p>
     </aside>

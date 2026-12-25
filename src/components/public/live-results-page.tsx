@@ -58,7 +58,9 @@ export default function LiveResultsPage() {
     const run = async () => {
       setLoading(true);
       try {
-        const res = await fetch(chosen ? `/api/live-results?election=${chosen}` : '/api/live-results', {cache: 'no-store'});
+        // The dropdown wins; otherwise open the election named in the link.
+        const id = chosen ?? new URLSearchParams(window.location.search).get('election');
+        const res = await fetch(id ? `/api/live-results?election=${encodeURIComponent(id)}` : '/api/live-results', {cache: 'no-store'});
         const body = await res.json().catch(() => ({}));
         if (!live) return;
         if (!res.ok) {
@@ -118,6 +120,7 @@ export default function LiveResultsPage() {
   const current = positions[selected] ?? null;
   const cd = countdown(data?.election?.endsAt ?? null, now);
   const isLive = data?.election?.status === 'ongoing';
+  const isDone = data?.election?.status === 'completed';
 
   return (
     <div className="lr">
@@ -170,7 +173,7 @@ export default function LiveResultsPage() {
           <div className="lr-panel lr-ends">
             <div className="lr-ends-head">
               <Clock size={26} />
-              <strong>Voting Ends In</strong>
+              <strong>{isDone ? 'Voting Has Ended' : 'Voting Ends In'}</strong>
             </div>
             <div className="lr-boxes">
               <CountBox label="Days" value={cd ? pad(cd.days) : '--'} />
@@ -208,7 +211,7 @@ export default function LiveResultsPage() {
             <header className="lr-results-head">
               <Users size={28} />
               <div>
-                <h2>{current ? `${current.title} – Live Results` : 'Live Results'}</h2>
+                <h2>{current ? `${current.title} – ${isDone ? 'Final' : 'Live'} Results` : 'Live Results'}</h2>
                 <p>{current ? results ? (results.isFinal ? 'Final vote count for this position.' : 'Latest published batch for this position.') : 'Candidates for this position.' : 'Select a position to see its candidates.'}</p>
               </div>
               {isLive && <span className="lr-live-pill"><i aria-hidden="true" /> Live</span>}
@@ -269,7 +272,7 @@ export default function LiveResultsPage() {
                 <span><b>Download Live Report</b><small>Not available yet</small></span>
                 <ChevronRight size={18} />
               </button>
-              <Link href="/candidates" className="lr-action">
+              <Link href={electionId ? `/candidates?election=${electionId}` : '/candidates'} className="lr-action">
                 <BarChart3 size={22} className="lr-d" />
                 <Eye size={22} className="lr-m" />
                 <span><b>View All Positions</b><small>See the candidates for each position</small></span>

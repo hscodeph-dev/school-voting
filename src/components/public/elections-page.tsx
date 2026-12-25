@@ -1,4 +1,5 @@
 'use client';
+import Loader from '@/components/shared/loader';
 import {useSiteContent} from '@/lib/use-site-content';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -69,17 +70,25 @@ export default function ElectionsPage() {
 
   useEffect(() => {
     let live = true;
-    fetch('/api/elections', {cache: 'no-store'})
+    let loaded = false;
+    // A failed refresh keeps the figures already on screen; only a failed first load shows an error.
+    const load = () => fetch('/api/elections', {cache: 'no-store'})
       .then(async (r) => {
         const body = await r.json().catch(() => ({}));
         if (!live) return;
-        if (!r.ok) setError(body.error || 'Elections could not be loaded.');
-        else setData(body as Directory);
+        if (r.ok) {
+          loaded = true;
+          setData(body as Directory);
+          setError(null);
+        } else if (!loaded) setError(body.error || 'Elections could not be loaded.');
       })
-      .catch(() => live && setError('Elections could not be loaded.'));
+      .catch(() => { if (live && !loaded) setError('Elections could not be loaded.'); });
+    load();
+    const refresh = setInterval(load, 30000);
     const tick = setInterval(() => setNow(Date.now()), 1000);
     return () => {
       live = false;
+      clearInterval(refresh);
       clearInterval(tick);
     };
   }, []);
@@ -90,7 +99,7 @@ export default function ElectionsPage() {
     Upcoming: all.filter((e) => e.status === 'scheduled').length,
     Completed: all.filter((e) => e.status === 'completed').length,
   }), [all]);
-  const ongoing = all.find((e) => e.status === 'ongoing') ?? all[0] ?? null;
+  const ongoing = all.find((e) => e.status === 'ongoing') ?? all.at(-1) ?? null;
   const q = query.trim().toLowerCase();
   const visible = all
     .filter((e) => filter === 'All' || (filter === 'Ongoing' && e.status === 'ongoing') || (filter === 'Upcoming' && e.status === 'scheduled') || (filter === 'Completed' && e.status === 'completed'))
@@ -101,7 +110,6 @@ export default function ElectionsPage() {
       {/* Hero: photo at natural size on the right; handwriting positioned in photo coordinates. */}
       <section className="el-hero">
         <div className="el-hero-art" aria-hidden="true">
-          <Image src="/elections/hero-campus-v2.jpg" alt="" fill sizes="(max-width:980px) 100vw, 1076px" priority className="el-hero-photo" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
           <p className="el-script">Students<br />Today<br />Leaders<br />Tomorrow</p>
@@ -144,7 +152,7 @@ export default function ElectionsPage() {
 
         {/* Election cards */}
         <div className="el-list">
-          {data === null && !error && <p className="el-state">Loading elections…</p>}
+          {data === null && !error && <Loader label="Loading elections…" />}
           {data !== null && all.length === 0 && <p className="el-state">No elections have been published yet.</p>}
           {data !== null && all.length > 0 && visible.length === 0 && <p className="el-state">No elections match your filters.</p>}
           {visible.map((e) => {
@@ -199,9 +207,9 @@ export default function ElectionsPage() {
                 <div className="el-actions">
                   {isOngoing && <Link href="/vote-now" className="el-btn primary"><Vote size={18} /> Vote Now →</Link>}
                   {isUpcoming && <span className="el-btn disabled" aria-disabled="true"><Bell size={18} /> Notify Me<small className="el-desk">Notifications are not available yet.</small></span>}
-                  <Link href="/candidates" className="el-btn outline"><Users size={18} /> View Candidates</Link>
-                  {isOngoing && <Link href="/live-results" className="el-btn outline"><BarChart3 size={18} /> Live Results</Link>}
-                  {isDone && <Link href="/live-results" className="el-btn outline"><BarChart3 size={18} /> View Final Results</Link>}
+                  <Link href={`/candidates?election=${e.id}`} className="el-btn outline"><Users size={18} /> View Candidates</Link>
+                  {isOngoing && <Link href={`/live-results?election=${e.id}`} className="el-btn outline"><BarChart3 size={18} /> Live Results</Link>}
+                  {isDone && <Link href={`/live-results?election=${e.id}`} className="el-btn outline"><BarChart3 size={18} /> View Final Results</Link>}
                 </div>
               </article>
             );

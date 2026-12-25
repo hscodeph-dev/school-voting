@@ -71,7 +71,6 @@ export default function HowToVotePage() {
       {/* Hero: photo at its natural size on the right; handwriting is positioned in photo coordinates. */}
       <section className="htv-hero">
         <div className="htv-hero-art" aria-hidden="true">
-          <Image src="/how-to-vote/hero-students.jpg" alt="" fill sizes="836px" priority className="htv-hero-photo" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {cms.image && <img src={cms.image} alt="" style={{display: 'block', position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />}
           <p className="htv-script">Informed<br />Students<br />Stronger<br />Tomorrows</p>

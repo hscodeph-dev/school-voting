@@ -1,6 +1,6 @@
 .fq{background:#f7f9fd;color:#14244a;padding-bottom:32px}
 .fq-wrap{max-width:1180px;margin:0 auto;padding:0 24px}
-.fq-hero{--fq-photo:url('/about/hero-campus.jpg');color:#fff;background:linear-gradient(90deg,#062f86 0%,#0a47a8 60%,rgba(10,71,168,.55) 80%,rgba(10,71,168,.4) 100%),var(--fq-photo) right center/auto 100% no-repeat,#0a47a8}
+.fq-hero{color:#fff;background:linear-gradient(90deg,#062f86 0%,#0a47a8 60%,rgba(10,71,168,.55) 80%,rgba(10,71,168,.4) 100%),#0a47a8}
 .fq-hero-inner{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:150px}
 .fq-hero h1{margin:0;font-size:38px;font-weight:800;line-height:1.15;color:#fff}
 .fq-hero p{margin:10px 0 0;font-size:16px;line-height:1.5}

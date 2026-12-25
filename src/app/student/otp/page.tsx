@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
-import { CHALLENGE_COOKIE, readCookie, unpackChallenge } from '@/lib/student-verification';
+import { CHALLENGE_COOKIE, challengeEmail, readCookie, serviceDb, unpackChallenge } from '@/lib/student-verification';
 import Stepper from '../_components/stepper';
 import OtpForm from '../_components/otp-form';
 import '../_components/student-flow.css';
@@ -11,7 +11,10 @@ export const metadata: Metadata = { title: 'Email Verification | School Voting',
 
 export default async function Page() {
   // Only browsers that just submitted a Student ID have this signed cookie (it looks identical for unknown IDs).
-  if (!unpackChallenge(await readCookie(CHALLENGE_COOKIE))) redirect('/student/verify');
+  const challenge = unpackChallenge(await readCookie(CHALLENGE_COOKIE));
+  if (!challenge) redirect('/student/verify');
+  let email = '';
+  try { email = await challengeEmail(serviceDb(), challenge); } catch { /* the general message is shown */ }
   return (
     <main className="svf-page">
       <section className="svf-card">
@@ -19,7 +22,14 @@ export default async function Page() {
         <p className="svf-tag">Your School. Your Voice. Our Future.</p>
         <Stepper step={2} />
         <h1>Email OTP Verification</h1>
-        <p>If your details match an eligible student, we sent a 6-digit code to your registered school email. Enter it below.</p>
+        {email ? (
+          <>
+            <p>Check this email for your 6-digit code, then enter it below.</p>
+            <p className="svf-email">{email}</p>
+          </>
+        ) : (
+          <p>If your details match an eligible student, we sent a 6-digit code to your registered school email. Enter it below.</p>
+        )}
         <OtpForm />
         <div className="svf-links">
           <Link href="/contact-us">Contact Organizer</Link>

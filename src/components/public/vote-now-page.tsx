@@ -1,11 +1,12 @@
 'use client';
+import Loader from '@/components/shared/loader';
 import {useSiteContent} from '@/lib/use-site-content';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect, useMemo, useState} from 'react';
 import {
   CalendarDays, Check, ChevronRight, CircleCheck, ClipboardCheck, ChartNoAxesColumnIncreasing,
-  FileText, Info, Lightbulb, Lock, ScanQrCode, ShieldCheck, UserRound, Users,
+  FileText, Info, Lightbulb, Lock, ShieldCheck, UserRound, Users,
 } from 'lucide-react';
 import {validateBallot, type CandidateRef, type PositionRule} from '@/lib/voting/ballot-rules';
 import {loadDraft, saveDraft} from '@/lib/voting/ballot-draft';
@@ -13,6 +14,7 @@ import {hasPending} from '@/lib/voting/pending-submission';
 import './vote-now-page.css';
 import './vote-now-ballot.css';
 import HeroImage from './hero-image';
+import QrScanButton from '../voting/qr-scanner';
 
 const steps = ['Verify Identity', 'Select Candidates', 'Review Ballot', 'Submit Vote', 'Confirmation'];
 
@@ -134,7 +136,7 @@ export default function VoteNowPage() {
   }
 
   if (load.status === 'loading') {
-    return <div className="vnp"><div className="vnp-wrap vnp-status"><p>Loading your ballot...</p></div></div>;
+    return <Loader label="Loading your ballot…" />;
   }
   if (load.status === 'error') {
     return <div className="vnp"><div className="vnp-wrap vnp-status"><p role="alert">{load.message}</p></div></div>;
@@ -234,9 +236,10 @@ export default function VoteNowPage() {
               : <button type="button" className="vnp-btn-primary" onClick={verify}>Verify Student ID</button>}
 
             <div className="vnp-or"><span>or</span></div>
-            <button type="button" className="vnp-btn-outline" disabled title="Not available yet">
-              <ScanQrCode size={18} /> Scan Student ID (QR Code)
-            </button>
+            <QrScanButton className="vnp-btn-outline" onScan={id => {
+              try { sessionStorage.setItem(SESSION_KEY, id); } catch { /* the verify page asks again */ }
+              router.push('/student/verify');
+            }} />
 
             {data ? (
               <div className="vnp-verified">

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {useEffect, useState, type ReactNode} from 'react';
 import {BookOpen, CalendarDays, ChartNoAxesColumnIncreasing, Ellipsis, FileText, Headset, House, Info, Lock, Megaphone, ShieldCheck, Users, Vote, X} from 'lucide-react';
+import HeaderSocials from '../header-socials';
 import './mobile.css';
 import './mobile-overrides.css';
 
@@ -49,6 +50,7 @@ export default function MobileNav({children}: {page: string; children: ReactNode
             <button type="button" className="pm-x" aria-label="Close" onClick={() => setMore(false)}><X size={20} /></button>
             <h2>More</h2>
             <ul className="pm-more">{MORE.map(([l, h, I]) => <li key={h}><Link href={h} onClick={() => setMore(false)}><I size={22} aria-hidden="true" />{l}</Link></li>)}</ul>
+            <HeaderSocials className="pm-socials" />
           </div>
         </div>)}
       </div>

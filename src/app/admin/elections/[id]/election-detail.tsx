@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- JSON from our own validated routes */
 'use client';
+import Loader from '@/components/shared/loader';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { api, upload, STATUS_LABEL, NEXT } from '@/components/admin/api';
@@ -216,7 +217,7 @@ export default function ElectionDetail({ id, base = '/admin/elections' }: { id: 
   }
 
   if (err && !d) return <p role="alert" className="ed-alert err">{err}</p>;
-  if (!d) return <p className="ed-loading">Loading…</p>;
+  if (!d) return <Loader />;
   const e = d.election; const p = d.permissions; const actions = NEXT[e.status] ?? [];
   const stats = d.stats;
   const voting = ['ongoing', 'paused', 'completed'].includes(e.status);

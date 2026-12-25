@@ -1,6 +1,6 @@
 'use client';
+import Loader from '@/components/shared/loader';
 import {useSiteContent} from '@/lib/use-site-content';
-import Image from 'next/image';
 import Link from 'next/link';
 import {useEffect, useMemo, useState, type ComponentType} from 'react';
 import {
@@ -23,13 +23,6 @@ const TAG_COLOR: Record<string, string> = {
 const FILTER_ICON: Record<string, Icon> = {
   All: LayoutGrid, 'Election Updates': Bell, Reminders: CalendarDays, Schedule: List,
   Guidelines: BookOpen, Results: BarChart3, General: Info,
-};
-const BANNER: Record<string, string> = {
-  'Election Updates': '/announcements/banner-voting.jpg',
-  General: '/announcements/banner-candidates.jpg',
-  Reminders: '/announcements/banner-reminder.jpg',
-  Guidelines: '/announcements/banner-guidelines.jpg',
-  Schedule: '/announcements/banner-dates.jpg',
 };
 const QUICK_LINKS: {icon: Icon; label: string; href: string}[] = [
   {icon: Vote, label: 'View Elections', href: '/elections'},
@@ -134,7 +127,7 @@ export default function AnnouncementsPage() {
         <div className="an-main">
           {/* Left: announcement list */}
           <div className="an-list">
-            {items === null && <p className="an-state">Loading announcements…</p>}
+            {items === null && <Loader label="Loading announcements…" />}
             {items !== null && loadError && <p className="an-state an-state-error">{loadError}</p>}
             {items !== null && !loadError && all.length === 0 && (
               <p className="an-state an-state-empty"><Info size={18} className="an-state-icon" /> No announcements have been published yet.</p>
@@ -194,8 +187,6 @@ export default function AnnouncementsPage() {
 }
 
 function Banner({category}: {category: string}) {
-  const src = BANNER[category];
-  if (src) return <Image src={src} alt="" width={260} height={116} className="an-banner" />;
   return (
     <div className="an-banner an-banner-fallback" aria-hidden="true">
       <span>{category}</span>

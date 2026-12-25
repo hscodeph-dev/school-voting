@@ -219,7 +219,7 @@ html body .vnp.vnp-selecting .vnp-ballot-box{display:flex;position:absolute;righ
 html body .vnp.vnp-selecting .vnp-ballot-box i{position:absolute;bottom:100%;left:20px;width:42px;height:40px;display:flex;align-items:center;justify-content:center;background:#fff;color:var(--blue);transform:rotate(7deg);box-shadow:0 2px 8px rgba(10,60,140,.18)}
 
 /* School photo until one is uploaded for this page; the fade keeps the text readable */
-html body .vnp.vnp-selecting section.vnp-hero{background:linear-gradient(90deg,#e3f0ff 0%,rgba(227,240,255,.92) 45%,rgba(227,240,255,.1) 100%),url(/vote-now/hero-building.jpg) left center/auto 132%!important}
+html body .vnp.vnp-selecting section.vnp-hero{background:linear-gradient(90deg,#e3f0ff 0%,rgba(227,240,255,.92) 45%,rgba(227,240,255,.1) 100%)!important}
 
 /* Five steps in one row */
 html body .vnp.vnp-selecting .vnp-stepper{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;width:100%;padding:10px 4px;margin:8px 0;overflow:visible;border-radius:16px}
@@ -324,7 +324,7 @@ html body .vnp.vnp-selecting{background:#f3f7fd}
 html body .vnp.vnp-selecting .vnp-wrap{max-width:1200px;padding:0 24px}
 html body .vnp.vnp-selecting .vnp-card{border-radius:18px;border-color:#e1e9f6;box-shadow:0 6px 24px rgba(15,50,110,.06)}
 
-html body .vnp.vnp-selecting section.vnp-hero{min-height:230px!important;background:linear-gradient(90deg,#e3f0ff calc(100% - 724px),rgba(227,240,255,0) calc(100% - 500px)),url(/vote-now/hero-building.jpg) right center/auto 100% no-repeat,#e3f0ff!important}
+html body .vnp.vnp-selecting section.vnp-hero{min-height:230px!important;background:linear-gradient(90deg,#e3f0ff calc(100% - 724px),rgba(227,240,255,0) calc(100% - 500px)),#e3f0ff!important}
 html body .vnp.vnp-selecting .vnp-hero-grid{min-height:0;padding-top:28px;padding-bottom:48px}
 html body .vnp.vnp-selecting .vnp-sub{display:none}
 html body .vnp.vnp-selecting .vnp-lead{margin-top:6px;font-size:17px}

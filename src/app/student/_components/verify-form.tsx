@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import QrScanButton from '@/components/voting/qr-scanner';
 
 type Election = { id: string; title: string };
 
@@ -69,6 +70,7 @@ export default function VerifyForm({ elections, defaultElection }: { elections: 
         <input value={studentId} onChange={(e) => setStudentId(e.target.value)} required minLength={3} maxLength={60}
                autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="Enter your Student ID" />
       </label>
+      <QrScanButton className="svf-btn alt" onScan={(id) => { setStudentId(id); setError(''); }} />
       <button className="svf-btn" disabled={busy || !election || studentId.trim().length < 3}>
         {busy ? 'Checking…' : 'Verify Student ID'}
       </button>

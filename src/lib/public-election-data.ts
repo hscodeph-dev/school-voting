@@ -116,14 +116,15 @@ export async function publicLiveSnapshot(requested?: string | null) {
 }
 
 /** Approved candidates for the current public election, grouped by position. Only approved rows are read. */
-export async function publicCandidateDirectory() {
+export async function publicCandidateDirectory(requested?: string | null) {
   const c = db(); if (!c) return null;
   const { data: els, error } = await c.from('elections')
     .select('id,title,status,starts_at,ends_at,school_id')
-    .in('status', PUBLISHED).order('starts_at', { ascending: false }).limit(20);
+    .in('status', PUBLISHED).order('starts_at', { ascending: false }).limit(100);
   if (error) return null;
   const list = els ?? [];
-  const el = list.find((e) => e.status === 'ongoing') ?? list[0] ?? null;
+  // Only publicly listed elections can be requested; anything else falls back to the default.
+  const el = list.find((e) => e.id === requested) ?? list.find((e) => e.status === 'ongoing') ?? list[0] ?? null;
   if (!el) return { election: null, schoolName: null, positions: [] as { id: string; title: string; candidates: DirectoryCandidate[] }[] };
 
   const [school, positions, rows] = await Promise.all([
@@ -184,9 +185,13 @@ export async function publicElectionDirectory() {
   const list = els ?? [];
   const ids = list.map((e) => e.id as string);
 
-  const [positions, stats, approved, school] = await Promise.all([
+  const [positions, eligible, approved, school] = await Promise.all([
     ids.length ? c.from('election_positions').select('election_id,title,sort_order').in('election_id', ids).order('sort_order') : Promise.resolve({ data: [] as { election_id: string; title: string }[] }),
-    ids.length ? c.from('election_statistics').select('election_id,eligible_count').in('election_id', ids) : Promise.resolve({ data: [] as { election_id: string; eligible_count: number }[] }),
+    // Counted from the eligibility list itself (election_statistics is not kept up to date). A failed count stays unknown.
+    Promise.all(ids.map(async (id) => {
+      const { count, error: failed } = await c.from('election_eligibility').select('id', { count: 'exact', head: true }).eq('election_id', id).eq('eligible', true);
+      return [id, failed ? null : count ?? 0] as const;
+    })),
     ids.length ? c.from('candidates').select('election_id').in('election_id', ids).eq('approval_status', 'approved') : Promise.resolve({ data: [] as { election_id: string }[] }),
     c.from('schools').select('name').limit(2),
   ]);
@@ -199,7 +204,7 @@ export async function publicElectionDirectory() {
   }
   const posBy = new Map<string, string[]>();
   for (const p of positions.data ?? []) posBy.set(p.election_id, [...(posBy.get(p.election_id) ?? []), p.title]);
-  const eligibleBy = new Map((stats.data ?? []).map((s) => [s.election_id, s.eligible_count]));
+  const eligibleBy = new Map<string, number | null>(eligible);
   const candCount = new Map<string, number>();
   for (const a of approved.data ?? []) candCount.set(a.election_id, (candCount.get(a.election_id) ?? 0) + 1);
 

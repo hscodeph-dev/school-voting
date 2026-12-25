@@ -1,5 +1,5 @@
 'use client';
-import Image from 'next/image';
+import Loader from '@/components/shared/loader';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from 'react';
@@ -132,15 +132,16 @@ export default function BallotReview() {
             <button type="button" className="vf-btn-solid" onClick={() => { setResumeErr(''); void finishPending().then(msg => { if (msg) setResumeErr(msg); }); }}>Try again</button>
           </>
         ) : (
-          <p role="status">Finishing your submission. Please keep this page open...</p>
+          <Loader label="Finishing your submission. Please keep this page open." />
         )}
       </div></div>
     );
   }
   if (loadError) return <div className="vf"><div className="vf-wrap"><p className="vf-msg" role="alert">{loadError}</p></div></div>;
-  if (!data) return <div className="vf"><div className="vf-wrap"><p>Loading your ballot...</p></div></div>;
+  if (!data) return <Loader label="Loading your ballot…" />;
 
   const candidateById = new Map(data.candidates.map(c => [c.id, c]));
+  const chosenCount = data.positions.filter(p => (selected[p.id] ?? []).some(id => candidateById.has(id))).length;
 
   return (
     <div className="vf vf-review">
@@ -172,14 +173,19 @@ export default function BallotReview() {
           </div>
         </div>
 
+        <div className="vf-head vf-d">
+          <h1>Review Your Ballot</h1>
+          <p>Check each choice carefully. You can change any of them until you submit.</p>
+        </div>
+
         <div className="vf-layout">
           <section className="vf-card">
-            <h2 className="vf-d">Review Your Ballot</h2>
+            <div className="vf-card-head vf-d">
+              <h2>Your selections</h2>
+              <span>{chosenCount} of {data.positions.length} positions selected</span>
+            </div>
             <h2 className="vf-card-title vf-m"><Vote size={24} /> Your Selection</h2>
-            <p className="vf-sub vf-d">Please review your selections before submitting your vote.</p>
-
             <div className="vf-election">
-              <Image className="vf-election-img" src="/images/how-to-vote/hero.jpg" alt="" width={96} height={72} />
               <div>
                 <strong>{data.election.title}</strong>
                 <div className="vf-sub">{range(data.election.startsAt, data.election.endsAt)}</div>

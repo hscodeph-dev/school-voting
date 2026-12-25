@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -47,6 +48,8 @@ export default async function Page() {
         ) : (
           <>
             <h1>Identity Successfully Verified</h1>
+            {/* Student photos cannot be uploaded yet, so everyone gets the default picture. */}
+            <Image className="svf-avatar" src="/student/default-avatar.png" alt="" width={112} height={112} priority />
             <table className="svf-details">
               <tbody>
                 <tr><th>Election</th><td>{electionTitle || '—'}</td></tr>

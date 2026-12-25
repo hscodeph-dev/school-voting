@@ -2,8 +2,9 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { MAX_SOCIALS, PLATFORMS, parseSocials, type Social } from '@/lib/social-links';
 
-export default function SocialEditor({ value, onChange }: { value?: string; onChange: (v: string) => void }) {
-  const list = parseSocials(value) ?? [];
+export default function SocialEditor({ value, onChange, defaults }: { value?: string; onChange: (v: string) => void; defaults?: Social[] }) {
+  // With defaults, the original icons are listed so each one can be edited or removed.
+  const list = parseSocials(value) ?? defaults ?? [];
   const save = (next: Social[]) => onChange(JSON.stringify(next));
   const edit = (i: number, patch: Partial<Social>) => save(list.map((s, n) => (n === i ? { ...s, ...patch } : s)));
 
@@ -11,7 +12,9 @@ export default function SocialEditor({ value, onChange }: { value?: string; onCh
     <div className="sm-field wide">
       <span className="sm-label">Social media links</span>
       <span className="ui-hint">
-        {value ? 'These links replace the original ones.' : 'The original links show until you add your own. Include every link you want to appear.'} Links must start with https://
+        {defaults
+          ? 'These icons appear in the header of every public page. Give each one a link, or remove it.'
+          : value ? 'These links replace the original ones.' : 'The original links show until you add your own. Include every link you want to appear.'} Links must start with https://
       </span>
       {list.map((s, i) => (
         <div key={i} className="ui-row">

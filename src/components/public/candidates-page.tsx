@@ -1,4 +1,5 @@
 'use client';
+import Loader from '@/components/shared/loader';
 import {useSiteContent} from '@/lib/use-site-content';
 import {useOrganizer} from '@/lib/use-organizer';
 import Link from 'next/link';
@@ -84,7 +85,8 @@ export default function CandidatesPage() {
 
   useEffect(() => {
     let live = true;
-    fetch('/api/candidates', {cache: 'no-store'})
+    const id = new URLSearchParams(window.location.search).get('election');
+    fetch(id ? `/api/candidates?election=${encodeURIComponent(id)}` : '/api/candidates', {cache: 'no-store'})
       .then(async (r) => {
         const body = await r.json().catch(() => ({}));
         if (!live) return;
@@ -193,7 +195,7 @@ export default function CandidatesPage() {
         <div className="cd-main">
           {/* Left: candidate sections */}
           <div className="cd-list">
-            {data === null && !error && <p className="cd-state">Loading candidates…</p>}
+            {data === null && !error && <Loader label="Loading candidates…" />}
             {data !== null && allCandidates.length === 0 && <p className="cd-state">No approved candidates have been published yet.</p>}
             {data !== null && allCandidates.length > 0 && sections.length === 0 && <p className="cd-state">No candidates match your filters.</p>}
             {sections.map((sec) => {
@@ -351,7 +353,7 @@ export default function CandidatesPage() {
             <header className="cd-bottom-head"><Headset size={22} /><div><h2>School Election Organizer</h2><p>Need assistance? Contact the School Election Organizer.</p></div></header>
             <div className="cd-org">
               <div className="cd-org-person">
-                <Image src={org('orgPhoto') || '/contact-us/organizer.jpg'} unoptimized alt="" width={64} height={64} className="cd-org-photo" />
+                <Image src={org('orgPhoto') || '/organizer-placeholder.svg'} unoptimized alt="" width={64} height={64} className="cd-org-photo" />
                 <div><strong>{org('orgName')}</strong><span>{org('orgOffice')}</span></div>
               </div>
               <ul className="cd-org-contact">

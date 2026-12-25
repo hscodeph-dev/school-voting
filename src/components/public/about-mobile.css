@@ -10,7 +10,6 @@
 
   /* Hero card: photo on the right, fading into the text */
   html body .p5-site .ab section.ab-hero{display:block!important;position:relative;margin:4px 12px 0;padding:20px 18px!important;border-radius:20px;overflow:hidden;isolation:isolate}
-  html body .p5-site .ab section.ab-hero::before{content:"";position:absolute;top:0;right:0;width:68%;height:100%;z-index:0;background:url(/about/hero-campus.jpg) center/cover}
   html body .p5-site .ab section.ab-hero>.hero-media{position:absolute;inset:0 0 0 auto;width:68%;height:100%;margin:0;aspect-ratio:auto;z-index:0}
   html body .p5-site .ab section.ab-hero::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#d6e9ff 32%,rgba(214,233,255,.92) 54%,rgba(214,233,255,.35) 100%)}
   html body .p5-site .ab section.ab-hero>.ab-hero-inner{display:block;position:relative;z-index:2;padding:0}

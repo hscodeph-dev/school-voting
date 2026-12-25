@@ -131,3 +131,60 @@
 .vf.vf-review img.vf-election-img{width:64px;height:60px}
 .vf.vf-review .vf-election .vf-badge{padding:4px 9px;font-size:11px}
 }
+
+/* Review Ballot on desktop. Phones keep the layout above. */
+@media (min-width:769px){
+.vf.vf-review{background:#f4f7fc}
+.vf.vf-review .vf-top{position:sticky;top:0;z-index:20;padding:12px max(24px,calc((100% - 1200px)/2 + 24px))}
+.vf.vf-review .vf-back{padding:9px 16px;border:1px solid var(--line);border-radius:999px;font-weight:600}
+.vf.vf-review .vf-back:hover{background:var(--soft)}
+.vf.vf-review .vf-wrap{max-width:1200px;padding:28px 24px 56px}
+
+.vf.vf-review .vf-stepper{max-width:760px;margin:0 auto 32px;gap:0}
+.vf.vf-review .vf-step{position:relative}
+.vf.vf-review .vf-step:not(:last-child)::after{content:"";position:absolute;top:15px;left:calc(50% + 24px);width:calc(100% - 48px);border-top:2px solid #cfdcf2}
+.vf.vf-review .vf-step.is-done:not(:last-child)::after{border-color:var(--green)}
+
+.vf.vf-review .vf-head{margin-bottom:20px}
+.vf.vf-review .vf-head h1{font-weight:800;font-size:30px;line-height:1.2;letter-spacing:-.02em;color:var(--navy)}
+.vf.vf-review .vf-head p{margin-top:6px;font-size:15px;color:var(--muted)}
+
+.vf.vf-review .vf-layout{grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+.vf.vf-review .vf-card{padding:24px;border-radius:16px;box-shadow:0 1px 2px rgba(11,31,79,.05),0 10px 30px rgba(11,31,79,.05);min-width:0}
+.vf.vf-review .vf-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+.vf.vf-review .vf-card-head span{font-size:13px;color:var(--muted)}
+
+.vf.vf-review .vf-election{gap:16px;margin:18px 0 8px;padding:14px 16px;border:0;border-radius:12px;background:var(--soft)}
+.vf.vf-review img.vf-election-img{width:72px;height:56px}
+.vf.vf-review .vf-election>div{flex:1;min-width:0}
+.vf.vf-review .vf-election strong{font-size:16px;color:var(--navy)}
+
+.vf.vf-review .vf-table,.vf.vf-review .vf-table tbody{display:block;margin:0}
+.vf.vf-review .vf-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.vf.vf-review .vf-table tbody tr{display:grid;grid-template-columns:180px minmax(0,1fr) auto;align-items:center;gap:16px;padding:18px 4px;border-bottom:1px solid var(--line)}
+.vf.vf-review .vf-table tbody tr:last-child{border-bottom:0;padding-bottom:0}
+.vf.vf-review .vf-table td{display:block;padding:0;border:0;min-width:0;overflow-wrap:anywhere}
+.vf.vf-review .vf-table td:first-child{font-size:14px;font-weight:700;color:var(--navy)}
+.vf.vf-review .vf-who{gap:14px}
+.vf.vf-review .vf-who+.vf-who{margin-top:12px}
+.vf.vf-review .vf-who strong{font-size:16px;color:var(--navy)}
+.vf.vf-review .vf-avatar{width:56px;height:56px;border-radius:14px;font-size:17px}
+.vf.vf-review .vf-party{font-size:13px;margin-top:2px}
+.vf.vf-review .vf-edit{padding:8px 18px;border-color:var(--line);font-weight:600}
+.vf.vf-review .vf-edit:hover{border-color:var(--blue);background:var(--soft)}
+
+.vf.vf-review aside.vf-card{position:sticky;top:84px}
+.vf.vf-review aside h3,.vf.vf-review .vf-card-head h2{font-weight:700}
+.vf.vf-review aside h3{font-size:17px;color:var(--navy)}
+.vf.vf-review .vf-reminders{background:none;padding:0;border-radius:0}
+.vf.vf-review .vf-reminders li{font-size:13.5px;line-height:1.45;color:var(--muted);padding:5px 0 5px 24px}
+.vf.vf-review .vf-reminders li::before{content:"✓";color:var(--green);font-weight:800}
+.vf.vf-review .vf-confirm{gap:12px;margin:18px 0 14px;padding:14px;border:1px solid var(--line);border-radius:12px;line-height:1.45;cursor:pointer}
+.vf.vf-review .vf-confirm:has(input:checked){border-color:var(--blue);background:var(--soft)}
+.vf.vf-review .vf-confirm input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--blue)}
+.vf.vf-review .vf-submit{min-height:52px;border-radius:12px}
+}
+@media (min-width:769px) and (max-width:960px){
+.vf.vf-review .vf-layout{grid-template-columns:1fr}
+.vf.vf-review aside.vf-card{position:static}
+}

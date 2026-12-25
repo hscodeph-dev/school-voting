@@ -1,6 +1,5 @@
 'use client';
 import {useSiteContent} from '@/lib/use-site-content';
-import Image from 'next/image';
 import {createElement, useEffect, useState, type ComponentType} from 'react';
 import {CircleCheck} from 'lucide-react';
 import './about-page.css';
@@ -126,7 +125,6 @@ export default function AboutPage() {
             </div>
           </div>
           <figure className="ab-illustration">
-            <Image src="/about/students.jpg" alt="" width={419} height={231} className="ab-illustration-img" />
             <p className="ab-script ab-script-3" aria-hidden="true">Better Students<br /><span>A Brighter Tomorrow</span></p>
           </figure>
         </section>

@@ -6,6 +6,7 @@ import { NO_PHOTO, PAGES, type Content } from '@/lib/site-content';
 import { FIELDS, ICON_NAMES, type Field } from '@/lib/editable-content';
 import MediaLibrary from './media-library';
 import SocialEditor from './social-editor';
+import { DEFAULT_HEADER_SOCIALS } from '@/lib/social-links';
 import PageSections from './page-sections';
 import '@/components/admin/admin-ui.css';
 import './hero-editor.css';
@@ -20,18 +21,20 @@ export default function PageEditor() {
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
-  const key = `page:${slug}`;
+  const isHeader = slug === 'header';
+  const key = isHeader ? 'header' : `page:${slug}`;
   const value: Content = all?.[key] ?? {};
   const set = (name: string, v: string) => { setMessage(''); setAll((s) => ({ ...s, [key]: { ...s?.[key], [name]: v } })); };
   const report = (text: string, error = false) => { setMessage(text); setFailed(error); };
-  const tabs = ['General Settings', 'Background', ...(FIELDS[slug]?.length ? ['Page Content'] : []), ...(slug === 'contact-us' ? ['Social Media'] : [])];
+  const tabs = isHeader ? ['Social Media'] : ['General Settings', 'Background', ...(FIELDS[slug]?.length ? ['Page Content'] : []), ...(slug === 'contact-us' ? ['Social Media'] : [])];
 
   useEffect(() => {
     fetch(API, { cache: 'no-store' })
       .then(async (r) => {
         const d = await r.json(); if (!r.ok) throw Error(d.error);
         const wanted = new URLSearchParams(window.location.search).get('page');
-        if (PAGES.some(([s]) => s === wanted)) setSlug(wanted as string);
+        if (wanted === 'header') { setSlug(wanted); setTab('Social Media'); }
+        else if (PAGES.some(([s]) => s === wanted)) setSlug(wanted as string);
         setAll(d.content);
       })
       .catch((e) => report(e.message || 'Could not load content.', true));
@@ -81,7 +84,7 @@ export default function PageEditor() {
       <div className="he-media">
         <div className="he-avatar">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photo || '/contact-us/organizer.jpg'} alt="Organizer profile" />
+          <img src={photo || '/organizer-placeholder.svg'} alt="Organizer profile" />
         </div>
         <label className="he-btn">
           <CloudUpload size={17} aria-hidden="true" />Upload photo
@@ -89,7 +92,6 @@ export default function PageEditor() {
             onChange={(e) => { void upload(e.target.files?.[0], 'orgPhoto'); e.target.value = ''; }} />
         </label>
         <button type="button" className="he-btn he-danger" disabled={!all || busy || photo === NO_PHOTO} onClick={() => set('orgPhoto', NO_PHOTO)}><Trash2 size={18} />Remove</button>
-        {photo && <button type="button" className="he-btn" disabled={busy} onClick={() => set('orgPhoto', '')}>Use original</button>}
       </div>
       <small>Square JPG, PNG or WebP, under 3 MB. Publish to show the change.</small>
     </div>
@@ -107,12 +109,13 @@ export default function PageEditor() {
       <div className="he-bar">
         <label className="he-field he-select">
           <span>Select Page</span>
-          <select value={slug} onChange={(e) => { setSlug(e.target.value); setTab('General Settings'); setPicking(false); setMessage(''); }}>
+          <select value={slug} onChange={(e) => { setSlug(e.target.value); setTab(e.target.value === 'header' ? 'Social Media' : 'General Settings'); setPicking(false); setMessage(''); }}>
+            <option value="header">Header Social Media (all pages)</option>
             {PAGES.map(([s, name]) => <option key={s} value={s}>{name}</option>)}
           </select>
         </label>
         <div className="he-actions">
-          <a className="he-btn" href={`/${slug}`} target="_blank" rel="noreferrer" title="Opens the published page"><Eye size={18} />Preview</a>
+          <a className="he-btn" href={isHeader ? '/' : `/${slug}`} target="_blank" rel="noreferrer" title="Opens the published page"><Eye size={18} />Preview</a>
           <button type="button" className="he-btn he-primary" disabled={!all || busy} onClick={publish}>{busy ? 'Working…' : 'Publish Changes'}</button>
         </div>
       </div>
@@ -145,7 +148,7 @@ export default function PageEditor() {
                   {value.image
                     // eslint-disable-next-line @next/next/no-img-element
                     ? <img src={value.image} alt="Selected banner" />
-                    : <small><ImageIcon size={22} aria-hidden="true" />Original image</small>}
+                    : <small><ImageIcon size={22} aria-hidden="true" />No banner image</small>}
                 </div>
                 <label className="he-btn">
                   <CloudUpload size={17} aria-hidden="true" />Change Image
@@ -153,7 +156,7 @@ export default function PageEditor() {
                     onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
                 </label>
                 <button type="button" className="he-btn" disabled={!all} onClick={() => setPicking(!picking)}><Images size={17} />{picking ? 'Close library' : 'Library'}</button>
-                <button type="button" className="he-btn he-danger" aria-label="Use original image" title="Use original image" disabled={!value.image} onClick={() => set('image', '')}><Trash2 size={18} /></button>
+                <button type="button" className="he-btn he-danger" aria-label="Remove image" title="Remove image" disabled={!value.image} onClick={() => set('image', '')}><Trash2 size={18} /></button>
               </div>
               <small>JPG, PNG or WebP, under 3 MB.</small>
               {picking && <MediaLibrary onPick={(url) => { set('image', url); setPicking(false); }} />}
@@ -164,7 +167,9 @@ export default function PageEditor() {
 
           {tab === 'Social Media' && slug === 'contact-us' && <SocialEditor value={value.socials} onChange={(v) => set('socials', v)} />}
 
-          <p className="he-hint">Leave a field blank to keep the original website text.</p>
+          {isHeader && <SocialEditor value={value.socials} defaults={DEFAULT_HEADER_SOCIALS} onChange={(v) => set('socials', v)} />}
+
+          {!isHeader && <p className="he-hint">Leave a field blank to keep the original website text.</p>}
         </section>
       </div>
     </div>
