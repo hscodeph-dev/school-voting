@@ -22,3 +22,11 @@
 /* Room for search and three filters */
 .cm-table{width:100%}
 .sm-search:has(.cm-filter){flex:1 1 100%;flex-wrap:wrap;justify-content:flex-end}
+
+.cm-edit-dialog.sm-id-dialog{width:min(94vw,640px);overflow-y:auto}
+.cm-edit-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.cm-wide,.cm-edit-photo{grid-column:1 / -1}
+.cm-edit-photo{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.cm-edit-dialog .cm-edit-photo img{width:80px;height:96px;margin:0;object-fit:cover}
+.cm-edit-form textarea.sm-input{height:auto;padding-top:8px;resize:vertical}
+@media (max-width:560px){.cm-edit-form{grid-template-columns:1fr}}

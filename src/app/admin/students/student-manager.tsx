@@ -15,12 +15,14 @@ import {
   Mail,
   Pencil,
   Plus,
+  QrCode,
   RotateCcw,
   Search,
   User,
   UserPlus,
   type LucideIcon,
 } from 'lucide-react';
+import StudentIdCard from './student-id-card';
 import './student-management.css';
 
 type Student = {
@@ -33,6 +35,7 @@ type Student = {
   department: string | null;
   school_email: string;
   enrollment_status: string;
+  photo_url?: string | null;
 };
 
 type FormState = {
@@ -107,6 +110,23 @@ export default function StudentManager() {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [preview, setPreview] = useState('');
+  const [currentPhoto, setCurrentPhoto] = useState('');
+  const [idStudent, setIdStudent] = useState<Student | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+
+  function pickPhoto(next: File | null) {
+    if (next && (!['image/jpeg', 'image/png', 'image/webp'].includes(next.type) || next.size > 2 * 1024 * 1024)) {
+      setErr('Choose a JPG, PNG or WebP photo of 2 MB or less.');
+      if (photoInput.current) photoInput.current.value = '';
+      return;
+    }
+    if (preview) URL.revokeObjectURL(preview);
+    setPhoto(next);
+    setPreview(next ? URL.createObjectURL(next) : '');
+    if (!next && photoInput.current) photoInput.current.value = '';
+  }
 
   async function load(p = 1, query = q) {
     try {
@@ -150,17 +170,36 @@ export default function StudentManager() {
       body: JSON.stringify(editing ? { ...form, id: editing } : form),
     });
     const data = await res.json();
-    setBusy(false);
-    if (res.ok) {
-      setMsg('Student saved.');
-      setErr('');
-      setForm(empty);
-      setEditing('');
-      await load(page);
-    } else {
+    if (!res.ok) {
+      setBusy(false);
       setMsg('');
       setErr(data.error || 'Unable to save student');
+      return;
     }
+    const id = editing || data.id;
+    if (photo) {
+      const body = new FormData();
+      body.set('id', id);
+      body.set('file', photo);
+      const up = await fetch('/api/admin/students/photo', { method: 'POST', body }).catch(() => null);
+      if (!up?.ok) {
+        const reason = (await up?.json().catch(() => null))?.error || 'Please try again.';
+        setEditing(id); // the record exists now, so a retry must update it
+        setBusy(false);
+        setMsg('');
+        setErr(`Student saved, but the photo was not uploaded. ${reason}`);
+        await load(page);
+        return;
+      }
+    }
+    setBusy(false);
+    setMsg('Student saved.');
+    setErr('');
+    setForm(empty);
+    setEditing('');
+    pickPhoto(null);
+    setCurrentPhoto('');
+    await load(page);
   }
 
   async function upload() {
@@ -208,6 +247,8 @@ export default function StudentManager() {
 
   function startEdit(s: Student) {
     setEditing(s.id);
+    pickPhoto(null);
+    setCurrentPhoto(s.photo_url || '');
     setMsg('');
     setErr('');
     setForm({
@@ -224,6 +265,8 @@ export default function StudentManager() {
 
   function clearForm() {
     setEditing('');
+    pickPhoto(null);
+    setCurrentPhoto('');
     setForm(empty);
     setMsg('');
     setErr('');
@@ -294,6 +337,21 @@ export default function StudentManager() {
               <ChevronDown size={18} className="sm-select-chevron" aria-hidden="true" />
             </span>
           </label>
+
+          <div className="sm-photo">
+            <span className="sm-photo-frame">
+              {preview || currentPhoto ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={preview || currentPhoto} alt="Student photo preview" />
+              ) : (
+                <User size={28} aria-hidden="true" />
+              )}
+            </span>
+            <label className="sm-field">
+              <Label icon={CloudUpload}>Student Photo (JPG, PNG or WebP, up to 2 MB)</Label>
+              <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => pickPhoto(e.target.files?.[0] || null)} />
+            </label>
+          </div>
 
           <div className="sm-form-actions">
             <button type="button" className="sm-btn sm-btn-clear" onClick={clearForm}>
@@ -416,6 +474,10 @@ export default function StudentManager() {
                           <Pencil size={14} aria-hidden="true" />
                           Edit
                         </button>
+                        <button type="button" className="sm-edit" onClick={() => setIdStudent(s)}>
+                          <QrCode size={14} aria-hidden="true" />
+                          ID QR
+                        </button>
                         <button type="button" className={`sm-edit${s.email_active ? ' danger' : ''}`} onClick={() => toggleEmail(s)}
                           disabled={switching === s.id || (!s.email_active && s.enrollment_status !== 'active')}
                           title={!s.email_active && s.enrollment_status !== 'active' ? 'Set the student to active first' : undefined}>
@@ -450,6 +512,7 @@ export default function StudentManager() {
           </div>
         </div>
       </section>
+      {idStudent && <StudentIdCard student={idStudent} onClose={() => setIdStudent(null)} />}
     </div>
   );
 }

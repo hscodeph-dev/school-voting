@@ -135,3 +135,13 @@
 .sm-page-btn:disabled{background:#F3F5F9;color:#A7B1C6;border-color:#E3E8F2}
 .sm-page-btn.current{background:var(--sm-primary);border-color:var(--sm-primary);color:#fff}
 .sm-page-btn.current:hover{background:#0a4bb8}
+
+.sm-photo{grid-column:1 / span 2;display:flex;align-items:center;gap:14px;min-width:0}
+.sm-photo-frame{flex:none;width:72px;height:88px;display:grid;place-items:center;overflow:hidden;border:1.5px dashed var(--sm-primary);border-radius:8px;background:var(--sm-light);color:var(--sm-primary)}
+.sm-photo-frame img{width:100%;height:100%;object-fit:cover}
+.sm-photo input{max-width:100%}
+.sm-id-dialog{margin:auto;width:min(92vw,400px);max-height:92vh;padding:18px;border:0;border-radius:14px;background:#fff;color:#0b2c5f}
+.sm-id-dialog::backdrop{background:rgb(7 24 54 / .6)}
+.sm-id-dialog img{display:block;width:100%;height:auto;border:1px solid #d5e0f3;border-radius:10px;margin:12px 0}
+.sm-id-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:700px){.sm-photo{grid-column:1 / -1;flex-wrap:wrap}}
